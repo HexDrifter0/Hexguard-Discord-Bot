@@ -1,3 +1,4 @@
+import {randomBytes} from "node:crypto";
 import {INVITE_LINKS} from "./invites.js";
 import "dotenv/config";
 import {startDashboardServer,saveAuditHistory,consumeDmAiQuota} from "./dashboard-api.js";
