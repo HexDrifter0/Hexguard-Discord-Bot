@@ -3,7 +3,7 @@ import "dotenv/config";
 import {startHealthServer} from "./health.js";
 import {ActionRowBuilder,AttachmentBuilder,ButtonBuilder,ButtonStyle,ChannelType,Client,EmbedBuilder,Events,GatewayIntentBits,MessageFlags,PermissionFlagsBits,PermissionsBitField,REST,type ButtonInteraction,type Guild} from "discord.js";
 import {collect} from "./collect.js";
-import {runAudit} from "./audit.js";
+import {filterFindings,runAudit} from "./audit.js";
 import {buildAuditPages} from "./embed.js";
 import {buildHelpEmbed} from "./commandHelp.js";
 import {commands} from "./commands.js";
@@ -185,7 +185,7 @@ client.on(Events.InteractionCreate,async i=>{
   }
   const snap=await collect(i.guild,presences);const result=runAudit(snap);
   if(i.commandName==="audit"){
-   const pages=buildAuditPages(i.guild.name,{score:result.score,findings:result.findings},i.locale.toLowerCase().startsWith("es"));
+   const sub=i.options.getSubcommand();const category=sub==="full"?null:sub;const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;const pages=buildAuditPages(i.guild.name,{score:result.score,findings},i.locale.toLowerCase().startsWith("es"));
    auditReports.set(i.id,{pages,expiresAt:Date.now()+30*60*1000});
    await i.editReply({embeds:[pages[0]],components:auditPageComponents(i.id,0,pages.length)});return
   }
