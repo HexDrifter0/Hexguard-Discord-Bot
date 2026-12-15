@@ -29,8 +29,10 @@ type PendingUndo={guildId:string;userId:string;logChannelId:string;applied:Appli
 const pendingFixes=new Map<string,PendingFix>();
 const auditReports=new Map<string,{pages:EmbedBuilder[];expiresAt:number}>();
 const pendingUndos=new Map<string,PendingUndo>();
+const guildCommandCooldowns=new Map<string,number>();
+const COMMAND_COOLDOWN=10_000;
 const FIX_TTL=10*60*1000;
-const cleanupTimer=setInterval(()=>{const now=Date.now();for(const[token,pending]of pendingFixes)if(now-pending.createdAt>FIX_TTL)pendingFixes.delete(token);for(const[token,pending]of pendingUndos)if(now-pending.createdAt>FIX_TTL)pendingUndos.delete(token);for(const[token,report]of auditReports)if(now>report.expiresAt)auditReports.delete(token);},60_000);cleanupTimer.unref();
+const cleanupTimer=setInterval(()=>{const now=Date.now();for(const[token,pending]of pendingFixes)if(now-pending.createdAt>FIX_TTL)pendingFixes.delete(token);for(const[token,pending]of pendingUndos)if(now-pending.createdAt>FIX_TTL)pendingUndos.delete(token);for(const[token,report]of auditReports)if(now>report.expiresAt)auditReports.delete(token);for(const[guildId,last]of guildCommandCooldowns)if(now-last>60*60*1000)guildCommandCooldowns.delete(guildId);},60_000);cleanupTimer.unref();
 
 function getGuildSetting(guild:Guild,setting:GuildSetting):number{return guild.explicitContentFilter;}
 async function setGuildSetting(guild:Guild,setting:GuildSetting,value:number,reason:string){return guild.setExplicitContentFilter(value as 0|1|2,reason);}
@@ -174,7 +176,8 @@ client.on(Events.InteractionCreate,async i=>{
   return;
  }
  if(!i.isChatInputCommand()||!i.inGuild()||!i.guild)return;
- if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:"Necesitas el permiso Gestionar servidor.",flags:MessageFlags.Ephemeral});return}
+ if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:i.locale.toLowerCase().startsWith("es")?"Necesitas el permiso Gestionar servidor.":"You need the Manage Server permission.",flags:MessageFlags.Ephemeral});return}
+ const now=Date.now(),lastCommand=guildCommandCooldowns.get(i.guild.id)??0;if(now-lastCommand<COMMAND_COOLDOWN){const seconds=Math.ceil((COMMAND_COOLDOWN-(now-lastCommand))/1000);await i.reply({content:i.locale.toLowerCase().startsWith("es")?"Espera "+seconds+" s antes de volver a ejecutar un comando en este servidor.":"Wait "+seconds+" s before running another command in this server.",flags:MessageFlags.Ephemeral});return;}guildCommandCooldowns.set(i.guild.id,now);
  await i.deferReply({flags:MessageFlags.Ephemeral});
  try{
   const commandName=normalizeCommand(i.commandName);
