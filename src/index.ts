@@ -177,7 +177,8 @@ client.on(Events.InteractionCreate,async i=>{
  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:"Necesitas el permiso Gestionar servidor.",flags:MessageFlags.Ephemeral});return}
  await i.deferReply({flags:MessageFlags.Ephemeral});
  try{
-  const commandName=normalizeCommand(i.commandName);\n  if(commandName==="help"){await i.editReply({embeds:[buildHelpEmbed(commands,i.locale.toLowerCase().startsWith("es"))]});return}
+  const commandName=normalizeCommand(i.commandName);
+  if(commandName==="help"){await i.editReply({embeds:[buildHelpEmbed(commands,i.locale.toLowerCase().startsWith("es"))]});return}
   if(commandName==="fix"){
    const logChannel=i.options.getChannel(i.options.get("log_channel")?"log_channel":"canal_registro",true);
    if(logChannel.type!==ChannelType.GuildText&&logChannel.type!==ChannelType.GuildAnnouncement){await i.editReply("Selecciona un canal de texto del servidor.");return}
