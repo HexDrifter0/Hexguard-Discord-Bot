@@ -194,7 +194,7 @@ client.on(Events.InteractionCreate,async i=>{
   }
   const snap=await collect(i.guild,presences);const result=runAudit(snap);
   if(commandName==="audit"){
-   const sub=normalizeSubcommand(i.options.getSubcommand());const category=sub==="full"?null:sub;const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;void saveAuditHistory(i.guild.id,i.guild.name,result.score,findings);const pages=buildAuditPages(i.guild.name,{score:result.score,findings},i.locale.toLowerCase().startsWith("es"));
+   const sub=normalizeSubcommand(i.options.getSubcommand());const category=sub==="full"?null:sub;const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;if(!category)void saveAuditHistory(i.guild.id,i.guild.name,result.score,result.findings);const pages=buildAuditPages(i.guild.name,{score:result.score,findings},i.locale.toLowerCase().startsWith("es"));
    auditReports.set(i.id,{pages,expiresAt:Date.now()+30*60*1000});
    await i.editReply({embeds:[pages[0]],components:auditPageComponents(i.id,0,pages.length)});return
   }
