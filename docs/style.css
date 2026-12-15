@@ -177,3 +177,5 @@ body{font-family:"Inter",ui-sans-serif,system-ui,sans-serif}
 @media(min-width:801px){.check-grid article:last-child:nth-child(4n+3){grid-column:span 2}}
 @media(min-width:640px) and (max-width:800px){.check-grid article:last-child:nth-child(2n+1){grid-column:span 2}}
 @media(max-width:639px){.check-grid article:last-child{grid-column:span 1}}
+
+.wrap{overflow-x:clip}
