@@ -21,7 +21,8 @@
           "en": "Run the full server audit",
           "es": "Ejecuta la auditoría completa del servidor"
         },
-        "options": []
+        "options": [],
+        "nameEs": "completa"
       },
       {
         "name": "roles",
@@ -29,7 +30,8 @@
           "en": "Audit roles and permissions",
           "es": "Audita roles y permisos"
         },
-        "options": []
+        "options": [],
+        "nameEs": "roles"
       },
       {
         "name": "channels",
@@ -37,7 +39,8 @@
           "en": "Audit channels and permission overwrites",
           "es": "Audita canales y sobrescrituras de permisos"
         },
-        "options": []
+        "options": [],
+        "nameEs": "canales"
       },
       {
         "name": "bots",
@@ -45,7 +48,8 @@
           "en": "List bots, integrations and permissions",
           "es": "Lista bots, integraciones y permisos"
         },
-        "options": []
+        "options": [],
+        "nameEs": "bots"
       },
       {
         "name": "webhooks",
@@ -53,7 +57,8 @@
           "en": "Audit server webhooks",
           "es": "Audita los webhooks del servidor"
         },
-        "options": []
+        "options": [],
+        "nameEs": "webhooks"
       },
       {
         "name": "settings",
@@ -61,9 +66,11 @@
           "en": "Audit server security settings",
           "es": "Audita los ajustes de seguridad del servidor"
         },
-        "options": []
+        "options": [],
+        "nameEs": "ajustes"
       }
-    ]
+    ],
+    "nameEs": "auditoria"
   },
   {
     "name": "check",
@@ -95,9 +102,11 @@
               "es": "Rol que quieres revisar"
             },
             "required": true,
-            "type": 6
+            "type": 6,
+            "nameEs": "rol"
           }
-        ]
+        ],
+        "nameEs": "rol"
       },
       {
         "name": "channel",
@@ -113,11 +122,14 @@
               "es": "Canal que quieres revisar"
             },
             "required": true,
-            "type": 7
+            "type": 7,
+            "nameEs": "canal"
           }
-        ]
+        ],
+        "nameEs": "canal"
       }
-    ]
+    ],
+    "nameEs": "comprobar"
   },
   {
     "name": "score",
@@ -134,7 +146,8 @@
     "permissionEs": "Gestionar servidor",
     "permissionNote": null,
     "subcommands": [],
-    "options": []
+    "options": [],
+    "nameEs": "puntuacion"
   },
   {
     "name": "report",
@@ -158,9 +171,11 @@
           "en": "Export the complete report as JSON",
           "es": "Exporta el informe completo en JSON"
         },
-        "options": []
+        "options": [],
+        "nameEs": "exportar"
       }
-    ]
+    ],
+    "nameEs": "informe"
   },
   {
     "name": "fix",
@@ -188,9 +203,11 @@
           "es": "Canal donde registrar los cambios confirmados"
         },
         "required": true,
-        "type": 7
+        "type": 7,
+        "nameEs": "canal_registro"
       }
-    ]
+    ],
+    "nameEs": "arreglar"
   },
   {
     "name": "settings",
@@ -207,7 +224,8 @@
     "permissionEs": "Gestionar servidor",
     "permissionNote": null,
     "subcommands": [],
-    "options": []
+    "options": [],
+    "nameEs": "ajustes"
   },
   {
     "name": "help",
@@ -224,6 +242,7 @@
     "permissionEs": "Gestionar servidor",
     "permissionNote": null,
     "subcommands": [],
-    "options": []
+    "options": [],
+    "nameEs": "ayuda"
   }
 ]
