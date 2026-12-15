@@ -32,7 +32,7 @@ const auditReports=new Map<string,{pages:EmbedBuilder[];expiresAt:number}>();
 const pendingUndos=new Map<string,PendingUndo>();
 const guildCommandCooldowns=new Map<string,number>();
 const COMMAND_COOLDOWN=10_000;
-const dmSessions=new Map<string,{guildId?:string;logChannelId?:string;stage:"server"|"log"|"prompt"|"confirm"|"undo";actionIds?:string[];summary?:string;createdAt:number}>();
+const dmSessions=new Map<string,{guildId?:string;logChannelId?:string;stage:"server"|"log"|"prompt"|"processing"|"confirm"|"undo";actionIds?:string[];summary?:string;createdAt:number}>();
 const dmUndoPlans=new Map<string,{guildId:string;logChannelId:string;actions:AppliedFix[];userId:string;createdAt:number}>();
 const DM_SESSION_TTL=30*60*1000,DM_DAILY_LIMIT=10;
 const FIX_TTL=10*60*1000;
@@ -182,6 +182,7 @@ async function dmBuildActions(guild:Guild){const snapshot=await collect(guild,pr
 async function dmGeneratePlan(userId:string,guild:Guild,request:string,channel:import("discord.js").DMChannel){
  const session=dmSession(userId);if(!session?.logChannelId)throw new Error("Choose a log channel first.");
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("The assistant is not configured yet: GEMINI_API_KEY is missing on Render.");
+ session.stage="processing";session.createdAt=Date.now();dmSessions.set(userId,session);
  const actions=await dmBuildActions(guild);if(!actions.length){await channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
  if(!await consumeDmAiQuota(userId,DM_DAILY_LIMIT))throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
  const catalog=actions.map(a=>({id:a.id,title:a.title,description:a.description,requiresDoubleConfirmation:a.kind==="role-permissions"&&a.requiresDoubleConfirmation}));
@@ -216,6 +217,7 @@ async function handleDmMessage(message:import("discord.js").Message){
   dmSessions.set(message.author.id,{stage:"server",createdAt:Date.now()});await channel.send({content:"Choose the server you want help with:",components:[new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)]});return;
  }
  if(session.stage==="log"){await channel.send("Choose a log channel using the selector above.");return}
+ if(session.stage==="processing"){await channel.send("I am preparing your plan. Please wait for the result.");return}
  if(session.stage==="confirm"){await channel.send("There is already a pending plan. Confirm or cancel it before requesting another.");return}
  if(session.stage==="undo"){await channel.send("Undo the previous plan or send reset to choose another server.");return}
  const guild=session.guildId?client.guilds.cache.get(session.guildId):null;if(!guild){dmSessions.delete(message.author.id);await channel.send("That server is no longer available. Send another message to choose again.");return}
@@ -258,7 +260,7 @@ async function handleDmComponent(i:ButtonInteraction|import("discord.js").String
   await i.deferUpdate();
   const applied:AppliedFix[]=[];
   try{
-   for(const action of selected){if(action.kind==="role-permissions"&&!member.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Your account needs Manage Roles to confirm role changes.");const result=await applyAction(guild,action,userId);applied.push(result);const log=await getLogChannel(guild,session.logChannelId);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant change").setDescription("**"+result.title+"**\nActor: <@"+userId+">\nConfirmed via DM assistant.").setColor(0xe67e22).setTimestamp()]})}
+   for(const action of selected){if(action.kind==="role-permissions"&&!member.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Your account needs Manage Roles to confirm role changes.");const log=await getLogChannel(guild,session.logChannelId);const result=await applyAction(guild,action,userId);applied.push(result);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant change").setDescription("**"+result.title+"**\nActor: <@"+userId+">\nConfirmed via DM assistant.").setColor(0xe67e22).setTimestamp()]})}
    const token=randomBytes(8).toString("hex");dmUndoPlans.set(token,{guildId:guild.id,logChannelId:session.logChannelId,actions:applied,userId,createdAt:Date.now()});session.stage="undo";session.actionIds=[];session.createdAt=Date.now();
    const undo=new ButtonBuilder().setCustomId("dm:undo:"+token).setLabel("Undo plan").setStyle(ButtonStyle.Secondary);
    await i.message.edit({content:"**Plan applied.** All applied changes were logged in <#"+session.logChannelId+">. You can undo them while the affected settings have not changed again.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
@@ -269,7 +271,7 @@ async function handleDmComponent(i:ButtonInteraction|import("discord.js").String
   const token=i.customId.split(":")[2],pending=dmUndoPlans.get(token);if(!pending||pending.userId!==userId||Date.now()-pending.createdAt>DM_SESSION_TTL){dmUndoPlans.delete(token);await i.reply({content:"Undo session expired. No changes were reverted.",flags:MessageFlags.Ephemeral});return}
   const guild=client.guilds.cache.get(pending.guildId),member=guild?await guild.members.fetch(userId).catch(()=>null):null;if(!guild||!member?.permissions.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:"Manage Server permission could not be verified.",flags:MessageFlags.Ephemeral});return}
   if(pending.actions.some(a=>a.kind==="role-permissions")&&!member.permissions.has(PermissionFlagsBits.ManageRoles)){await i.reply({content:"Manage Roles is required to undo role changes.",flags:MessageFlags.Ephemeral});return}
-  await i.deferUpdate();try{for(const action of [...pending.actions].reverse()){await undoAction(guild,action,userId);const log=await getLogChannel(guild,pending.logChannelId);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant undo").setDescription("**"+action.title+"**\nActor: <@"+userId+">").setColor(0x2ecc71).setTimestamp()]})}dmUndoPlans.delete(token);dmSessions.delete(userId);await i.message.edit({content:"**Plan reverted.** All successful reversions were logged.",components:[]})}catch(error){await i.message.edit({content:"Undo stopped: "+(error instanceof Error?error.message:"Unexpected error"),components:[]})}return;
+  await i.deferUpdate();try{for(const action of [...pending.actions].reverse()){const log=await getLogChannel(guild,pending.logChannelId);await undoAction(guild,action,userId);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant undo").setDescription("**"+action.title+"**\nActor: <@"+userId+">").setColor(0x2ecc71).setTimestamp()]})}dmUndoPlans.delete(token);dmSessions.delete(userId);await i.message.edit({content:"**Plan reverted.** All successful reversions were logged.",components:[]})}catch(error){await i.message.edit({content:"Undo stopped: "+(error instanceof Error?error.message:"Unexpected error"),components:[]})}return;
  }
 }
 
