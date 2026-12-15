@@ -10,7 +10,7 @@ const appendOption=(parent,option,commandName,subName)=>{
 const render=()=>{
  const query=search.value.trim().toLocaleLowerCase(language),category=filter.value;
  const matched=commands.filter(command=>{
-  const corpus=[command.name,command.description.en,command.description.es,command.permission,command.permissionEs,...command.subcommands.flatMap(sub=>[sub.name,sub.description.en,sub.description.es,...sub.options.flatMap(option=>[option.name,option.description.en,option.description.es])]),...command.options.flatMap(option=>[option.name,option.description.en,option.description.es])].join(" ").toLocaleLowerCase(language);
+  const corpus=[command.name,command.nameEs,command.description.en,command.description.es,command.permission,command.permissionEs,...command.subcommands.flatMap(sub=>[sub.name,sub.nameEs,sub.description.en,sub.description.es,...sub.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])]),...command.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])].join(" ").toLocaleLowerCase(language);
   return(category==="all"||command.category===category)&&(!query||corpus.includes(query));
  });
  list.replaceChildren();
@@ -23,11 +23,11 @@ const render=()=>{
   if(command.permissionNote)card.append(element("p","command-permission-note",command.permissionNote[language]));
   if(command.subcommands.length){
    const subTitle=element("h3","",text("Subcommands","Subcomandos"));card.append(subTitle);const subList=element("ul","command-subcommands");
-   for(const sub of command.subcommands){const item=element("li","command-subcommand"),row=element("div","command-subcommand-head");row.append(element("code","", "/"+command.name+" "+sub.name),element("span","",sub.description[language]));item.append(row);
-    if(sub.options.length){const options=element("ul","command-options");sub.options.forEach(option=>appendOption(options,option,command.name,sub.name));item.append(options)}subList.append(item)}
+   for(const sub of command.subcommands){const item=element("li","command-subcommand"),row=element("div","command-subcommand-head");row.append(element("code","", "/"+commandName+" "+text(sub.name,sub.nameEs||sub.name)),element("span","",sub.description[language]));item.append(row);
+    if(sub.options.length){const options=element("ul","command-options");sub.options.forEach(option=>appendOption(options,option,commandName,text(sub.name,sub.nameEs||sub.name)));item.append(options)}subList.append(item)}
    card.append(subList);
   }
-  if(command.options.length){card.append(element("h3","",text("Options","Opciones")));const options=element("ul","command-options");command.options.forEach(option=>appendOption(options,option,command.name));card.append(options)}
+  if(command.options.length){card.append(element("h3","",text("Options","Opciones")));const options=element("ul","command-options");command.options.forEach(option=>appendOption(options,option,commandName));card.append(options)}
   list.append(card);
  }
 };
