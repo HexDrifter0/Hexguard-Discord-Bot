@@ -62,12 +62,17 @@ for (const registered of registeredCommands) {
     if (doc.nameEs !== registered.name_localizations?.["es-ES"]) failures.push("Command reference Spanish name is out of sync: " + registered.name);
     if (doc.description.en !== registered.description_localizations?.["en-US"] || doc.description.es !== registered.description_localizations?.["es-ES"]) failures.push("Command reference descriptions are out of sync: " + registered.name);
     for (const option of registered.options ?? []) {
-      const documented = [...(doc.subcommands ?? []).flatMap((sub) => sub.options ?? []), ...(doc.options ?? [])].find((item) => item.name === option.name);
-      if (documented && documented.nameEs !== option.name_localizations?.["es-ES"]) failures.push("Command reference option name is out of sync: " + registered.name + "/" + option.name);
-    }
-    for (const sub of registered.options ?? []) {
-      const documented = (doc.subcommands ?? []).find((item) => item.name === sub.name);
-      if (documented && documented.nameEs !== sub.name_localizations?.["es-ES"]) failures.push("Command reference subcommand name is out of sync: " + registered.name + "/" + sub.name);
+      if (option.type === 1) {
+        const documentedSub = (doc.subcommands ?? []).find((item) => item.name === option.name);
+        if (documentedSub && documentedSub.nameEs !== option.name_localizations?.["es-ES"]) failures.push("Command reference subcommand name is out of sync: " + registered.name + "/" + option.name);
+        for (const nested of option.options ?? []) {
+          const documentedOption = documentedSub?.options?.find((item) => item.name === nested.name);
+          if (documentedOption && documentedOption.nameEs !== nested.name_localizations?.["es-ES"]) failures.push("Command reference nested option name is out of sync: " + registered.name + "/" + option.name + "/" + nested.name);
+        }
+      } else {
+        const documentedOption = (doc.options ?? []).find((item) => item.name === option.name);
+        if (documentedOption && documentedOption.nameEs !== option.name_localizations?.["es-ES"]) failures.push("Command reference option name is out of sync: " + registered.name + "/" + option.name);
+      }
     }
   }
 }
