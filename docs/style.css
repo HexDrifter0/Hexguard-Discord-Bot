@@ -173,3 +173,7 @@ body{font-family:"Inter",ui-sans-serif,system-ui,sans-serif}
  .faq-section .section-intro h2{font-size:clamp(1.8rem,8vw,2.6rem);max-width:100%}
 }
 @media(min-width:1600px){:root{--content:1160px}}
+
+@media(min-width:801px){.check-grid article:last-child:nth-child(4n+3){grid-column:span 2}}
+@media(min-width:640px) and (max-width:800px){.check-grid article:last-child:nth-child(2n+1){grid-column:span 2}}
+@media(max-width:639px){.check-grid article:last-child{grid-column:span 1}}
