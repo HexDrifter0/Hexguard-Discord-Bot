@@ -192,7 +192,7 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,channel:i
  const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text??"").join("")??"";
  let parsed:{summary?:string;actionIds?:unknown};try{parsed=JSON.parse(raw)}catch{throw new Error("Gemini returned an invalid plan. Please rephrase the request.")};
  const allowed=new Map(actions.map(a=>[a.id,a]));const unique=selectAllowedFixIds(parsed.actionIds,actions.map(a=>a.id));
- if(!unique)throw new Error("The proposed plan contained an unsupported action and was rejected.");if(!unique.length){await message.channel.send((parsed.summary||"No matching automatic fix is available.")+"\n\nNo server changes were made. The assistant can only use existing /fix actions.");return}
+ if(!unique)throw new Error("The proposed plan contained an unsupported action and was rejected.");if(!unique.length){await channel.send((parsed.summary||"No matching automatic fix is available.")+"\n\nNo server changes were made. The assistant can only use existing /fix actions.");return}
  session.actionIds=unique;session.summary=String(parsed.summary??"Apply the selected existing /fix actions.").slice(0,900);session.stage="confirm";session.createdAt=Date.now();
  const requiresDouble=unique.some(id=>{const a=allowed.get(id);return a?.kind==="role-permissions"&&a.requiresDoubleConfirmation});
  const logChannel=await guild.channels.fetch(session.logChannelId);
@@ -200,7 +200,7 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,channel:i
  dmSessions.set(userId,session);
  const confirm=new ButtonBuilder().setCustomId("dm:review").setLabel(requiresDouble?"Review high-impact change":"Confirm plan").setStyle(ButtonStyle.Danger);
  const cancel=new ButtonBuilder().setCustomId("dm:cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary);
- await message.channel.send({content:"**Proposed plan — nothing has changed yet**\n"+session.summary+(requiresDouble?"\n\nThis plan includes removing Administrator and requires an additional confirmation.":""),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)],allowedMentions:{parse:[]}});
+ await channel.send({content:"**Proposed plan — nothing has changed yet**\n"+session.summary+(requiresDouble?"\n\nThis plan includes removing Administrator and requires an additional confirmation.":""),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)],allowedMentions:{parse:[]}});
 }
 async function handleDmMessage(message:import("discord.js").Message){
  if(message.partial)message=await message.fetch();
@@ -208,19 +208,19 @@ async function handleDmMessage(message:import("discord.js").Message){
  const fetched=await message.channel.fetch().catch(()=>null);if(!fetched||fetched.type!==ChannelType.DM)return;
  const channel=fetched as import("discord.js").DMChannel;
  const text=message.content.trim();if(!text)return;
- if(text.toLowerCase()==="reset"){dmSessions.delete(message.author.id);await message.channel.send("Session cleared. Send another message to choose a server.");return}
+ if(text.toLowerCase()==="reset"){dmSessions.delete(message.author.id);await channel.send("Session cleared. Send another message to choose a server.");return}
  let session=dmSession(message.author.id);
  if(!session||session.stage==="server"){
-  const guilds=await dmEligibleGuilds(message.author.id);if(!guilds.length){await message.channel.send("I can only help users with **Manage Server** in a server where Hexguard is installed.");return}
+  const guilds=await dmEligibleGuilds(message.author.id);if(!guilds.length){await channel.send("I can only help users with **Manage Server** in a server where Hexguard is installed.");return}
   const select=new StringSelectMenuBuilder().setCustomId("dm:server").setPlaceholder("Choose a server").addOptions(guilds.slice(0,25).map(g=>({label:g.name.slice(0,100),value:g.id})));
-  dmSessions.set(message.author.id,{stage:"server",createdAt:Date.now()});await message.channel.send({content:"Choose the server you want help with:",components:[new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)]});return;
+  dmSessions.set(message.author.id,{stage:"server",createdAt:Date.now()});await channel.send({content:"Choose the server you want help with:",components:[new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)]});return;
  }
- if(session.stage==="log"){await message.channel.send("Choose a log channel using the selector above.");return}
- if(session.stage==="confirm"){await message.channel.send("There is already a pending plan. Confirm or cancel it before requesting another.");return}
- if(session.stage==="undo"){await message.channel.send("Undo the previous plan or send reset to choose another server.");return}
- const guild=session.guildId?client.guilds.cache.get(session.guildId):null;if(!guild){dmSessions.delete(message.author.id);await message.channel.send("That server is no longer available. Send another message to choose again.");return}
- const member=await guild.members.fetch(message.author.id).catch(()=>null);if(!member?.permissions.has(PermissionFlagsBits.ManageGuild)){dmSessions.delete(message.author.id);await message.channel.send("Your Manage Server permission could not be verified. Session closed.");return}
- try{await dmGeneratePlan(message.author.id,guild,text,channel)}catch(error){await message.channel.send("I couldn't prepare a safe plan: "+(error instanceof Error?error.message:"Unexpected error"))}
+ if(session.stage==="log"){await channel.send("Choose a log channel using the selector above.");return}
+ if(session.stage==="confirm"){await channel.send("There is already a pending plan. Confirm or cancel it before requesting another.");return}
+ if(session.stage==="undo"){await channel.send("Undo the previous plan or send reset to choose another server.");return}
+ const guild=session.guildId?client.guilds.cache.get(session.guildId):null;if(!guild){dmSessions.delete(message.author.id);await channel.send("That server is no longer available. Send another message to choose again.");return}
+ const member=await guild.members.fetch(message.author.id).catch(()=>null);if(!member?.permissions.has(PermissionFlagsBits.ManageGuild)){dmSessions.delete(message.author.id);await channel.send("Your Manage Server permission could not be verified. Session closed.");return}
+ try{await dmGeneratePlan(message.author.id,guild,text,channel)}catch(error){await channel.send("I couldn't prepare a safe plan: "+(error instanceof Error?error.message:"Unexpected error"))}
 }
 async function handleDmComponent(i:ButtonInteraction|import("discord.js").StringSelectMenuInteraction){
  const userId=i.user.id,session=dmSession(userId);
@@ -341,6 +341,6 @@ client.on(Events.InteractionCreate,async i=>{
   }
  }catch(e){console.error(e);if(i.deferred||i.replied)await i.editReply("No se pudo completar la consulta. Comprueba los permisos del bot y los intents necesarios.");}
 });
-client.on(Events.MessageCreate,async message=>{try{await handleDmMessage(message)}catch(error){console.error("DM assistant error:",error);if(!message.author.bot&&!message.guild)await message.channel.send("The DM assistant encountered an error. No unconfirmed changes were applied.")}});
+client.on(Events.MessageCreate,async message=>{try{await handleDmMessage(message)}catch(error){console.error("DM assistant error:",error)}});
 setInterval(()=>{const now=Date.now();for(const [id,s] of dmSessions)if(now-s.createdAt>DM_SESSION_TTL)dmSessions.delete(id);for(const [id,s] of dmUndoPlans)if(now-s.createdAt>DM_SESSION_TTL)dmUndoPlans.delete(id)},60_000).unref();
 startDashboardServer(client);client.login(token);
