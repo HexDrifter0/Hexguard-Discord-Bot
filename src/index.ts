@@ -97,11 +97,11 @@ async function handleFixButton(i:ButtonInteraction){
   if(action.kind==="role-permissions"&&action.requiresDoubleConfirmation&&mode==="preview"){
    const first=new ButtonBuilder().setCustomId("fix:admin-review:"+token+":"+index).setLabel(spanish?"Entiendo el riesgo":"I understand the risk").setStyle(ButtonStyle.Danger);
    const cancel=new ButtonBuilder().setCustomId("fix:cancel:"+token).setLabel(spanish?"Cancelar":"Cancel").setStyle(ButtonStyle.Secondary);
-   await i.update({content:(spanish?"**Doble confirmación requerida**\\n\\n":"**Double confirmation required**\\n\\n")+(spanish?"Vas a retirar Administrator. Esto puede bloquear acciones administrativas del rol.":"You are about to remove Administrator. This may prevent this role from performing administrative actions.")+"\\n\\n"+action.title+"\\n"+action.description,components:[new ActionRowBuilder<ButtonBuilder>().addComponents(first,cancel)]});return;
+   await i.update({content:(spanish?"**Doble confirmación requerida**\n\n":"**Double confirmation required**\n\n")+(spanish?"Vas a retirar Administrator. Esto puede bloquear acciones administrativas del rol.":"You are about to remove Administrator. This may prevent this role from performing administrative actions.")+"\n\n"+action.title+"\n"+action.description,components:[new ActionRowBuilder<ButtonBuilder>().addComponents(first,cancel)]});return;
   }
   const confirm=new ButtonBuilder().setCustomId("fix:confirm:"+token+":"+index).setLabel(spanish?"Confirmar cambio":"Confirm change").setStyle(ButtonStyle.Danger);
   const cancel=new ButtonBuilder().setCustomId("fix:cancel:"+token).setLabel(spanish?"Cancelar":"Cancel").setStyle(ButtonStyle.Secondary);
-  await i.update({content:(spanish?"**Vista previa — no se ha cambiado nada**":"**Preview — no changes have been made**")+"\\n\\n"+action.title+"\\n"+action.description+"\\n\\n**"+(spanish?"Canal de registro":"Log channel")+"**: <#"+pending.logChannelId+">\\n\\n"+(spanish?"Confirma solo si este cambio exacto es el que quieres.":"Confirm only if this exact change is intended."),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)]});
+  await i.update({content:(spanish?"**Vista previa — no se ha cambiado nada**":"**Preview — no changes have been made**")+"\n\n"+action.title+"\n"+action.description+"\n\n**"+(spanish?"Canal de registro":"Log channel")+"**: <#"+pending.logChannelId+">\n\n"+(spanish?"Confirma solo si este cambio exacto es el que quieres.":"Confirm only if this exact change is intended."),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)]});
   return;
  }
  if(mode==="cancel"){
@@ -168,7 +168,7 @@ client.on(Events.InteractionCreate,async i=>{
    if(!actions.length){await i.editReply(spanish?"No hay correcciones automáticas reversibles disponibles en esta auditoría. Los demás hallazgos requieren revisión manual.":"No reversible automatic fixes are available in this audit. Remaining findings require manual review.");return}
    const token=i.id;pendingFixes.set(token,{guildId:i.guild.id,userId:i.user.id,logChannelId:logChannel.id,actions,createdAt:Date.now()});
    const rows=rowsForFixes(actions,token);
-   await i.editReply({content:spanish?actions.length+" corrección(es) reversibles disponibles.\\nSelecciona un hallazgo para revisar el cambio exacto. No se modificará nada hasta confirmar.\\n\\nCanal de registro: <#"+logChannel.id+">\\n\\nLas correcciones de roles requieren Gestionar roles para quien confirma y jerarquía superior del bot.":actions.length+" reversible fix(es) available.\\nChoose a finding to inspect the exact change. Nothing changes until confirmed.\\n\\nLog channel: <#"+logChannel.id+">\\n\\nRole fixes require Manage Roles for the confirming user and a higher bot role.",components:rows});
+   await i.editReply({content:spanish?actions.length+" corrección(es) reversibles disponibles.\nSelecciona un hallazgo para revisar el cambio exacto. No se modificará nada hasta confirmar.\n\nCanal de registro: <#"+logChannel.id+">\n\nLas correcciones de roles requieren Gestionar roles para quien confirma y jerarquía superior del bot.":actions.length+" reversible fix(es) available.\nChoose a finding to inspect the exact change. Nothing changes until confirmed.\n\nLog channel: <#"+logChannel.id+">\n\nRole fixes require Manage Roles for the confirming user and a higher bot role.",components:rows});
    return;
   }
   const snap=await collect(i.guild,presences);const result=runAudit(snap);
