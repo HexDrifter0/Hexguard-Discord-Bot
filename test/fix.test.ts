@@ -31,6 +31,7 @@ describe("buildFixActions", () => {
   it("requires a second confirmation before removing Administrator from a broad non-owner role",()=>{
     const snapshot=messyGuild();
     snapshot.roles.push({id:"staff-admin",name:"Staff Admin",position:8,permissions:["Administrator","ManageGuild"],managed:false,memberCount:1});
+    snapshot.members.find(member=>member.id==="2")?.roleIds.push("staff-admin");
     const action=buildFixActions(snapshot).find(item=>item.kind==="role-permissions"&&item.roleId==="staff-admin");
     expect(action?.kind).toBe("role-permissions");
     if(action?.kind==="role-permissions")expect(action.requiresDoubleConfirmation).toBe(true);
