@@ -1,7 +1,9 @@
 import type{Rule,Finding,AuditCategory}from"../types.js";
+import checkCatalog from "../data/check-catalog.json" with { type: "json" };
 const ok=(rule:string,title:string,category:AuditCategory):Finding=>({rule,severity:"ok",title,detail:"No se detecta una configuración problemática.",category});
-const permissions=["Administrator","ManageGuild","ManageRoles","ManageChannels","ManageWebhooks","MentionEveryone","BanMembers","KickMembers"] as const;
-const labels:Record<string,string>={Administrator:"Administrator",ManageGuild:"Manage Server",ManageRoles:"Manage Roles",ManageChannels:"Manage Channels",ManageWebhooks:"Manage Webhooks",MentionEveryone:"Mention Everyone",BanMembers:"Ban Members",KickMembers:"Kick Members"};
+const permissionChecks=checkCatalog.filter(check=>check.id.startsWith("role-permission-"));
+const permissions=permissionChecks.map(check=>check.id.slice("role-permission-".length));
+const labels:Record<string,string>=Object.fromEntries(permissionChecks.map(check=>[check.id.slice("role-permission-".length),check.en.replace(/ permission on a role$/,"")]));
 export const configurationCoverage:Rule={id:"configuration-coverage",name:"Cobertura de configuración",run(g){const out:Finding[]=[];
  for(const p of permissions){const roles=g.roles.filter(r=>r.id!==g.id&&r.permissions.includes(p));if(!roles.length){out.push(ok("role-permission-"+p,"Sin concesiones adicionales de "+labels[p],"roles"));continue}for(const r of roles){const weight=Math.min(15,Math.max(2,Math.ceil(Math.log2(r.memberCount+1))));out.push({rule:"role-permission-"+p,severity:p==="Administrator"||p==="ManageGuild"?"critical":"warning",category:"roles",weight,title:`El rol ${r.name} tiene ${labels[p]}`,detail:`Alcance estimado: ${r.memberCount} miembro(s). La puntuación pondera el tamaño del rol.`,fixHint:"Limita el permiso a los roles y miembros que realmente lo necesiten."})}}
  const push=(f:Finding)=>out.push(f);
