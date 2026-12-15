@@ -188,7 +188,7 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:i
  dmDailyUsage.set(userId,{day,count:(usage?.day===day?usage.count:0)+1});
  const catalog=actions.map(a=>({id:a.id,title:a.title,description:a.description,requiresDoubleConfirmation:a.kind==="role-permissions"&&a.requiresDoubleConfirmation}));
  const prompt="You are Hexguard's constrained Discord server security assistant. Select ONLY from the exact action IDs in the supplied catalog. Never invent, modify, or describe an operation that is not one of those IDs. User request: "+request.slice(0,1200)+"\nAvailable /fix actions (JSON): "+JSON.stringify(catalog)+"\nReturn ONLY JSON with shape {\"summary\":\"short plan in English\",\"actionIds\":[\"exact-id\"]}. Select at most 5 relevant IDs. If none match, return actionIds []. Do not output commands or free-form operations.";
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}})});
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}})});
  if(!response.ok)throw new Error("Gemini request failed ("+response.status+"). Check AI Studio quota and API key.");
  const payload=await response.json() as {candidates?:Array<{content?:{parts?:Array<{text?:string}>}}>}>;
  const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text??"").join("")??"";
@@ -202,7 +202,7 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:i
  dmSessions.set(userId,session);
  const confirm=new ButtonBuilder().setCustomId("dm:review").setLabel(requiresDouble?"Review high-impact change":"Confirm plan").setStyle(ButtonStyle.Danger);
  const cancel=new ButtonBuilder().setCustomId("dm:cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary);
- await message.channel.send({content:"**Proposed plan — nothing has changed yet**\n"+session.summary+(requiresDouble?"\n\nThis plan includes removing Administrator and requires an additional confirmation.":""),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)]});
+ await message.channel.send({content:"**Proposed plan — nothing has changed yet**\n"+session.summary+(requiresDouble?"\n\nThis plan includes removing Administrator and requires an additional confirmation.":""),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)],allowedMentions:{parse:[]}});
 }
 async function handleDmMessage(message:import("discord.js").Message){
  if(message.author.bot||message.guild||!message.channel.isDMBased())return;
@@ -254,12 +254,13 @@ async function handleDmComponent(i:ButtonInteraction|import("discord.js").String
   const highImpact=selected.some(a=>a.kind==="role-permissions"&&a.requiresDoubleConfirmation);
   if(highImpact&&!session.summary?.includes("Double confirmation accepted")){session.summary=(session.summary??"")+"\nDouble confirmation accepted";session.createdAt=Date.now();const confirm=new ButtonBuilder().setCustomId("dm:review").setLabel("I understand — apply plan").setStyle(ButtonStyle.Danger);const cancel=new ButtonBuilder().setCustomId("dm:cancel").setLabel("Cancel").setStyle(ButtonStyle.Secondary);await i.update({content:"**Second confirmation required**\nThis plan removes Administrator from a role. Confirm only if you understand the impact.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)]});return}
   await i.deferUpdate();
+  const applied:AppliedFix[]=[];
   try{
-   const applied:AppliedFix[]=[];for(const action of selected){if(action.kind==="role-permissions"&&!member.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Your account needs Manage Roles to confirm role changes.");const result=await applyAction(guild,action,userId);applied.push(result);const log=await getLogChannel(guild,session.logChannelId);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant change").setDescription("**"+result.title+"**\nActor: <@"+userId+">\nConfirmed via DM assistant.").setColor(0xe67e22).setTimestamp()]})}
+   for(const action of selected){if(action.kind==="role-permissions"&&!member.permissions.has(PermissionFlagsBits.ManageRoles))throw new Error("Your account needs Manage Roles to confirm role changes.");const result=await applyAction(guild,action,userId);applied.push(result);const log=await getLogChannel(guild,session.logChannelId);await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · DM assistant change").setDescription("**"+result.title+"**\nActor: <@"+userId+">\nConfirmed via DM assistant.").setColor(0xe67e22).setTimestamp()]})}
    const token=randomBytes(8).toString("hex");dmUndoPlans.set(token,{guildId:guild.id,logChannelId:session.logChannelId,actions:applied,userId,createdAt:Date.now()});session.stage="undo";session.actionIds=[];session.createdAt=Date.now();
    const undo=new ButtonBuilder().setCustomId("dm:undo:"+token).setLabel("Undo plan").setStyle(ButtonStyle.Secondary);
    await i.message.edit({content:"**Plan applied.** All applied changes were logged in <#"+session.logChannelId+">. You can undo them while the affected settings have not changed again.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
-  }catch(error){await i.message.edit({content:"The plan stopped: "+(error instanceof Error?error.message:"Unexpected error")+". Check the log channel for any earlier actions that were already applied.",components:[]})}
+  }catch(error){let components:ActionRowBuilder<ButtonBuilder>[]=[];let note="";if(applied.length){const undoToken=randomBytes(8).toString("hex");dmUndoPlans.set(undoToken,{guildId:guild.id,logChannelId:session.logChannelId,actions:applied,userId,createdAt:Date.now()});components=[new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId("dm:undo:"+undoToken).setLabel("Undo completed part").setStyle(ButtonStyle.Secondary))];note=" "+applied.length+" action(s) were already applied; use the undo button if needed."}await i.message.edit({content:"The plan stopped: "+(error instanceof Error?error.message:"Unexpected error")+"."+note,components})}
   return;
  }
  if(mode==="undo"){
