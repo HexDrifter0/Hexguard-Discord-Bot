@@ -88,7 +88,7 @@ function rowsForFixes(actions:FixAction[],token:string){
 async function handleFixButton(i:ButtonInteraction){
  if(!i.inGuild()||!i.guild)return;
  const parts=i.customId.split(":");const mode=parts[1];const token=parts[2];
- if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:"Necesitas el permiso Gestionar servidor.",flags:MessageFlags.Ephemeral});return;}
+ if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:i.locale.toLowerCase().startsWith("es")?"Necesitas el permiso Gestionar servidor.":"You need the Manage Server permission.",flags:MessageFlags.Ephemeral});return;}
  if(mode==="preview"||mode==="admin-review"){
   const index=Number(parts[3]);const pending=pendingFixes.get(token);
   if(!pending||pending.guildId!==i.guild.id||pending.userId!==i.user.id||Date.now()-pending.createdAt>FIX_TTL){pendingFixes.delete(token);await i.reply({content:i.locale.toLowerCase().startsWith("es")?"La sesión ha caducado por reinicio o vencimiento. Ejecuta /fix de nuevo.":"This session expired after a restart or timeout. Run /fix again.",flags:MessageFlags.Ephemeral});return;}
@@ -120,22 +120,22 @@ async function handleFixButton(i:ButtonInteraction){
    const undoToken=i.id+String(index);
    pendingUndos.set(undoToken,{guildId:i.guild.id,userId:i.user.id,logChannelId:pending.logChannelId,applied,createdAt:Date.now()});
    let logStatus=i.locale.toLowerCase().startsWith("es")?"Registrado en <#"+pending.logChannelId+">.":"Logged in <#"+pending.logChannelId+">.";
-   try{await log.send({embeds:[new EmbedBuilder().setTitle(i.locale.toLowerCase().startsWith("es")?"Hexguard · cambio aplicado":"Hexguard · change applied").setDescription("**"+applied.title+"**\nActor: <@"+i.user.id+">\nReversible action recorded.").setColor(0xe67e22).setTimestamp()]});}catch{logStatus=i.locale.toLowerCase().startsWith("es")?"El cambio se aplicó, pero no se pudo enviar el registro.":"The change was applied, but the log message could not be delivered.";}
+   try{await log.send({embeds:[new EmbedBuilder().setTitle(i.locale.toLowerCase().startsWith("es")?"Hexguard · cambio aplicado":"Hexguard · change applied").setDescription("**"+applied.title+"**\n"+(i.locale.toLowerCase().startsWith("es")?"Autor":"Actor")+": <@"+i.user.id+">\n"+(i.locale.toLowerCase().startsWith("es")?"Acción reversible registrada.":"Reversible action recorded.")).setColor(0xe67e22).setTimestamp()]});}catch{logStatus=i.locale.toLowerCase().startsWith("es")?"El cambio se aplicó, pero no se pudo enviar el registro.":"The change was applied, but the log message could not be delivered.";}
    const undo=new ButtonBuilder().setCustomId("fix:undo:"+undoToken).setLabel(i.locale.toLowerCase().startsWith("es")?"Deshacer cambio":"Undo change").setStyle(ButtonStyle.Secondary);
-   await i.message.edit({content:"**Change applied.**\n"+applied.title+"\n"+logStatus+" You can undo it if no one has changed the same setting or role since.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
-  }catch(error){await i.message.edit({content:"**No change completed.** "+(error instanceof Error?error.message:"Unexpected error"),components:[]});}
+   await i.message.edit({content:i.locale.toLowerCase().startsWith("es")?"**Cambio aplicado.**\n"+applied.title+"\n"+logStatus+" Puedes deshacerlo si nadie ha modificado ese ajuste o rol desde entonces.":"**Change applied.**\n"+applied.title+"\n"+logStatus+" You can undo it if no one has changed the same setting or role since.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
+  }catch(error){await i.message.edit({content:(i.locale.toLowerCase().startsWith("es")?"**No se completó ningún cambio.** ":"**No change completed.** ")+(error instanceof Error?error.message:"Unexpected error"),components:[]});}
   return;
  }
  if(mode==="undo"){
   const pending=pendingUndos.get(token);
-  if(!pending||pending.guildId!==i.guild.id||pending.userId!==i.user.id||Date.now()-pending.createdAt>FIX_TTL){pendingUndos.delete(token);await i.reply({content:"La opción de deshacer ha caducado o ya no está disponible.",flags:MessageFlags.Ephemeral});return;}
-  if(pending.applied.kind==="role-permissions"&&!i.memberPermissions.has(PermissionFlagsBits.ManageRoles)){await i.reply({content:"Necesitas Gestionar roles para deshacer este cambio.",flags:MessageFlags.Ephemeral});return;}
+  if(!pending||pending.guildId!==i.guild.id||pending.userId!==i.user.id||Date.now()-pending.createdAt>FIX_TTL){pendingUndos.delete(token);await i.reply({content:i.locale.toLowerCase().startsWith("es")?"La sesión para deshacer caducó por reinicio o vencimiento. Ejecuta /fix de nuevo.":"The undo session expired after a restart or timeout. Run /fix again.",flags:MessageFlags.Ephemeral});return;}
+  if(pending.applied.kind==="role-permissions"&&!i.memberPermissions.has(PermissionFlagsBits.ManageRoles)){await i.reply({content:i.locale.toLowerCase().startsWith("es")?"Necesitas Gestionar roles para deshacer este cambio.":"You need Manage Roles to undo this change.",flags:MessageFlags.Ephemeral});return;}
   await i.deferUpdate();
   try{
    const log=await getLogChannel(i.guild,pending.logChannelId);await undoAction(i.guild,pending.applied,i.user.id);pendingUndos.delete(token);
    let logStatus=i.locale.toLowerCase().startsWith("es")?"La reversión quedó registrada.":"The reversal was logged.";
    try{await log.send({embeds:[new EmbedBuilder().setTitle(i.locale.toLowerCase().startsWith("es")?"Hexguard · cambio revertido":"Hexguard · change reverted").setDescription("**"+pending.applied.title+"**\nActor: <@"+i.user.id+">").setColor(0x2ecc71).setTimestamp()]});}catch{logStatus=i.locale.toLowerCase().startsWith("es")?"El cambio se revirtió, pero no se pudo enviar el registro.":"The change was reverted, but the log message could not be delivered.";}
-   await i.message.edit({content:"**Change reverted:** "+pending.applied.title+"\n"+logStatus,components:[]});
+   await i.message.edit({content:i.locale.toLowerCase().startsWith("es")?"**Cambio revertido:** "+pending.applied.title+"\n"+logStatus:"**Change reverted:** "+pending.applied.title+"\n"+logStatus,components:[]});
   }catch(error){await i.message.edit({content:(i.locale.toLowerCase().startsWith("es")?"**No se pudo deshacer.** ":"**Could not undo.** ")+(error instanceof Error?error.message:"Unexpected error"),components:[]});}
  }
 }
@@ -165,7 +165,7 @@ client.on(Events.InteractionCreate,async i=>{
    const logChannel=i.options.getChannel("log_channel",true);
    if(logChannel.type!==ChannelType.GuildText&&logChannel.type!==ChannelType.GuildAnnouncement){await i.editReply("Selecciona un canal de texto del servidor.");return}
    const spanish=i.locale.toLowerCase().startsWith("es");const snap=await collect(i.guild,presences);const actions=buildFixActions(snap,spanish?"es":"en");
-   if(!actions.length){await i.editReply("No hay correcciones automáticas reversibles disponibles en esta auditoría. Los demás hallazgos requieren revisión manual.");return}
+   if(!actions.length){await i.editReply(spanish?"No hay correcciones automáticas reversibles disponibles en esta auditoría. Los demás hallazgos requieren revisión manual.":"No reversible automatic fixes are available in this audit. Remaining findings require manual review.");return}
    const token=i.id;pendingFixes.set(token,{guildId:i.guild.id,userId:i.user.id,logChannelId:logChannel.id,actions,createdAt:Date.now()});
    const rows=rowsForFixes(actions,token);
    await i.editReply({content:spanish?actions.length+" corrección(es) reversibles disponibles.\\nSelecciona un hallazgo para revisar el cambio exacto. No se modificará nada hasta confirmar.\\n\\nCanal de registro: <#"+logChannel.id+">\\n\\nLas correcciones de roles requieren Gestionar roles para quien confirma y jerarquía superior del bot.":actions.length+" reversible fix(es) available.\\nChoose a finding to inspect the exact change. Nothing changes until confirmed.\\n\\nLog channel: <#"+logChannel.id+">\\n\\nRole fixes require Manage Roles for the confirming user and a higher bot role.",components:rows});
