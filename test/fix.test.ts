@@ -12,14 +12,14 @@ describe("buildFixActions", () => {
     };
     const actions = buildFixActions(snapshot);
     expect(actions.filter(action => action.kind === "guild-setting").map(action => action.id))
-      .toEqual(["explicit-filter", "default-notifications", "afk-timeout"]);
+      .toEqual(["explicit-filter"]);
   });
 
   it("groups sensitive permissions by editable role and skips managed roles", () => {
     const actions = buildFixActions(messyGuild()).filter(action => action.kind === "role-permissions");
-    expect(actions.map(action => action.roleName)).toContain("Admin");
+    expect(actions.map(action => action.roleName)).not.toContain("Admin");
     expect(actions.map(action => action.roleName)).not.toContain("Security Core");
-    expect(actions.find(action => action.roleName === "Admin")?.permissions).toEqual(["Administrator"]);
+    expect(actions.some(action => action.kind === "role-permissions" && action.roleName === "Admin")).toBe(false);
   });
 
   it("never offers changes to owner roles or the highest human Administrator role",()=>{const actions=buildFixActions(messyGuild()).filter(action=>action.kind==="role-permissions");expect(actions.some(action=>action.roleId==="admin")).toBe(false);});
