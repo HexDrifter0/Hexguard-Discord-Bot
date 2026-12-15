@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 const docsDir = path.resolve("docs");
-const requiredPages = ["index.html","features.html","guide.html","dashboard.html","roadmap.html","community.html","privacy.html","terms.html","legal.html"];
+const requiredPages = ["index.html","features.html","guide.html","commands.html","dashboard.html","roadmap.html","community.html","privacy.html","terms.html","legal.html"];
 const failures = [];
 const read = (file) => readFile(path.join(docsDir, file), "utf8");
 const css = await read("style.css");
 const siteJs = await read("site.js");
 const navPattern = /<nav id="primary-nav"[\s\S]*?<\/nav>/;
 const footerPattern = /<footer class="site-footer wrap">[\s\S]*?<\/footer>/;
-const expectedOrder = ["index.html","features.html","guide.html","dashboard.html","roadmap.html","community.html","privacy.html","terms.html","legal.html"];
+const expectedOrder = ["index.html","features.html","guide.html","commands.html","dashboard.html","roadmap.html","community.html","privacy.html","terms.html","legal.html"];
 
 let expectedNav;
 let expectedFooter;
@@ -69,5 +69,5 @@ if (failures.length) {
   console.error("Site consistency checks failed:\n" + failures.join("\n"));
   process.exitCode = 1;
 } else {
-  console.log("Site consistency checks passed across all nine canonical pages.");
+  console.log("Site consistency checks passed across all ten canonical pages.");
 }
