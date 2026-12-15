@@ -22,7 +22,22 @@ describe("buildFixActions", () => {
     expect(actions.find(action => action.roleName === "Admin")?.permissions).toEqual(["Administrator"]);
   });
 
+  it("never offers changes to owner roles or the highest human Administrator role",()=>{const actions=buildFixActions(messyGuild()).filter(action=>action.kind==="role-permissions");expect(actions.some(action=>action.roleId==="admin")).toBe(false);});
+
   it("offers no changes for a clean snapshot", () => {
     expect(buildFixActions(cleanGuild())).toEqual([]);
+  });
+
+  it("requires a second confirmation before removing Administrator from a broad non-owner role",()=>{
+    const snapshot=messyGuild();
+    snapshot.roles.push({id:"staff-admin",name:"Staff Admin",position:8,permissions:["Administrator","ManageGuild"],managed:false,memberCount:1});
+    const action=buildFixActions(snapshot).find(item=>item.kind==="role-permissions"&&item.roleId==="staff-admin");
+    expect(action?.kind).toBe("role-permissions");
+    if(action?.kind==="role-permissions")expect(action.requiresDoubleConfirmation).toBe(true);
+  });
+  it("supports Spanish and English action copy",()=>{
+    const snapshot={...cleanGuild(),explicitContentFilter:0};
+    expect(buildFixActions(snapshot,"es")[0].title).toContain("Elevar");
+    expect(buildFixActions(snapshot,"en")[0].title).toContain("Raise");
   });
 });
