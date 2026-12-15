@@ -15,6 +15,11 @@ if(process.env.REGISTER_COMMANDS==="true"){const clientId=process.env.CLIENT_ID;
 const presences=process.env.ENABLE_PRESENCES==="true";const intents=[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMembers];if(presences)intents.push(GatewayIntentBits.GuildPresences);
 const client=new Client({intents});
 client.once(Events.ClientReady,c=>console.log("Conectado como "+c.user.tag));
+const commandAliases:Record<string,string>={auditoria:"audit",comprobar:"check",puntuacion:"score",informe:"report",arreglar:"fix",ajustes:"settings",ayuda:"help"};
+const subcommandAliases:Record<string,string>={completa:"full",canales:"channels",ajustes:"settings",rol:"role",canal:"channel",exportar:"export"};
+const normalizeCommand=(name:string)=>commandAliases[name]??name;
+const normalizeSubcommand=(name:string)=>subcommandAliases[name]??name;
+
 
 type AppliedFix=
  | {kind:"guild-setting";setting:GuildSetting;before:number;after:number;title:string}
@@ -172,9 +177,9 @@ client.on(Events.InteractionCreate,async i=>{
  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)){await i.reply({content:"Necesitas el permiso Gestionar servidor.",flags:MessageFlags.Ephemeral});return}
  await i.deferReply({flags:MessageFlags.Ephemeral});
  try{
-  if(i.commandName==="help"){await i.editReply({embeds:[buildHelpEmbed(commands,i.locale.toLowerCase().startsWith("es"))]});return}
-  if(i.commandName==="fix"){
-   const logChannel=i.options.getChannel("log_channel",true);
+  const commandName=normalizeCommand(i.commandName);\n  if(commandName==="help"){await i.editReply({embeds:[buildHelpEmbed(commands,i.locale.toLowerCase().startsWith("es"))]});return}
+  if(commandName==="fix"){
+   const logChannel=i.options.getChannel(i.options.get("log_channel")?"log_channel":"canal_registro",true);
    if(logChannel.type!==ChannelType.GuildText&&logChannel.type!==ChannelType.GuildAnnouncement){await i.editReply("Selecciona un canal de texto del servidor.");return}
    const spanish=i.locale.toLowerCase().startsWith("es");const snap=await collect(i.guild,presences);const actions=buildFixActions(snap,spanish?"es":"en");
    if(!actions.length){await i.editReply(spanish?"No hay correcciones automáticas reversibles disponibles en esta auditoría. Los demás hallazgos requieren revisión manual.":"No reversible automatic fixes are available in this audit. Remaining findings require manual review.");return}
@@ -184,14 +189,14 @@ client.on(Events.InteractionCreate,async i=>{
    return;
   }
   const snap=await collect(i.guild,presences);const result=runAudit(snap);
-  if(i.commandName==="audit"){
-   const sub=i.options.getSubcommand();const category=sub==="full"?null:sub;const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;const pages=buildAuditPages(i.guild.name,{score:result.score,findings},i.locale.toLowerCase().startsWith("es"));
+  if(commandName==="audit"){
+   const sub=normalizeSubcommand(i.options.getSubcommand());const category=sub==="full"?null:sub;const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;const pages=buildAuditPages(i.guild.name,{score:result.score,findings},i.locale.toLowerCase().startsWith("es"));
    auditReports.set(i.id,{pages,expiresAt:Date.now()+30*60*1000});
    await i.editReply({embeds:[pages[0]],components:auditPageComponents(i.id,0,pages.length)});return
   }
-  if(i.commandName==="score"){await i.editReply("**Puntuación de configuración: "+result.score+"/100**\n"+result.findings.filter(f=>f.severity==="critical").length+" críticos · "+result.findings.filter(f=>f.severity==="warning").length+" avisos · "+result.findings.filter(f=>f.severity==="ok").length+" correctos.\nPonderación según severidad y alcance de roles.");return}
-  if(i.commandName==="report"&&i.options.getSubcommand()==="export"){const file=new AttachmentBuilder(Buffer.from(JSON.stringify({server:i.guild.name,generatedAt:new Date().toISOString(),score:result.score,findings:result.findings},null,2)),{name:"hexguard-audit.json"});await i.editReply({content:"Informe de auditoría exportado. Solo contiene datos de configuración.",files:[file]});return}
-  if(i.commandName==="settings"){
+  if(commandName==="score"){await i.editReply("**Puntuación de configuración: "+result.score+"/100**\n"+result.findings.filter(f=>f.severity==="critical").length+" críticos · "+result.findings.filter(f=>f.severity==="warning").length+" avisos · "+result.findings.filter(f=>f.severity==="ok").length+" correctos.\nPonderación según severidad y alcance de roles.");return}
+  if(commandName==="report"&&normalizeSubcommand(i.options.getSubcommand())==="export"){const file=new AttachmentBuilder(Buffer.from(JSON.stringify({server:i.guild.name,generatedAt:new Date().toISOString(),score:result.score,findings:result.findings},null,2)),{name:"hexguard-audit.json"});await i.editReply({content:"Informe de auditoría exportado. Solo contiene datos de configuración.",files:[file]});return}
+  if(commandName==="settings"){
    const es=i.locale.toLowerCase().startsWith("es");
    const verification=(es?["Ninguno","Bajo","Medio","Alto","Muy alto"]:["None","Low","Medium","High","Very high"])[snap.verificationLevel]??String(snap.verificationLevel);
    const mfa=snap.mfaLevel===undefined?(es?"No disponible":"Unavailable"):snap.mfaLevel===0?(es?"Desactivado":"Disabled"):(es?"Activado":"Enabled");
@@ -201,17 +206,17 @@ client.on(Events.InteractionCreate,async i=>{
    const levels=es?"[Solo lectura · 0 permisos]("+INVITE_LINKS.readOnly+")\n[Revisión completa]("+INVITE_LINKS.fullReview+")\n[Activar arreglos]("+INVITE_LINKS.activateFixes+")":"[Read-only · 0 permissions]("+INVITE_LINKS.readOnly+")\n[Full review]("+INVITE_LINKS.fullReview+")\n[Activate fixes]("+INVITE_LINKS.activateFixes+")";
    await i.editReply((es?"**Ajustes del servidor**":"**Server settings**")+"\n"+(es?"Verificación: ":"Verification: ")+verification+"\n"+(es?"2FA de moderación: ":"Moderation 2FA: ")+mfa+"\n"+(es?"Filtro de contenido: ":"Explicit content filter: ")+filter+"\nAutoMod: "+(snap.automodRules??(es?"no disponible":"unavailable"))+" "+(es?"reglas":"rules")+"\n"+(es?"Notificaciones: ":"Notifications: ")+notifications+"\n"+(es?"Webhooks: ":"Webhooks: ")+(snap.webhookCount??(es?"no disponible":"unavailable"))+" · "+(es?"Integraciones: ":"Integrations: ")+(snap.integrationNames?.length??(es?"no disponible":"unavailable"))+"\n\n"+label+"\n"+levels);return
   }
-  if(i.commandName==="check"){
-   const es=i.locale.toLowerCase().startsWith("es");const sub=i.options.getSubcommand();
+  if(commandName==="check"){
+   const es=i.locale.toLowerCase().startsWith("es");const sub=normalizeSubcommand(i.options.getSubcommand());
    const labels:Record<string,[string,string]>={Administrator:["Administrator","Administrador"],ManageGuild:["Manage Server","Gestionar servidor"],ManageRoles:["Manage Roles","Gestionar roles"],ManageChannels:["Manage Channels","Gestionar canales"],ManageWebhooks:["Manage Webhooks","Gestionar webhooks"],MentionEveryone:["Mention @everyone","Mencionar @everyone"],BanMembers:["Ban Members","Banear miembros"],KickMembers:["Kick Members","Expulsar miembros"],ViewChannel:["View Channel","Ver canal"],SendMessages:["Send Messages","Enviar mensajes"],EmbedLinks:["Embed Links","Insertar enlaces"],ManageMessages:["Manage Messages","Gestionar mensajes"],ReadMessageHistory:["Read Message History","Leer historial"],Connect:["Connect","Conectar"],Speak:["Speak","Hablar"]};
    const permissionName=(name:string)=>labels[name]?.[es?1:0]??name;
    if(sub==="role"){
-    const role=i.options.getRole("role",true);const data=snap.roles.find(r=>r.id===role.id);
+    const role=i.options.getRole(i.options.get("role")?"role":"rol",true);const data=snap.roles.find(r=>r.id===role.id);
     const related=result.findings.filter(f=>f.roleId===role.id&&f.severity!=="ok");
     const summary=related.length?related.map(f=>"⚠️ "+f.title+" — "+f.detail).join("\n"):(es?"Sin hallazgos vinculados a este rol.":"No findings linked to this role.");
     await i.editReply(data?(es?"**Rol: ":"**Role: ")+data.name+"**\n"+(es?"Miembros: ":"Members: ")+data.memberCount+"\n"+(es?"Posición: ":"Position: ")+data.position+"\n"+(es?"Permisos: ":"Permissions: ")+(data.permissions.map(permissionName).join(", ")||(es?"ninguno":"none"))+"\n"+(es?"Hallazgos: ":"Findings: ")+"\n"+summary.slice(0,1400):(es?"No se pudo recuperar el rol.":"Could not retrieve the role."));return;
    }
-   const channel=i.options.getChannel("channel",true);const data=snap.channels.find(c=>c.id===channel.id);
+   const channel=i.options.getChannel(i.options.get("channel")?"channel":"canal",true);const data=snap.channels.find(c=>c.id===channel.id);
    if(!data){await i.editReply(es?"No se pudo recuperar el canal.":"Could not retrieve the channel.");return;}
    const overwrites=data.overwrites.map(o=>{
     const target=o.type==="role"?(snap.roles.find(r=>r.id===o.targetId)?.name??(es?"Rol":"Role")):(snap.members.find(m=>m.id===o.targetId)?.name??(es?"Miembro":"Member"));
