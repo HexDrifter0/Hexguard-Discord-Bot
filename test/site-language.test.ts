@@ -3,17 +3,21 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 const script = readFileSync(new URL("../docs/site.js", import.meta.url), "utf8");
+const html = [
+  "<!doctype html><html><head><title>Hexguard</title></head>",
+  '<body data-title-en="Features — Hexguard" data-title-es="Funciones — Hexguard">',
+  '<button id="lang">ES</button>',
+  '<p id="visible" data-en="Hello 123" data-es="Hola 123">Hello 123</p>',
+  '<p id="offscreen" data-en="Visible later" data-es="Visible después" class="offscreen">Visible later</p>',
+  '<input id="input" data-en="Input" data-es="Entrada" placeholder="Keep placeholder">',
+  '<a id="support" href="mailto:support@example.com" data-en="Support" data-es="Soporte">Support</a>',
+  "</body></html>",
+].join("");
 
 function boot(reduced = false) {
   let clock = 0;
   const frames: FrameRequestCallback[] = [];
-  const dom = new JSDOM(\`<!doctype html><html><head><title>Hexguard</title></head><body data-title-en="Features — Hexguard" data-title-es="Funciones — Hexguard">
-    <button id="lang">ES</button>
-    <p id="visible" data-en="Hello 123" data-es="Hola 123">Hello 123</p>
-    <p id="offscreen" data-en="Visible later" data-es="Visible después" class="offscreen">Visible later</p>
-    <input id="input" data-en="Input" data-es="Entrada" placeholder="Keep placeholder">
-    <a id="support" href="mailto:support@example.com" data-en="Support" data-es="Soporte">Support</a>
-  </body></html>\`, {
+  const dom = new JSDOM(html, {
     url: "https://hexguard.example/features.html",
     runScripts: "outside-only",
     pretendToBeVisual: true,
