@@ -5,7 +5,7 @@ const CATEGORY_ORDER:AuditCategory[]=["roles","channels","settings","bots","webh
 const categoryName=(category:AuditCategory,es:boolean)=>({roles:es?"Roles":"Roles",channels:es?"Canales":"Channels",settings:es?"Ajustes":"Settings",bots:es?"Bots":"Bots",webhooks:es?"Webhooks":"Webhooks"}[category]);
 const severityName=(severity:Finding["severity"],es:boolean)=>({critical:es?"CRÍTICO":"CRITICAL",warning:es?"AVISO":"WARNING",info:es?"INFORMACIÓN":"INFO",ok:es?"CORRECTO":"OK"}[severity]);
 const detail=(finding:Finding)=>[finding.detail,finding.fixHint?("↳ "+finding.fixHint):""].filter(Boolean).join("\n")||"—";
-function makeEmbed(title:string,description:string,color:number){return new EmbedBuilder().setTitle(title).setDescription(description).setColor(color).setFooter({text:"Hexguard • /audit"}).setTimestamp();}
+function makeEmbed(title:string,description:string,color:number){const embed=new EmbedBuilder().setTitle(title).setColor(color).setFooter({text:"Hexguard • /audit"}).setTimestamp();if(description)embed.setDescription(description);return embed;}
 export function buildAuditPages(name:string,result:AuditResult,spanish=false):EmbedBuilder[]{
  const counts={critical:0,warning:0,info:0,ok:0};for(const finding of result.findings)counts[finding.severity]++;
  const summary=makeEmbed(spanish?"🔍 Auditoría: "+name:"🔍 Audit: "+name,(spanish?"**Nota: ":"**Score: ")+result.score+"/100**\n"+(spanish?"Solo lectura: no se ha cambiado nada.":"Read-only: no changes have been made."),result.score>=80?0x2ecc71:result.score>=50?0xf1c40f:0xe74c3c);
