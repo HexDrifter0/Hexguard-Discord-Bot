@@ -17,7 +17,8 @@ export function buildFixActions(snapshot:GuildSnapshot,locale:"es"|"en"="en"):Fi
  for(const role of snapshot.roles){
   if(role.managed||ownerRoles.has(role.id))continue;
   if(topHumanRole?.id===role.id&&role.permissions.includes("Administrator"))continue;
-  const broad=role.id===snapshot.id||(humans.length>0&&role.memberCount/humans.length>=0.25);
+  const assignedHumans=humans.filter(member=>member.roleIds.includes(role.id)).length;
+  const broad=role.id===snapshot.id||(humans.length>0&&assignedHumans/humans.length>=0.25);
   if(!broad)continue;
   const permissions=sensitivePermissions.filter(permission=>role.permissions.includes(permission));
   if(!permissions.length)continue;
