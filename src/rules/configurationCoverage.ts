@@ -6,8 +6,7 @@ const permissions=permissionChecks.map(check=>check.id.slice("role-permission-".
 const labels:Record<string,string>=Object.fromEntries(permissionChecks.map(check=>[check.id.slice("role-permission-".length),check.en.replace(/ permission on a role$/,"")]));
 export const configurationCoverage:Rule={id:"configuration-coverage",name:"Cobertura de configuración",run(g){const out:Finding[]=[];
  const humanCount=g.members.filter(m=>!m.bot).length;
- const roleLabels=permissions.map(p=>labels[p]);
- for(const role of g.roles){
+  for(const role of g.roles){
   const active=permissions.filter(permission=>role.permissions.includes(permission));
   if(!active.length)continue;
   const broad=role.id===g.id||role.managed||role.memberCount>=10||(role.memberCount>=3&&role.memberCount>=Math.ceil(humanCount*0.25));
@@ -15,7 +14,7 @@ export const configurationCoverage:Rule={id:"configuration-coverage",name:"Cober
   const severe=active.includes("Administrator")||active.includes("ManageGuild");
   const severity=isEmpty||!broad?"info":(severe&&role.memberCount>=10?"critical":"warning");
   const names=active.map(permission=>labels[permission]??permission);
-  const weight=isEmpty?0:Math.min(4,Math.max(1,Math.ceil(role.memberCount/10)));
+  const weight=isEmpty?0:Math.min(4,Math.max(1,Math.ceil(Math.log2(role.memberCount+1))));
   out.push({rule:"role-permissions",severity,category:"roles",weight,title:"El rol "+role.name+" tiene permisos sensibles",detail:"Permisos: "+names.join(", ")+". Miembros asignados: "+role.memberCount+". "+(broad?"Este rol tiene un alcance amplio o está gestionado automáticamente.":"El alcance actual es reducido; se muestra como información, no como riesgo crítico."),fixHint:"Comprueba que cada permiso sea necesario para el alcance real del rol."});
  }
  const push=(f:Finding)=>out.push(f);
