@@ -40,7 +40,7 @@ for (const page of requiredPages) {
 
 const features = await read("features.html");
 const catalog = JSON.parse(await readFile(path.resolve("src/data/check-catalog.json"), "utf8"));
-const cards = [...features.matchAll(/<article class="feature-card" data-check-id="([^"]+)"[\\s\\S]*?<\\/article>/g)];
+const cards = [...features.matchAll(/<article class="feature-card" data-check-id="([^"]+)"[\s\S]*?<\/article>/g)];
 const cardIds = cards.map((match) => match[1]);
 const catalogIds = catalog.map((check) => check.id);
 if (cards.length !== catalog.length) failures.push(`Features must contain one card per catalog check (expected ${catalog.length}, found ${cards.length})`);
