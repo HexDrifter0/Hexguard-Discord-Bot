@@ -37,7 +37,7 @@ async function getLogChannel(guild:Guild,id:string){
  const channel=await guild.channels.fetch(id);
  if(!channel||!channel.isTextBased()||!("send" in channel))throw new Error("El canal de registro ya no existe o no admite mensajes.");
  const me=guild.members.me??await guild.members.fetchMe();
- if(!me.permissionsIn(channel).has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages]))throw new Error("El bot necesita Ver canal y Enviar mensajes en el canal de registro.");
+ if(!me.permissionsIn(channel).has([PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.EmbedLinks]))throw new Error("El bot necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de registro.");
  return channel as typeof channel & {send:(payload:{embeds:EmbedBuilder[]})=>Promise<unknown>};
 }
 async function applyAction(guild:Guild,action:FixAction,userId:string):Promise<AppliedFix>{
@@ -96,7 +96,7 @@ async function handleFixButton(i:ButtonInteraction){
   return;
  }
  if(mode==="cancel"){
-  const pending=pendingFixes.get(token);if(pending?.userId===i.user.id)pendingFixes.delete(token);
+  const pending=pendingFixes.get(token);if(!pending||pending.userId!==i.user.id){await i.reply({content:"Solo quien inició esta corrección puede cancelarla.",flags:MessageFlags.Ephemeral});return;}pendingFixes.delete(token);
   await i.update({content:"Cancelled. No server changes were made.",components:[]});return;
  }
  if(mode==="confirm"){
@@ -110,9 +110,10 @@ async function handleFixButton(i:ButtonInteraction){
    const applied=await applyAction(i.guild,action,i.user.id);pendingFixes.delete(token);
    const undoToken=i.id+String(index);
    pendingUndos.set(undoToken,{guildId:i.guild.id,userId:i.user.id,logChannelId:pending.logChannelId,applied,createdAt:Date.now()});
-   await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · change applied").setDescription("**"+applied.title+"**\nActor: <@"+i.user.id+">\nReversible action recorded.").setColor(0xe67e22).setTimestamp()]});
+   let logStatus="Logged in <#"+pending.logChannelId+">.";
+   try{await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · change applied").setDescription("**"+applied.title+"**\nActor: <@"+i.user.id+">\nReversible action recorded.").setColor(0xe67e22).setTimestamp()]});}catch{logStatus="The change was applied, but the log message could not be delivered.";}
    const undo=new ButtonBuilder().setCustomId("fix:undo:"+undoToken).setLabel("Undo change").setStyle(ButtonStyle.Secondary);
-   await i.message.edit({content:"**Change applied.**\n"+applied.title+"\nLogged in <#"+pending.logChannelId+">. You can undo it if no one has changed the same setting or role since.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
+   await i.message.edit({content:"**Change applied.**\n"+applied.title+"\n"+logStatus+" You can undo it if no one has changed the same setting or role since.",components:[new ActionRowBuilder<ButtonBuilder>().addComponents(undo)]});
   }catch(error){await i.message.edit({content:"**No change completed.** "+(error instanceof Error?error.message:"Unexpected error"),components:[]});}
   return;
  }
@@ -123,8 +124,9 @@ async function handleFixButton(i:ButtonInteraction){
   await i.deferUpdate();
   try{
    const log=await getLogChannel(i.guild,pending.logChannelId);await undoAction(i.guild,pending.applied,i.user.id);pendingUndos.delete(token);
-   await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · change reverted").setDescription("**"+pending.applied.title+"**\nActor: <@"+i.user.id+">").setColor(0x2ecc71).setTimestamp()]});
-   await i.message.edit({content:"**Change reverted:** "+pending.applied.title,components:[]});
+   let logStatus="The reversal was logged.";
+   try{await log.send({embeds:[new EmbedBuilder().setTitle("Hexguard · change reverted").setDescription("**"+pending.applied.title+"**\nActor: <@"+i.user.id+">").setColor(0x2ecc71).setTimestamp()]});}catch{logStatus="The change was reverted, but the log message could not be delivered.";}
+   await i.message.edit({content:"**Change reverted:** "+pending.applied.title+"\n"+logStatus,components:[]});
   }catch(error){await i.message.edit({content:"**Could not undo.** "+(error instanceof Error?error.message:"Unexpected error"),components:[]});}
  }
 }
