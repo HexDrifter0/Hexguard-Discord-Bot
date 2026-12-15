@@ -181,12 +181,12 @@ function dmSession(userId:string){const session=dmSessions.get(userId);if(!sessi
 async function dmBuildActions(guild:Guild){const snapshot=await collect(guild,presences);return buildFixActions(snapshot,"en")}
 async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:import("discord.js").Message){
  const session=dmSession(userId);if(!session?.logChannelId)throw new Error("Choose a log channel first.");
- if(!await consumeDmAiQuota(userId,DM_DAILY_LIMIT))throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
- const actions=await dmBuildActions(guild);if(!actions.length){await message.channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("The assistant is not configured yet: GEMINI_API_KEY is missing on Render.");
+ const actions=await dmBuildActions(guild);if(!actions.length){await message.channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
+ if(!await consumeDmAiQuota(userId,DM_DAILY_LIMIT))throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
  const catalog=actions.map(a=>({id:a.id,title:a.title,description:a.description,requiresDoubleConfirmation:a.kind==="role-permissions"&&a.requiresDoubleConfirmation}));
  const prompt="You are Hexguard's constrained Discord server security assistant. Select ONLY from the exact action IDs in the supplied catalog. Never invent, modify, or describe an operation that is not one of those IDs. User request: "+request.slice(0,1200)+"\nAvailable /fix actions (JSON): "+JSON.stringify(catalog)+"\nReturn ONLY JSON with shape {\"summary\":\"short plan in English\",\"actionIds\":[\"exact-id\"]}. Select at most 5 relevant IDs. If none match, return actionIds []. Do not output commands or free-form operations.";
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}})});
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}})});
  if(!response.ok)throw new Error("Gemini request failed ("+response.status+"). Check AI Studio quota and API key.");
  const payload=await response.json() as {candidates?:Array<{content?:{parts?:Array<{text?:string}>}}>}>;
  const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text??"").join("")??"";
