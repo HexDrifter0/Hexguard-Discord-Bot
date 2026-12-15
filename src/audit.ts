@@ -1,3 +1,4 @@
+import {INVITE_LINKS} from "./invites.js";
 import type{Finding,GuildSnapshot,Rule,AuditCategory}from"./types.js";import{RULES,CATEGORY_BY_RULE}from"./rules/index.js";
 export interface AuditResult{score:number;findings:Finding[]}
 const CATEGORY_CAPS:Record<AuditCategory,number>={roles:35,channels:20,settings:20,bots:15,webhooks:10};
