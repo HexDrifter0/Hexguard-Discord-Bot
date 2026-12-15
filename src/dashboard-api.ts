@@ -60,3 +60,7 @@ export function startDashboardServer(client:Client,port=Number(process.env.PORT?
  }catch(error){console.error("Dashboard API error:",error);json(res,500,{error:error instanceof Error?error.message:"Internal server error"})}});
  server.listen(port,"0.0.0.0",()=>console.log("Dashboard API escuchando en el puerto "+port));return server
 }
+export async function consumeDmAiQuota(userId:string,limit:number):Promise<boolean>{
+ const result=await db("rpc/consume_dm_ai_quota",{method:"POST",body:JSON.stringify({p_user_id:userId,p_usage_day:new Date().toISOString().slice(0,10),p_limit:limit})});
+ return result===true;
+}
