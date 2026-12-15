@@ -1,6 +1,6 @@
 import {INVITE_LINKS} from "./invites.js";
 import "dotenv/config";
-import {startDashboardServer,saveAuditHistory} from "./dashboard-api.js";
+import {startDashboardServer,saveAuditHistory,consumeDmAiQuota} from "./dashboard-api.js";
 import {ActionRowBuilder,AttachmentBuilder,ButtonBuilder,ButtonStyle,ChannelType,Client,EmbedBuilder,Events,GatewayIntentBits,MessageFlags,Partials,PermissionFlagsBits,PermissionsBitField,REST,StringSelectMenuBuilder,type ButtonInteraction,type Guild} from "discord.js";
 import {collect} from "./collect.js";
 import {filterFindings,runAudit} from "./audit.js";
@@ -34,7 +34,6 @@ const guildCommandCooldowns=new Map<string,number>();
 const COMMAND_COOLDOWN=10_000;
 const dmSessions=new Map<string,{guildId?:string;logChannelId?:string;stage:"server"|"log"|"prompt"|"confirm"|"undo";actionIds?:string[];summary?:string;createdAt:number}>();
 const dmUndoPlans=new Map<string,{guildId:string;logChannelId:string;actions:AppliedFix[];userId:string;createdAt:number}>();
-const dmDailyUsage=new Map<string,{day:string;count:number}>();
 const DM_SESSION_TTL=30*60*1000,DM_DAILY_LIMIT=10;
 const FIX_TTL=10*60*1000;
 const cleanupTimer=setInterval(()=>{const now=Date.now();for(const[token,pending]of pendingFixes)if(now-pending.createdAt>FIX_TTL)pendingFixes.delete(token);for(const[token,pending]of pendingUndos)if(now-pending.createdAt>FIX_TTL)pendingUndos.delete(token);for(const[token,report]of auditReports)if(now>report.expiresAt)auditReports.delete(token);for(const[guildId,last]of guildCommandCooldowns)if(now-last>60*60*1000)guildCommandCooldowns.delete(guildId);},60_000);cleanupTimer.unref();
@@ -182,10 +181,9 @@ function dmSession(userId:string){const session=dmSessions.get(userId);if(!sessi
 async function dmBuildActions(guild:Guild){const snapshot=await collect(guild,presences);return buildFixActions(snapshot,"en")}
 async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:import("discord.js").Message){
  const session=dmSession(userId);if(!session?.logChannelId)throw new Error("Choose a log channel first.");
- const day=new Date().toISOString().slice(0,10),usage=dmDailyUsage.get(userId);if(usage?.day===day&&usage.count>=DM_DAILY_LIMIT)throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
+ if(!await consumeDmAiQuota(userId,DM_DAILY_LIMIT))throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
  const actions=await dmBuildActions(guild);if(!actions.length){await message.channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("The assistant is not configured yet: GEMINI_API_KEY is missing on Render.");
- dmDailyUsage.set(userId,{day,count:(usage?.day===day?usage.count:0)+1});
  const catalog=actions.map(a=>({id:a.id,title:a.title,description:a.description,requiresDoubleConfirmation:a.kind==="role-permissions"&&a.requiresDoubleConfirmation}));
  const prompt="You are Hexguard's constrained Discord server security assistant. Select ONLY from the exact action IDs in the supplied catalog. Never invent, modify, or describe an operation that is not one of those IDs. User request: "+request.slice(0,1200)+"\nAvailable /fix actions (JSON): "+JSON.stringify(catalog)+"\nReturn ONLY JSON with shape {\"summary\":\"short plan in English\",\"actionIds\":[\"exact-id\"]}. Select at most 5 relevant IDs. If none match, return actionIds []. Do not output commands or free-form operations.";
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent,{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{temperature:0.1,responseMimeType:"application/json"}})});
