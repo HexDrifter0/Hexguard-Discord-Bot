@@ -48,7 +48,8 @@ async function applyAction(guild:Guild,action:FixAction,userId:string):Promise<A
  const owner=members.get(guild.ownerId)??await guild.members.fetch(guild.ownerId);
  if(owner.roles.cache.has(role.id))throw new Error("Protección: no se pueden retirar permisos de un rol asignado al propietario.");
  const humans=[...members.values()].filter(member=>!member.user.bot);
- const broad=role.id===guild.id||(humans.length>0&&role.members.size/humans.length>=0.25);
+ const assignedHumans=humans.filter(member=>member.roles.cache.has(role.id)).length;
+ const broad=role.id===guild.id||(humans.length>0&&assignedHumans/humans.length>=0.25);
  if(!broad)throw new Error("El rol ya no cumple el umbral de alcance amplio; vuelve a ejecutar /fix.");
  const topHumanRole=guild.roles.cache.filter(candidate=>!candidate.managed&&humans.some(member=>member.roles.cache.has(candidate.id))).sort((a,b)=>b.position-a.position).first();
  if(topHumanRole?.id===role.id&&role.permissions.has(PermissionFlagsBits.Administrator))throw new Error("Protección: no se puede retirar Administrator al rol humano de mayor jerarquía.");
@@ -69,8 +70,16 @@ async function undoAction(guild:Guild,applied:AppliedFix,userId:string){
   await setGuildSetting(guild,applied.setting,applied.before,reason);
   return;
  }
+ const members=await guild.members.fetch();
  const role=await guild.roles.fetch(applied.roleId);
  if(!role)throw new Error("El rol ya no existe.");
+ if(applied.before!==applied.after&&((BigInt(applied.before)&PermissionFlagsBits.Administrator)!==0n)){
+  const owner=members.get(guild.ownerId)??await guild.members.fetch(guild.ownerId);
+  if(owner.roles.cache.has(role.id))throw new Error("Protección: no se restaurará Administrator en un rol del propietario.");
+  const humans=[...members.values()].filter(member=>!member.user.bot);
+  const topHumanRole=guild.roles.cache.filter(candidate=>!candidate.managed&&humans.some(member=>member.roles.cache.has(candidate.id))).sort((a,b)=>b.position-a.position).first();
+  if(topHumanRole?.id===role.id)throw new Error("Protección: no se restaurará Administrator en el rol humano de mayor jerarquía.");
+ }
  const me=guild.members.me??await guild.members.fetchMe();
  if(!me.permissions.has(PermissionFlagsBits.ManageRoles)||!role.editable)throw new Error("El bot ya no puede gestionar este rol.");
  if(role.permissions.bitfield.toString()!==applied.after)throw new Error("Los permisos del rol cambiaron después de la corrección; no se sobrescribirán.");
