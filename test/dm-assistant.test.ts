@@ -9,6 +9,7 @@ describe("DM assistant safety policy", () => {
   it("is limited to ten daily Gemini requests and memory-only sessions", () => {
     expect(DM_ASSISTANT_POLICY.dailyLimit).toBe(10);
     expect(DM_ASSISTANT_POLICY.sessionStorage).toBe("memory-only");
+    expect(DM_ASSISTANT_POLICY.quotaStorage).toBe("daily-counter-only");
   });
   it("allows only exact IDs already present in /fix and deduplicates them", () => {
     expect(selectAllowedFixIds(["role-1", "role-1", "explicit-filter"], ["role-1", "explicit-filter"]))
