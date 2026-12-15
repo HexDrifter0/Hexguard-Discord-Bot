@@ -15,64 +15,34 @@ npm run dev
 
 /audit requiere Gestionar servidor. Reglas v0.1.0: bots con Administrator; roles gestionados de bots por encima del admin humano superior; @everyone peligroso; canales staff expuestos (heurística de nombre); exceso/solapamiento de bots; bots offline (Presence Intent); nivel de verificación. Discord no permite consultar comandos de otras aplicaciones; openStaffCommands se aplaza a v0.2. La auditoría no modifica ni almacena datos.
 
-## Ejecutar en Windows con PM2
+## Desplegar en Render (gratis)
 
-Requisitos: Node.js 20+ y PowerShell. Ejecuta los comandos desde la carpeta del proyecto.
+Hexguard puede ejecutarse como **Render Free Web Service**. El servicio expone un endpoint HTTP mínimo `/health` para comprobar que el proceso está activo.
 
-1. Instala PM2 y el complemento de inicio de Windows:
+1. Crea una cuenta gratuita en [Render](https://render.com/).
+2. En el panel, selecciona **New → Blueprint** y conecta este repositorio (`HexDrifter0/Hexguard-Discord-Bot`). Render detectará el archivo `render.yaml` de la raíz y propondrá crear el servicio.
+3. En la configuración del servicio, añade los valores secretos:
+   - `DISCORD_TOKEN`: token del bot de Discord.
+   - `CLIENT_ID`: ID de la aplicación de Discord.
+   - `ENABLE_PRESENCES`: permanece en `false` salvo que configures expresamente el intent de presencia.
+4. Espera a que termine el primer deploy. Render instalará dependencias con `npm install`, compilará TypeScript y arrancará `node dist/index.js`.
+5. Comprueba el endpoint sustituyendo el nombre por el subdominio asignado a tu servicio: `https://<servicio>.onrender.com/health`. La respuesta esperada es HTTP 200 con el texto `ok`.
 
-   ```powershell
-   npm install -g pm2
-   npm install -g pm2-windows-startup
-   ```
+### Mantener despierto el servicio
 
-2. Crea el archivo `.env` junto a `package.json` (no dentro de `dist`) y configura `DISCORD_TOKEN`, `CLIENT_ID` y, si corresponde, `GUILD_ID`. No compartas ni subas ese archivo.
+El plan Free puede suspender el servicio tras un periodo de inactividad y puede reiniciarlo. Para intentar mantenerlo activo, crea una cuenta gratuita en [UptimeRobot](https://uptimerobot.com/) y configura un monitor **HTTP(s)** a `https://<servicio>.onrender.com/health` con un intervalo de **5 minutos**. Los pings de keep-alive no garantizan disponibilidad continua ni evitan todas las suspensiones o reinicios: el comportamiento y los límites dependen del plan gratuito de Render.
 
-3. Compila y arranca Hexguard:
+### Registrar los comandos de Discord
 
-   ```powershell
-   npm install
-   npm run build
-   pm2 start dist/index.js --name hexguard
-   pm2 save
-   ```
+Los comandos globales se registran una sola vez por versión de la aplicación. Desde cualquier máquina con el repositorio y las variables `DISCORD_TOKEN` y `CLIENT_ID` configuradas, ejecuta:
 
-4. Registra PM2 para iniciar con Windows y restaurar los procesos guardados:
-
-   ```powershell
-   pm2-startup install
-   pm2 save
-   ```
-
-   Si el equipo solicita permisos elevados, vuelve a ejecutar PowerShell como administrador para instalar el inicio automático. Comprueba el estado con `pm2 status`.
-
-### Plan B: Programador de tareas de Windows
-
-Si `pm2-windows-startup` no funciona en tu versión de Windows:
-
-1. Abre **Programador de tareas** y crea una tarea (no una tarea básica).
-2. Marca **Ejecutar tanto si el usuario inició sesión como si no** y **Ejecutar con los privilegios más altos** si tu política lo permite.
-3. En **Desencadenadores**, selecciona **Al iniciar el sistema** (o al iniciar sesión si prefieres ejecución ligada al usuario).
-4. En **Acciones**, selecciona **Iniciar un programa**:
-   - Programa: la ruta absoluta de `pm2.cmd` (localízala con `Get-Command pm2` en PowerShell).
-   - Argumentos: ` resurrect`
-   - Iniciar en: la carpeta del proyecto.
-5. Guarda los procesos con `pm2 save` desde la misma cuenta de Windows que ejecutará la tarea.
-
-### Estado, reinicio y logs
-
-```powershell
-pm2 status
-pm2 restart hexguard
-pm2 logs hexguard
-pm2 save
+```sh
+npm install
+npm run deploy:global
 ```
 
-Los logs de PM2 se guardan por defecto en `%USERPROFILE%\.pm2\logs`. Para consultar la ruta de la cuenta activa:
+También puedes ejecutar `npm run deploy:global` desde el Shell del servicio en Render si está disponible. No necesitas ejecutar el registro de comandos en cada arranque del bot.
 
-```powershell
-$env:USERPROFILE
-Get-ChildItem "$env:USERPROFILE\.pm2\logs"
-```
+### Operación y límites
 
-El archivo `.env` debe permanecer junto a `package.json`; PM2 debe iniciar el proceso con la carpeta del proyecto como directorio de trabajo. Protege los logs y el archivo `.env` con los permisos de Windows adecuados.
+Render asigna la variable `PORT` al servicio; Hexguard escucha en ese puerto y responde a `GET /health`. No fijes manualmente un puerto distinto en el panel. El plan Free puede dormir, reiniciar o tener arranques en frío; no lo uses como garantía de disponibilidad crítica. Mantén `DISCORD_TOKEN` como secreto y no lo incluyas en el repositorio ni en logs.
