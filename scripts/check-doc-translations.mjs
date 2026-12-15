@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { readFile as readRootFile } from "node:fs/promises";
 
 const docsDir = path.resolve("docs");
 const requiredPages = ["index.html","features.html","guide.html","dashboard.html","roadmap.html","community.html","privacy.html","terms.html","legal.html"];
@@ -40,7 +39,7 @@ for (const page of requiredPages) {
 }
 
 const features = await read("features.html");
-const catalog = JSON.parse(await readRootFile(path.resolve("src/data/check-catalog.json"), "utf8"));
+const catalog = JSON.parse(await readFile(path.resolve("src/data/check-catalog.json"), "utf8"));
 const cards = [...features.matchAll(/<article class="feature-card" data-check-id="([^"]+)"[\\s\\S]*?<\\/article>/g)];
 const cardIds = cards.map((match) => match[1]);
 const catalogIds = catalog.map((check) => check.id);
