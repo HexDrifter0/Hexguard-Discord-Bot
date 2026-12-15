@@ -1,6 +1,6 @@
 import "dotenv/config";
 import {startHealthServer} from "./health.js";
-import {ActionRowBuilder,AttachmentBuilder,ButtonBuilder,ButtonStyle,ChannelType,EmbedBuilder,Events,GatewayIntentBits,MessageFlags,PermissionFlagsBits,PermissionsBitField,REST,type ButtonInteraction,type Guild} from "discord.js";
+import {ActionRowBuilder,AttachmentBuilder,ButtonBuilder,ButtonStyle,ChannelType,Client,EmbedBuilder,Events,GatewayIntentBits,MessageFlags,PermissionFlagsBits,PermissionsBitField,REST,type ButtonInteraction,type Guild} from "discord.js";
 import {collect} from "./collect.js";
 import {filterFindings,runAudit} from "./audit.js";
 import {buildEmbeds} from "./embed.js";
