@@ -59,7 +59,16 @@ for (const registered of registeredCommands) {
   const doc = commandDocs.find((entry) => entry.name === registered.name);
   if (!doc) failures.push("Command reference is missing registered command: " + registered.name);
   else {
+    if (doc.nameEs !== registered.name_localizations?.["es-ES"]) failures.push("Command reference Spanish name is out of sync: " + registered.name);
     if (doc.description.en !== registered.description_localizations?.["en-US"] || doc.description.es !== registered.description_localizations?.["es-ES"]) failures.push("Command reference descriptions are out of sync: " + registered.name);
+    for (const option of registered.options ?? []) {
+      const documented = [...(doc.subcommands ?? []).flatMap((sub) => sub.options ?? []), ...(doc.options ?? [])].find((item) => item.name === option.name);
+      if (documented && documented.nameEs !== option.name_localizations?.["es-ES"]) failures.push("Command reference option name is out of sync: " + registered.name + "/" + option.name);
+    }
+    for (const sub of registered.options ?? []) {
+      const documented = (doc.subcommands ?? []).find((item) => item.name === sub.name);
+      if (documented && documented.nameEs !== sub.name_localizations?.["es-ES"]) failures.push("Command reference subcommand name is out of sync: " + registered.name + "/" + sub.name);
+    }
   }
 }
 const commandPage = await read("commands.html");
