@@ -4,6 +4,7 @@ export const DM_ASSISTANT_POLICY = {
   model: "gemini-2.5-flash",
   dailyLimit: 10,
   sessionStorage: "memory-only",
+  quotaStorage: "daily-counter-only",
   allowedActionsSource: "buildFixActions",
   confirmationRequired: true,
   undoAvailable: true,
