@@ -9,6 +9,7 @@ import {buildHelpEmbed} from "./commandHelp.js";
 import {commands} from "./commands.js";
 import {registerCommands} from "./registerCommands.js";
 import {buildFixActions,type FixAction,type GuildSetting} from "./fix.js";
+import {selectAllowedFixIds} from "./dm-assistant.js";
 
 const token=process.env.DISCORD_TOKEN;if(!token)throw new Error("Falta DISCORD_TOKEN en .env");
 if(process.env.REGISTER_COMMANDS==="true"){const clientId=process.env.CLIENT_ID;if(!clientId)console.warn("REGISTER_COMMANDS=true, pero falta CLIENT_ID; se omite el registro.");else void registerCommands(new REST().setToken(token),clientId)}
@@ -192,9 +193,8 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:i
  const payload=await response.json() as {candidates?:Array<{content?:{parts?:Array<{text?:string}>}}>}>;
  const raw=payload.candidates?.[0]?.content?.parts?.map(p=>p.text??"").join("")??"";
  let parsed:{summary?:string;actionIds?:unknown};try{parsed=JSON.parse(raw)}catch{throw new Error("Gemini returned an invalid plan. Please rephrase the request.")};
- const allowed=new Map(actions.map(a=>[a.id,a]));const ids=Array.isArray(parsed.actionIds)?parsed.actionIds.filter((id):id is string=>typeof id==="string"):[];
- if(ids.some(id=>!allowed.has(id)))throw new Error("The proposed plan contained an unsupported action and was rejected.");
- const unique=[...new Set(ids)].slice(0,5);if(!unique.length){await message.channel.send((parsed.summary||"No matching automatic fix is available.")+"\n\nNo server changes were made. The assistant can only use existing /fix actions.");return}
+ const allowed=new Map(actions.map(a=>[a.id,a]));const unique=selectAllowedFixIds(parsed.actionIds,actions.map(a=>a.id));
+ if(!unique)throw new Error("The proposed plan contained an unsupported action and was rejected.");if(!unique.length){await message.channel.send((parsed.summary||"No matching automatic fix is available.")+"\n\nNo server changes were made. The assistant can only use existing /fix actions.");return}
  session.actionIds=unique;session.summary=String(parsed.summary??"Apply the selected existing /fix actions.").slice(0,900);session.stage="confirm";session.createdAt=Date.now();
  const requiresDouble=unique.some(id=>{const a=allowed.get(id);return a?.kind==="role-permissions"&&a.requiresDoubleConfirmation});
  const logChannel=await guild.channels.fetch(session.logChannelId);
