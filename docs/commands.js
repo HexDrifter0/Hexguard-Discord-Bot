@@ -5,7 +5,7 @@ let commands=[],language=document.documentElement.lang==="es"?"es":"en";
 const text=(en,es)=>language==="es"?es:en;
 const element=(tag,className,value)=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined)node.textContent=value;return node};
 const appendOption=(parent,option,commandName,subName)=>{
- const line=element("li","command-option");const code=element("code","",subName?"/"+commandName+" "+subName+" <"+option.name+">":"/"+commandName+" <"+option.name+">");line.append(code,element("span","",option.description[language]));if(option.required)line.append(element("small","option-required",text("required","obligatorio")));parent.append(line);
+ const line=element("li","command-option");const code=element("code","",subName?"/"+commandName+" "+subName+" <"+text(option.name,option.nameEs||option.name)+">":"/"+commandName+" <"+text(option.name,option.nameEs||option.name)+">");line.append(code,element("span","",option.description[language]));if(option.required)line.append(element("small","option-required",text("required","obligatorio")));parent.append(line);
 };
 const render=()=>{
  const query=search.value.trim().toLocaleLowerCase(language),category=filter.value;
@@ -17,7 +17,7 @@ const render=()=>{
  count.textContent=language==="es"?matched.length+" de "+commands.length+" comandos":"Showing "+matched.length+" of "+commands.length+" commands";
  if(!matched.length){list.append(element("p","command-empty",text("No commands match these filters.","Ningún comando coincide con estos filtros.")));return}
  for(const command of matched){
-  const card=element("article","command-card"),head=element("div","command-card-head"),title=element("h2","", "/"+command.name),categoryTag=element("span","command-category",command.categoryLabel[language]);
+  const commandName=text(command.name,command.nameEs||command.name);const card=element("article","command-card"),head=element("div","command-card-head"),title=element("h2","", "/"+commandName),categoryTag=element("span","command-category",command.categoryLabel[language]);
   head.append(title,categoryTag);card.append(head,element("p","command-description",command.description[language]));
   const permission=element("div","command-permission");permission.append(element("strong","",text("Required permission: ","Permiso necesario: ")),document.createTextNode(language==="es"?command.permissionEs:command.permission));card.append(permission);
   if(command.permissionNote)card.append(element("p","command-permission-note",command.permissionNote[language]));
