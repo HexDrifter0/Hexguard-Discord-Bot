@@ -1,6 +1,6 @@
 import type{Finding,GuildSnapshot,Rule,AuditCategory}from"./types.js";import{RULES,CATEGORY_BY_RULE}from"./rules/index.js";
 export interface AuditResult{score:number;findings:Finding[]}
-const CATEGORY_CAPS:Record<AuditCategory,{critical:number;warning:number}>{roles:{critical:18,warning:12},channels:{critical:18,warning:10},bots:{critical:18,warning:10},webhooks:{critical:15,warning:8},settings:{critical:15,warning:10}};
+const CATEGORY_CAPS:Record<AuditCategory,{critical:number;warning:number}>={roles:{critical:18,warning:12},channels:{critical:18,warning:10},bots:{critical:18,warning:10},webhooks:{critical:15,warning:8},settings:{critical:15,warning:10}};
 export function calculateScore(findings:Finding[]):number{
  const totals:Record<AuditCategory,number>={roles:0,channels:0,bots:0,webhooks:0,settings:0};
  const critical:Record<AuditCategory,number>={roles:0,channels:0,bots:0,webhooks:0,settings:0};
