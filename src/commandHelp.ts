@@ -1,6 +1,6 @@
 import{EmbedBuilder}from"discord.js";
-import type{SlashCommandBuilder}from"discord.js";
-export function buildHelpEmbed(commands:SlashCommandBuilder[],spanish=false):EmbedBuilder{
+type CommandLike={toJSON:()=>any};
+export function buildHelpEmbed(commands:CommandLike[],spanish=false):EmbedBuilder{
  const lines=commands.map(command=>{
   const item=command.toJSON() as any;
   const name=spanish?(item.name_localizations?.["es-ES"]??item.name):item.name;
