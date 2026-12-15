@@ -20,7 +20,7 @@ client.on(Events.InteractionCreate,async i=>{
   if(i.commandName==="fix"){await i.editReply("El modo de arreglos con vista previa, confirmación y registro se implementará en la siguiente fase. Esta versión no modifica el servidor.");return}
   const snap=await collect(i.guild,presences);const result=runAudit(snap);
   if(i.commandName==="audit"){
-   const sub=i.options.getSubcommand();const category=sub==="category"?i.options.getString("category",true):null;
+   const sub=i.options.getSubcommand();const category=sub==="category"?i.options.getString("category",true):(sub==="full"?null:sub);
    const findings=category?filterFindings(result.findings,category as "roles"|"channels"|"bots"|"webhooks"|"settings"):result.findings;
    await i.editReply({embeds:buildEmbeds(i.guild.name,{score:result.score,findings})});return
   }
