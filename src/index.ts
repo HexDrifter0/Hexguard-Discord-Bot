@@ -179,10 +179,10 @@ async function dmEligibleGuilds(userId:string){
 }
 function dmSession(userId:string){const session=dmSessions.get(userId);if(!session||Date.now()-session.createdAt>DM_SESSION_TTL){dmSessions.delete(userId);return null}return session}
 async function dmBuildActions(guild:Guild){const snapshot=await collect(guild,presences);return buildFixActions(snapshot,"en")}
-async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:import("discord.js").Message){
+async function dmGeneratePlan(userId:string,guild:Guild,request:string,channel:import("discord.js").DMChannel){
  const session=dmSession(userId);if(!session?.logChannelId)throw new Error("Choose a log channel first.");
  const key=process.env.GEMINI_API_KEY;if(!key)throw new Error("The assistant is not configured yet: GEMINI_API_KEY is missing on Render.");
- const actions=await dmBuildActions(guild);if(!actions.length){await message.channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
+ const actions=await dmBuildActions(guild);if(!actions.length){await channel.send("There are no supported automatic fixes available in this server. I can only propose actions already implemented in /fix.");return}
  if(!await consumeDmAiQuota(userId,DM_DAILY_LIMIT))throw new Error("Daily Gemini limit reached (10 requests). Try again tomorrow.");
  const catalog=actions.map(a=>({id:a.id,title:a.title,description:a.description,requiresDoubleConfirmation:a.kind==="role-permissions"&&a.requiresDoubleConfirmation}));
  const prompt="You are Hexguard's constrained Discord server security assistant. Select ONLY from the exact action IDs in the supplied catalog. Never invent, modify, or describe an operation that is not one of those IDs. User request: "+request.slice(0,1200)+"\nAvailable /fix actions (JSON): "+JSON.stringify(catalog)+"\nReturn ONLY JSON with shape {\"summary\":\"short plan in English\",\"actionIds\":[\"exact-id\"]}. Select at most 5 relevant IDs. If none match, return actionIds []. Do not output commands or free-form operations.";
@@ -203,7 +203,10 @@ async function dmGeneratePlan(userId:string,guild:Guild,request:string,message:i
  await message.channel.send({content:"**Proposed plan — nothing has changed yet**\n"+session.summary+(requiresDouble?"\n\nThis plan includes removing Administrator and requires an additional confirmation.":""),components:[new ActionRowBuilder<ButtonBuilder>().addComponents(confirm,cancel)],allowedMentions:{parse:[]}});
 }
 async function handleDmMessage(message:import("discord.js").Message){
- if(message.author.bot||message.guild||!message.channel.isDMBased())return;
+ if(message.partial)message=await message.fetch();
+ if(message.author.bot||message.guild)return;
+ const fetched=await message.channel.fetch().catch(()=>null);if(!fetched||fetched.type!==ChannelType.DM)return;
+ const channel=fetched as import("discord.js").DMChannel;
  const text=message.content.trim();if(!text)return;
  if(text.toLowerCase()==="reset"){dmSessions.delete(message.author.id);await message.channel.send("Session cleared. Send another message to choose a server.");return}
  let session=dmSession(message.author.id);
@@ -217,7 +220,7 @@ async function handleDmMessage(message:import("discord.js").Message){
  if(session.stage==="undo"){await message.channel.send("Undo the previous plan or send reset to choose another server.");return}
  const guild=session.guildId?client.guilds.cache.get(session.guildId):null;if(!guild){dmSessions.delete(message.author.id);await message.channel.send("That server is no longer available. Send another message to choose again.");return}
  const member=await guild.members.fetch(message.author.id).catch(()=>null);if(!member?.permissions.has(PermissionFlagsBits.ManageGuild)){dmSessions.delete(message.author.id);await message.channel.send("Your Manage Server permission could not be verified. Session closed.");return}
- try{await dmGeneratePlan(message.author.id,guild,text,message)}catch(error){await message.channel.send("I couldn't prepare a safe plan: "+(error instanceof Error?error.message:"Unexpected error"))}
+ try{await dmGeneratePlan(message.author.id,guild,text,channel)}catch(error){await message.channel.send("I couldn't prepare a safe plan: "+(error instanceof Error?error.message:"Unexpected error"))}
 }
 async function handleDmComponent(i:ButtonInteraction|import("discord.js").StringSelectMenuInteraction){
  const userId=i.user.id,session=dmSession(userId);
