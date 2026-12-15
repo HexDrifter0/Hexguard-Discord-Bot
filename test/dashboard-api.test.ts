@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-describe("dashboard access control",()=>{
- it("recognizes Manage Server only when the Discord permission bit 0x20 is set",()=>{
-  expect((32n&0x20n)===0x20n).toBe(true);
-  expect((8n&0x20n)===0x20n).toBe(false);
+import { DASHBOARD_SECURITY } from "../src/dashboard-api.js";
+describe("dashboard session security",()=>{
+ it("uses a same-origin HttpOnly Secure Lax cookie",()=>{
+  expect(DASHBOARD_SECURITY.sessionCookie).toContain("HttpOnly");
+  expect(DASHBOARD_SECURITY.sessionCookie).toContain("Secure");
+  expect(DASHBOARD_SECURITY.sessionCookie).toContain("SameSite=Lax");
+  expect(DASHBOARD_SECURITY.sameOrigin).toBe(true);
  });
- it("restricts the dashboard to the GitHub Pages origin and the minimum OAuth scopes",async()=>{
-  const {DASHBOARD_SECURITY}=await import("../src/dashboard-api.js");
-  expect(DASHBOARD_SECURITY.siteOrigin).toBe("https://hexdrifter0.github.io");
+ it("requests only the minimum Discord OAuth scopes",()=>{
   expect(DASHBOARD_SECURITY.oauthScopes).toEqual(["identify","guilds"]);
  });
 });
