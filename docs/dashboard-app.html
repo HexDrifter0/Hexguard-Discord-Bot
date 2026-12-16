@@ -117,6 +117,22 @@ body{background:radial-gradient(ellipse at 12% 0%,#063c43 0,transparent 34%),rad
 .home-nav{position:relative;z-index:20}
 .dashboard-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:8px 0 16px}
 .dashboard-toolbar #user{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root{--bg:#070b10;--panel:#0c141c;--line:#1b2c39;--muted:#8fa2af;--text:#edf6fa;--cyan:#00e5ff;--green:#68dfa0;--red:#ff657a}
+.panel,.server,.score-chart-wrap,.fix-workflow,.audit-empty{background:linear-gradient(145deg,#101d28,#0b121b);border-color:#29404e;box-shadow:0 16px 42px #0003}
+.dashboard-sidebar{background:linear-gradient(160deg,#101d28,#0a1119);border-color:#29404e;box-shadow:0 18px 48px #0003}
+.dashboard-content-head,.dashboard-toolbar{color:#edf6fa}
+button.primary,.actions button.primary{background:linear-gradient(105deg,#20d9cb,#9478ed);border-color:transparent;color:#071018;box-shadow:0 8px 26px #00d5ee18}
+button.primary:hover,.actions button.primary:hover{filter:brightness(1.08);box-shadow:0 12px 32px #00d5ee30}
+button:not(.primary),select,.guild-filter{border-color:#29404e;background:#101b26;color:#edf6fa}
+button:not(.primary):hover{border-color:#00cfc7}
+.module-link[aria-current=page],.server[aria-pressed=true]{border-color:#32d9cc;background:linear-gradient(105deg,#10343a,#211c3a);box-shadow:0 0 0 1px #20d9cb22}
+.module-chip,.pill{border-color:#2b4a55;background:#10232c;color:#83dcd7}
+.score,.score-large,.score-gauge-value{color:#42dfd2;stroke:#42dfd2}
+.score-gauge-track{stroke:#293c4a}
+.finding,.security-notice,.row{border-color:#243946}
+.fix-preview{border-color:#a58aff66;background:linear-gradient(120deg,#30233b22,#152a3222)}
+.home-footer{background:linear-gradient(180deg,#080e15,#060a10)}
+@media(max-width:900px){.home-nav nav{gap:12px}}
 #login{max-width:760px;margin:clamp(42px,8vh,100px) auto 70px;padding:clamp(24px,5vw,52px);text-align:center;background:linear-gradient(145deg,#111f2aee,#0b121dee);border:1px solid #34515f;border-radius:22px;box-shadow:0 28px 90px #0007,0 0 70px #00d5ee12}
 #login .pill{display:inline-flex;margin:0 auto 12px;border:1px solid #2a5960;background:#0b252b;color:#70eee1;letter-spacing:.12em}
 #login h1{font-size:clamp(2.2rem,6vw,4.4rem);letter-spacing:-.055em}
