@@ -85,13 +85,11 @@ describe('security ticket panels', () => {
     expect(buildTicketFaqMenu('report', true).toJSON().components[0].options).toHaveLength(4);
   });
 
-
   it('reads the real appeal cooldown from tickets_settings even when the FAQ is selected on another panel', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
     const fetchMock = vi.fn(
-      async () =>
-        new Response(JSON.stringify([{ cooldowns: { appeal: 90000 } }]), { status: 200 }),
+      async () => new Response(JSON.stringify([{ cooldowns: { appeal: 90000 } }]), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const reply = vi.fn();
@@ -103,9 +101,7 @@ describe('security ticket panels', () => {
       reply,
     } as never;
     await handleTicketFaqMenu(interaction);
-    expect(String(fetchMock.mock.calls[0][0])).toContain(
-      'tickets_settings?guild_id=eq.guild-1',
-    );
+    expect(String(fetchMock.mock.calls[0][0])).toContain('tickets_settings?guild_id=eq.guild-1');
     expect(reply).toHaveBeenCalledWith(
       expect.objectContaining({
         content: expect.stringContaining('1 día 1 hora'),
