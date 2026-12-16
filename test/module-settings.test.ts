@@ -28,6 +28,27 @@ describe('dashboard audit modules', () => {
     );
   });
 
+  it('keeps one distinct notice for every disabled module after title deduplication', () => {
+    const disabled = runAudit(messyGuild(), undefined, {
+      ...DEFAULT_AUDIT_MODULES,
+      roles: false,
+      webhooks: false,
+    });
+    const notices = disabled.findings.filter((finding) =>
+      finding.rule.startsWith('module-disabled-'),
+    );
+
+    expect(notices).toHaveLength(2);
+    expect(notices.map((finding) => finding.rule)).toEqual([
+      'module-disabled-roles',
+      'module-disabled-webhooks',
+    ]);
+    expect(filterFindings(disabled.findings, 'webhooks')).toContainEqual(
+      expect.objectContaining({ rule: 'module-disabled-webhooks' }),
+    );
+    expect(notices.every((finding) => finding.detail.includes(' / '))).toBe(true);
+  });
+
   it('keeps the current behavior when module settings are omitted', () => {
     const guild = messyGuild();
     expect(runAudit(guild)).toEqual(runAudit(guild, undefined, DEFAULT_AUDIT_MODULES));
@@ -46,6 +67,16 @@ describe('dashboard audit modules', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[]', { status: 200 })));
 
     await expect(getGuildModules('guild-1')).resolves.toEqual(DEFAULT_AUDIT_MODULES);
+  });
+
+  it('enables every module when the Supabase settings query fails', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('temporary failure', { status: 500 })));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(getGuildModules('guild-1')).resolves.toEqual(DEFAULT_AUDIT_MODULES);
+    expect(warn).toHaveBeenCalled();
   });
 
   it('uses the saved module flags and defaults missing flags to enabled', async () => {
