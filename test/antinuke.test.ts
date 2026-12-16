@@ -63,6 +63,34 @@ describe('Anti-nuke alert classification', () => {
     ).toEqual({ kind: 'dangerous-permission-grant', immediate: true });
   });
 
+  it('detects dangerous permissions on new roles and channel permission overwrites', () => {
+    const guild = { roles: { cache: new Map() } } as never;
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.RoleCreate,
+          changes: [{ key: 'permissions', new: String(PermissionFlagsBits.Administrator) }],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'administrator-grant', immediate: true });
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.ChannelOverwriteUpdate,
+          changes: [
+            {
+              key: 'allow',
+              old: '0',
+              new: String(PermissionFlagsBits.ManageWebhooks),
+            },
+          ],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'dangerous-permission-grant', immediate: true });
+  });
+
   it('detects dangerous permissions added through a member role grant', () => {
     const roleId = '222222222222222222';
     const role = { permissions: { bitfield: PermissionFlagsBits.Administrator } };
