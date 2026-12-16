@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { INVITE_LINKS } from './invites.js';
 import 'dotenv/config';
-import { startDashboardServer, saveAuditHistory, consumeDmAiQuota, getGuildModules } from './dashboard-api.js';
+import {
+  startDashboardServer,
+  saveAuditHistory,
+  consumeDmAiQuota,
+  getGuildModules,
+} from './dashboard-api.js';
 import {
   ActionRowBuilder,
   AttachmentBuilder,
@@ -498,7 +503,11 @@ async function dmGeneratePlan(
     session.stage = 'prompt';
     session.createdAt = Date.now();
     dmSessions.set(userId, session);
-    const audit = runAudit(await collect(guild, presences), undefined, await getGuildModules(guild.id));
+    const audit = runAudit(
+      await collect(guild, presences),
+      undefined,
+      await getGuildModules(guild.id),
+    );
     const spanish = isSpanishRequest(request);
     await channel.send(noFixesReply(audit.score, spanish));
     return;
