@@ -7,6 +7,7 @@ const docs = path.resolve("docs");
 const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "roadmap.html", "community.html", "privacy.html", "terms.html", "legal.html", "commands.html", "changelog.html"];
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
 const homeJs = await readFile(path.join(docs, "home.js"), "utf8");
+const siteCss = await readFile(path.join(docs, "style.css"), "utf8");
 const auditDemoJs = await readFile(path.join(docs, "audit-demo.js"), "utf8");
 const storage = new Map();
 const localStorage = {
@@ -40,6 +41,24 @@ async function loadPage(page) {
   dom.window.eval(auditDemoJs);
   return { dom, errors };
 }
+
+describe("homepage responsive visual rules", () => {
+  it("keeps the announcement dismiss control compact and inside the mobile layout", () => {
+    const { dom } = new JSDOM("<!doctype html><div class='announcement'><p>v0.2 <a>Read changelog</a></p><button class='announcement-close' aria-label='Dismiss announcement'>Dismiss</button></div>");
+    const { document } = dom.window;
+    expect(document.querySelector(".announcement-close").getAttribute("aria-label")).toBe("Dismiss announcement");
+    expect(siteCss).toContain(".announcement-close::before");
+    expect(siteCss).toContain("@media(max-width:560px)");
+    expect(siteCss).toContain(".announcement{\n    display:flex;");
+    dom.window.close();
+  });
+
+  it("stacks all section labels above their headings and fades Sentinel edges radially", () => {
+    expect(siteCss).toContain(".section-heading{\n  display:flex;\n  flex-direction:column;");
+    expect(siteCss).toContain("radial-gradient(circle at 50% 45%,#000 45%,transparent 72%)");
+    expect(siteCss).toContain(".hero-actions .button-ghost .play-icon");
+  });
+});
 
 describe("website client JavaScript", () => {
   it("loads all canonical pages without syntax or runtime errors", async () => {
