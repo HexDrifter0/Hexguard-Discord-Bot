@@ -22,6 +22,12 @@ describe('slash command registry', () => {
       'department',
       'status',
     ]);
+    for (const subcommand of json.options ?? []) {
+      if (subcommand.type !== 1) continue;
+      for (const option of subcommand.options ?? []) {
+        expect(option.name_localizations?.['es-ES']).toBeTruthy();
+      }
+    }
   });
   it('generates /help from the registered command builders', () => {
     const help = buildHelpEmbed(commands, true);
