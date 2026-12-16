@@ -5,11 +5,9 @@ const ALLOWED_TURNSTILE_HOSTNAMES = new Set([
 ]);
 
 export function isAllowedTurnstileHostname(hostname: unknown): hostname is string {
-  return (
-    typeof hostname === 'string' &&
-    (ALLOWED_TURNSTILE_HOSTNAMES.has(hostname) ||
-      (process.env.NODE_ENV !== 'production' && hostname === 'localhost'))
-  );
+  if (typeof hostname !== 'string') return false;
+  if (ALLOWED_TURNSTILE_HOSTNAMES.has(hostname)) return true;
+  return process.env.NODE_ENV !== 'production' && hostname === 'localhost';
 }
 
 export async function verifyTurnstileToken(
