@@ -167,7 +167,9 @@ export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return (
     message.includes('Supabase request failed (404)') ||
-    /PGRST205|42P01|dashboard_change_history.*(?:not found|does not exist)|schema cache/i.test(message)
+    /PGRST205|42P01|dashboard_change_history.*(?:not found|does not exist)|schema cache/i.test(
+      message,
+    )
   );
 }
 async function recordDashboardChange(
@@ -729,20 +731,29 @@ export function startDashboardServer(
           const previousModules = { ...defaults, ...(previous.modules ?? {}) };
           const changedFields: Array<{ field: string; before: unknown; after: unknown }> = [];
           if (previous.log_channel_id !== logId) {
-            changedFields.push({ field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId });
+            changedFields.push({
+              field: 'log_channel_id',
+              before: previous.log_channel_id ?? null,
+              after: logId,
+            });
             await recordDashboardChange(
               id,
               current.value.user,
               'log_channel.updated',
               logId
-                ? 'Audit log channel changed to #' + (client.guilds.cache.get(id)?.channels.cache.get(logId)?.name ?? logId)
+                ? 'Audit log channel changed to #' +
+                  (client.guilds.cache.get(id)?.channels.cache.get(logId)?.name ?? logId)
                 : 'Audit log channel cleared',
               { field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId },
             );
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
             if (previousModules[key] !== mods[key]) {
-              changedFields.push({ field: key, before: previousModules[key], after: mods[key] });
+              changedFields.push({
+                field: key,
+                before: previousModules[key],
+                after: mods[key],
+              });
               await recordDashboardChange(
                 id,
                 current.value.user,
