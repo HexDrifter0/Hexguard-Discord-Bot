@@ -41,6 +41,11 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
+import {
+  handleTicketButton,
+  handleTicketModal,
+  setupTicketPanels,
+} from './tickets-interactions.js';
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
@@ -994,7 +999,35 @@ async function handleDmComponent(
   }
 }
 
+
 client.on(Events.InteractionCreate, async (i) => {
+  if (i.isModalSubmit() && i.customId.startsWith('tickets:')) {
+    try {
+      await handleTicketModal(i);
+    } catch (error) {
+      console.error('Ticket modal failed:', error);
+      const content = i.locale.toLowerCase().startsWith('es')
+        ? 'No se pudo procesar el ticket. Inténtalo de nuevo o contacta con el equipo.'
+        : 'The ticket could not be processed. Try again or contact the support team.';
+      if (i.deferred || i.replied) await i.editReply(content);
+      else await i.reply({ content, flags: MessageFlags.Ephemeral });
+    }
+    return;
+  }
+  if (i.isButton() && i.customId.startsWith('tickets:')) {
+    try {
+      await handleTicketButton(i);
+    } catch (error) {
+      console.error('Ticket button failed:', error);
+      await i.reply({
+        content: i.locale.toLowerCase().startsWith('es')
+          ? 'No se pudo completar la acción del ticket.'
+          : 'The ticket action could not be completed.',
+        flags: MessageFlags.Ephemeral,
+      }).catch(() => undefined);
+    }
+    return;
+  }
   if (i.isButton() && i.customId.startsWith('dm:')) {
     await handleDmComponent(i);
     return;
@@ -1063,6 +1096,10 @@ client.on(Events.InteractionCreate, async (i) => {
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const commandName = normalizeCommand(i.commandName);
+    if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
+      await setupTicketPanels(i);
+      return;
+    }
     if (commandName === 'help') {
       await i.editReply({
         embeds: [buildHelpEmbed(commands, i.locale.toLowerCase().startsWith('es'))],
