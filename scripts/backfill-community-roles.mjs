@@ -35,7 +35,9 @@ async function claimSlot(userId) {
     );
   }
   const result = await response.json();
-  if (typeof result !== 'boolean') throw new Error('Unexpected slot claim response.');
+  if (typeof result !== 'boolean') {
+    throw new Error('Unexpected slot claim response.');
+  }
   return result;
 }
 
