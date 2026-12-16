@@ -94,7 +94,15 @@ export function buildTicketPanel(department: (typeof ticketDepartments)[number],
 
 export function buildTicketSummary(ticket: TicketCase, spanish: boolean) {
   const department = ticketDepartments.find((item) => item.key === ticket.department_key);
-  const status = spanish ? 'Abierto' : 'Open';
+  const statusLabels: Record<TicketStatus, { en: string; es: string }> = {
+    open: { en: 'Open', es: 'Abierto' },
+    claimed: { en: 'Claimed', es: 'Reclamado' },
+    closed: { en: 'Closed', es: 'Cerrado' },
+    approved: { en: 'Approved', es: 'Aprobado' },
+    denied: { en: 'Denied', es: 'Denegado' },
+    error: { en: 'Needs review', es: 'Requiere revisión' },
+  };
+  const status = statusLabels[ticket.status][spanish ? 'es' : 'en'];
   return new EmbedBuilder()
     .setColor(department?.color ?? 0x5865f2)
     .setTitle('Hexguard · ' + ticket.case_number)
