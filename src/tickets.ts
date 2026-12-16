@@ -144,6 +144,48 @@ export const ticketDepartments: Array<{
   },
 ];
 
+export function buildPublicTicketDecisionEmbed(input: {
+  caseNumber: string;
+  requesterMention: string;
+  reason: string;
+  approved: boolean;
+  nextAppealAt: string | null;
+  spanish: boolean;
+}) {
+  const dateLabel = input.nextAppealAt
+    ? new Date(input.nextAppealAt).toLocaleString(input.spanish ? 'es-ES' : 'en-US', {
+        timeZone: 'UTC',
+      }) + ' UTC'
+    : input.spanish
+      ? 'Disponible inmediatamente'
+      : 'Available immediately';
+  return new EmbedBuilder()
+    .setColor(input.approved ? 0x2ecc71 : 0xe74c3c)
+    .setTitle(
+      input.approved
+        ? input.spanish
+          ? 'Caso aprobado'
+          : 'Ticket approved'
+        : input.spanish
+          ? 'Caso denegado'
+          : 'Ticket denied',
+    )
+    .addFields(
+      { name: input.spanish ? 'Caso' : 'Case', value: input.caseNumber, inline: true },
+      {
+        name: input.spanish ? 'Solicitante' : 'Requester',
+        value: input.requesterMention,
+        inline: true,
+      },
+      { name: input.spanish ? 'Motivo' : 'Reason', value: input.reason.slice(0, 1024) },
+      {
+        name: input.spanish ? 'Puede volver a apelar' : 'Next appeal',
+        value: dateLabel,
+      },
+    )
+    .setTimestamp();
+}
+
 export function buildTicketDepartmentStatusEmbed(
   key: TicketDepartmentKey,
   status: TicketDepartmentStatus,
