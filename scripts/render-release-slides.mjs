@@ -93,7 +93,7 @@ try {
       .mascot{position:absolute;right:64px;bottom:130px;width:310px;height:310px;object-fit:contain;opacity:.96;filter:drop-shadow(0 0 35px #12bfd455)}
       .footer{position:absolute;left:86px;right:86px;bottom:72px;display:flex;justify-content:space-between;color:#608294;font-size:17px;letter-spacing:3px}
       .index{color:#43dce9}
-    </style></head><body><div class='grid'></div><div class='brand'><span class='mark'>H</span> HEXGUARD</div><div class='eyebrow'>${escapeHtml(slide.eyebrow)}</div><h1>${escapeHtml(slide.heading)}</h1><p>${escapeHtml(slide.body)}</p><div class='rule'></div><img class='mascot' src='${mascotData}' alt='Centinel mascot'><div class='footer'><span>DISCORD SECURITY · ${escapeHtml(tag)}</span><span class='index'>${slide.number} / 04</span></div></body></html>`;
+    </style></head><body><div class="grid"></div><div class="brand"><span class="mark">H</span> HEXGUARD</div><div class="eyebrow">${escapeHtml(slide.eyebrow)}</div><h1>${escapeHtml(slide.heading)}</h1><p>${escapeHtml(slide.body)}</p><div class="rule"></div><img class="mascot" src="${mascotData}" alt="Centinel mascot"><div class="footer"><span>DISCORD SECURITY · ${escapeHtml(tag)}</span><span class="index">${slide.number} / 04</span></div></body></html>`;
     await page.setContent(html, { waitUntil: 'load' });
     await page.screenshot({
       path: path.join(outDir, `slide-${slide.number}.jpg`),
