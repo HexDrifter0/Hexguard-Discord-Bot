@@ -15,9 +15,7 @@ try {
   useMascotFallback = true;
 }
 
-const mascotData = `data:image/png;base64,${(
-  await fs.readFile(mascot)
-).toString('base64')}`;
+const mascotData = `data:image/png;base64,${(await fs.readFile(mascot)).toString('base64')}`;
 const fallbackDefs = `
   <radialGradient id="mascotFade">
     <stop offset=".68" stop-color="white"/>
