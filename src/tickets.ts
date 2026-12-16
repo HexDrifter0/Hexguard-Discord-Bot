@@ -245,13 +245,6 @@ const ticketFaqs: Record<
       label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
     },
     {
-      value: 'after_submit',
-      label: {
-        en: 'What happens after I submit my case?',
-        es: '¿Qué pasa después de enviar mi caso?',
-      },
-    },
-    {
       value: 'compromised_account',
       label: { en: 'My account was compromised', es: 'Han comprometido mi cuenta' },
     },
@@ -264,10 +257,6 @@ const ticketFaqs: Record<
     {
       value: 'evidence',
       label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' },
-    },
-    {
-      value: 'appeal_cooldown',
-      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
     },
     {
       value: 'after_submit',
@@ -291,8 +280,11 @@ const ticketFaqs: Record<
       label: { en: 'What details should I include?', es: '¿Qué información debo incluir?' },
     },
     {
-      value: 'appeal_cooldown',
-      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+      value: 'after_submit',
+      label: {
+        en: 'What happens after I submit my case?',
+        es: '¿Qué pasa después de enviar mi caso?',
+      },
     },
     {
       value: 'compromised_account',
