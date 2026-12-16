@@ -136,12 +136,13 @@ async function startApi() {
 }
 
 describe('dashboard fix module enforcement', () => {
-  it('filters GET fix/actions by the enabled module', async () => {
+  it('filters POST fix/actions by the enabled module', async () => {
     const api = await startApi();
     try {
       api.setModules({ roles: false });
       const response = await fetch(api.base + '/api/guilds/123/fix/actions', {
-        headers: { Cookie: api.headers.Cookie },
+        method: 'POST',
+        headers: api.headers,
       });
       const body = await response.json() as { actions: Array<{ id: string }> };
       expect(response.status).toBe(200);
