@@ -76,8 +76,12 @@ function asBigInt(value: unknown): bigint {
 function permissionGrant(
   bits: bigint,
 ): 'administrator-grant' | 'dangerous-permission-grant' | null {
-  if ((bits & PermissionFlagsBits.Administrator) !== 0n) return 'administrator-grant';
-  return (bits & dangerousPermissions) !== 0n ? 'dangerous-permission-grant' : null;
+  if ((bits & PermissionFlagsBits.Administrator) !== 0n) {
+    return 'administrator-grant';
+  }
+  return (bits & dangerousPermissions) !== 0n
+    ? 'dangerous-permission-grant'
+    : null;
 }
 
 function addedRolePermission(entry: GuildAuditLogsEntry, guild: Guild) {
@@ -181,8 +185,9 @@ export class AntiNukeWindow {
     if (
       lastAlert !== undefined &&
       now - lastAlert < settings.cooldownSeconds * 1000
-    )
+    ) {
       return null;
+    }
     this.lastAlerts.set(cooldownKey, now);
     return {
       guildId,
