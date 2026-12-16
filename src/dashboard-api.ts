@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { ChannelType, EmbedBuilder, type Client, type Guild } from 'discord.js';
+import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild } from 'discord.js';
 import { collect } from './collect.js';
 import { runAudit } from './audit.js';
 import { buildFixActions } from './fix.js';
@@ -999,6 +999,33 @@ export function startDashboardServer(
             return;
           }
           const value = validation.value;
+          if (value.enabled) {
+            const botMember = serverGuild.members.me;
+            if (!botMember?.permissions.has(PermissionFlagsBits.ViewAuditLog)) {
+              json(res, 409, {
+                error: (req.headers['accept-language'] ?? '').toString().toLowerCase().startsWith('es')
+                  ? 'Hexguard necesita el permiso Ver registro de auditoría para detectar estos eventos.'
+                  : 'Hexguard needs the View Audit Log permission to detect these events.',
+              });
+              return;
+            }
+            const channel = value.logChannelId ? serverGuild.channels.cache.get(value.logChannelId) : null;
+            const permissions = channel?.isTextBased() && 'permissionsFor' in channel
+              ? channel.permissionsFor(botMember)
+              : null;
+            if (!permissions?.has([
+              PermissionFlagsBits.ViewChannel,
+              PermissionFlagsBits.SendMessages,
+              PermissionFlagsBits.EmbedLinks,
+            ])) {
+              json(res, 409, {
+                error: (req.headers['accept-language'] ?? '').toString().toLowerCase().startsWith('es')
+                  ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
+                  : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
+              });
+              return;
+            }
+          }
           await db('antinuke_settings?on_conflict=guild_id', {
             method: 'POST',
             headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
