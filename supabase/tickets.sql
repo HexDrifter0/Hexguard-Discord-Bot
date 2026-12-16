@@ -12,6 +12,7 @@ create sequence if not exists public.tickets_case_number_seq
 create table if not exists public.tickets_settings (
   guild_id text primary key,
   staff_role_ids text[] not null default '{}',
+  -- Cooldowns are expressed in seconds and keyed by department (appeal/report/support).
   cooldowns jsonb not null default '{"appeal": 0}'::jsonb,
   decisions_channel_id text,
   created_at timestamptz not null default now(),
@@ -54,6 +55,11 @@ create index if not exists tickets_cases_guild_status_idx
   on public.tickets_cases (guild_id, status, created_at desc);
 create index if not exists tickets_cases_user_department_idx
   on public.tickets_cases (guild_id, user_id, department_key, created_at desc);
+
+-- Prevent concurrent submissions from creating duplicate active cases.
+create unique index if not exists tickets_cases_one_active_per_department_idx
+  on public.tickets_cases (guild_id, user_id, department_key)
+  where status in ('open', 'claimed');
 create index if not exists tickets_cases_thread_idx
   on public.tickets_cases (thread_id)
   where thread_id is not null;
@@ -88,4 +94,9 @@ grant all on public.tickets_settings to service_role;
 grant all on public.tickets_departments to service_role;
 grant all on public.tickets_cases to service_role;
 grant all on public.tickets_transcripts to service_role;
-grant usage, select on sequence\n  public.tickets_case_number_seq,\n  public.tickets_departments_id_seq,\n  public.tickets_cases_id_seq,\n  public.tickets_transcripts_id_seq\nto service_role;
+grant usage, select on sequence
+  public.tickets_case_number_seq,
+  public.tickets_departments_id_seq,
+  public.tickets_cases_id_seq,
+  public.tickets_transcripts_id_seq
+to service_role;
