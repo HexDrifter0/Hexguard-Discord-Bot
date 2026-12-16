@@ -302,7 +302,7 @@ export async function handleTicketFaqMenu(i: StringSelectMenuInteraction) {
     return;
   }
   const settings = faq === 'appeal_cooldown' ? await getTicketSettings(i.guild.id) : null;
-  const cooldown = department === 'appeal' ? Number(settings?.cooldowns.appeal ?? 0) : 0;
+  const cooldown = Number(settings?.cooldowns.appeal ?? 0);
   await i.reply({
     content: buildTicketFaqAnswer(department, faq, cooldown, isSpanish(i.locale)),
     flags: MessageFlags.Ephemeral,

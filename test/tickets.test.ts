@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { handleTicketFaqMenu } from '../src/tickets-interactions.js';
 import {
   buildTicketPanel,
   buildTicketFaqMenu,
@@ -82,6 +83,34 @@ describe('security ticket panels', () => {
       placeholder: 'Frequently asked questions',
     });
     expect(buildTicketFaqMenu('report', true).toJSON().components[0].options).toHaveLength(4);
+  });
+
+
+  it('reads the real appeal cooldown from tickets_settings even when the FAQ is selected on another panel', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://db.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify([{ cooldowns: { appeal: 90000 } }]), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const reply = vi.fn();
+    const interaction = {
+      guild: { id: 'guild-1' },
+      customId: 'tickets:faq:support',
+      values: ['appeal_cooldown'],
+      locale: 'es-ES',
+      reply,
+    } as never;
+    await handleTicketFaqMenu(interaction);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      'tickets_settings?guild_id=eq.guild-1',
+    );
+    expect(reply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.stringContaining('1 día 1 hora'),
+      }),
+    );
   });
 
   it('answers FAQs in Spanish and English and uses the configured appeal cooldown', () => {
