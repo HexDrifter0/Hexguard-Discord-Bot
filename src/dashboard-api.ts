@@ -739,11 +739,7 @@ export function startDashboardServer(
               logId
                 ? 'Audit log channel changed to #' + (channelName ?? logId)
                 : 'Audit log channel cleared',
-              {
-                field: 'log_channel_id',
-                before: previous.log_channel_id ?? null,
-                after: logId,
-              },
+              { field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId },
             );
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
