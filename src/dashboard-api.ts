@@ -993,7 +993,11 @@ export function startDashboardServer(
             return;
           }
           const data = await readBody(req);
-          const validation = validateAntiNukeSettings(\n            data,\n            serverGuild,\n            (req.headers['accept-language'] ?? 'en').toString(),\n          );
+          const validation = validateAntiNukeSettings(
+            data,
+            serverGuild,
+            (req.headers['accept-language'] ?? 'en').toString(),
+          );
           if ('error' in validation) {
             json(res, 400, { error: validation.error });
             return;
