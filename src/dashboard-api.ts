@@ -158,7 +158,7 @@ async function db(path: string, init: RequestInit = {}) {
   });
   if (!r.ok) {
     const detail = await r.text();
-    throw new Error('Supabase request failed (' + r.status + '): ' + detail.slice(0, 500));
+    throw new Error(`Supabase request failed (${r.status}): ${detail.slice(0, 500)}`);
   }
   const t = await r.text();
   return t ? JSON.parse(t) : null;
