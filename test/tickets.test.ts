@@ -613,7 +613,7 @@ describe('ticket interaction error boundary', () => {
     expect(getTicketSchemaErrorMessage(new Error('Network timeout'), 'en-US')).toBeNull();
   });
 
-  it('uses an ephemeral follow-up after the interaction was deferred', async () => {
+  it('edits the deferred ephemeral response after a handler failure', async () => {
     const interaction = {
       locale: 'en-US',
       deferred: true,
@@ -623,10 +623,14 @@ describe('ticket interaction error boundary', () => {
       editReply: vi.fn().mockResolvedValue(undefined),
     };
     await expect(
-      runTicketHandlerSafely(interaction, 'Ticket modal failed', async () => {
-        throw new Error('simulated modal failure');
-      }),
-      getTicketSchemaErrorMessage,
+      runTicketHandlerSafely(
+        interaction,
+        'Ticket modal failed',
+        async () => {
+          throw new Error('simulated modal failure');
+        },
+        getTicketSchemaErrorMessage,
+      ),
     ).resolves.toBeUndefined();
     expect(interaction.reply).not.toHaveBeenCalled();
     expect(interaction.editReply).toHaveBeenCalledWith(
