@@ -381,7 +381,7 @@
           },
           {
             "name": "status",
-            "nameEs": "status",
+            "nameEs": "estado",
             "description": {
               "en": "Department availability",
               "es": "Disponibilidad del departamento"

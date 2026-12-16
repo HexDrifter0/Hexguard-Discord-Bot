@@ -366,6 +366,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addStringOption((o) =>
         o
           .setName('status')
+          .setNameLocalizations(names('estado'))
           .setDescription('Department availability')
           .setDescriptionLocalizations(
             descriptions('Department availability', 'Disponibilidad del departamento'),
