@@ -241,6 +241,10 @@ const ticketFaqs: Record<
       label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' },
     },
     {
+      value: 'appeal_cooldown',
+      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+    },
+    {
       value: 'after_submit',
       label: {
         en: 'What happens after I submit my case?',
