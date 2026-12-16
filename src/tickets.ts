@@ -150,15 +150,20 @@ export function buildPublicTicketDecisionEmbed(input: {
   reason: string;
   approved: boolean;
   nextAppealAt: string | null;
+  appealApplicable: boolean;
   spanish: boolean;
 }) {
-  const dateLabel = input.nextAppealAt
-    ? new Date(input.nextAppealAt).toLocaleString(input.spanish ? 'es-ES' : 'en-US', {
-        timeZone: 'UTC',
-      }) + ' UTC'
-    : input.spanish
-      ? 'Disponible inmediatamente'
-      : 'Available immediately';
+  const dateLabel = !input.appealApplicable
+    ? input.spanish
+      ? 'No aplicable'
+      : 'Not applicable'
+    : input.nextAppealAt
+      ? new Date(input.nextAppealAt).toLocaleString(input.spanish ? 'es-ES' : 'en-US', {
+          timeZone: 'UTC',
+        }) + ' UTC'
+      : input.spanish
+        ? 'Disponible inmediatamente'
+        : 'Available immediately';
   return new EmbedBuilder()
     .setColor(input.approved ? 0x2ecc71 : 0xe74c3c)
     .setTitle(
