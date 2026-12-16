@@ -44,7 +44,7 @@ async function loadPage(page) {
 
 describe("homepage responsive visual rules", () => {
   it("keeps the announcement dismiss control compact and inside the mobile layout", () => {
-    const { dom } = new JSDOM("<!doctype html><div class='announcement'><p>v0.2 <a>Read changelog</a></p><button class='announcement-close' aria-label='Dismiss announcement'>Dismiss</button></div>");
+    const dom = new JSDOM("<!doctype html><div class='announcement'><p>v0.2 <a>Read changelog</a></p><button class='announcement-close' aria-label='Dismiss announcement'>Dismiss</button></div>");
     const { document } = dom.window;
     expect(document.querySelector(".announcement-close").getAttribute("aria-label")).toBe("Dismiss announcement");
     expect(siteCss).toContain(".announcement-close::before");
