@@ -1,5 +1,6 @@
 import {
   AuditLogEvent,
+  ChannelType,
   EmbedBuilder,
   PermissionFlagsBits,
   PermissionsBitField,
@@ -236,9 +237,11 @@ export function validateAntiNukeSettings(
   if (logChannelId !== null && typeof logChannelId !== 'string')
     return { error: 'Select a valid text log channel.' };
   if (enabled && !logChannelId) return { error: 'Choose a log channel before enabling Anti-nuke.' };
+  const logChannel = typeof logChannelId === 'string' ? guild.channels.cache.get(logChannelId) : null;
   if (
     typeof logChannelId === 'string' &&
-    ![0, 5].includes(guild.channels.cache.get(logChannelId)?.type ?? -1)
+    logChannel?.type !== ChannelType.GuildText &&
+    logChannel?.type !== ChannelType.GuildAnnouncement
   ) {
     return { error: 'The log channel must be a text or announcement channel in this server.' };
   }
