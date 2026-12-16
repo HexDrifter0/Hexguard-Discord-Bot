@@ -1038,7 +1038,7 @@ export function startDashboardServer(
               role_delete_threshold: value.roleDeleteThreshold,
               ban_kick_threshold: value.banKickThreshold,
               window_seconds: value.windowSeconds, cooldown_seconds: value.cooldownSeconds,
-              updated_by: current.value.user.id,
+              updated_by: current.value.user.id, updated_at: new Date().toISOString(),
             }),
           });
           await db('antinuke_trusted_users?guild_id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
