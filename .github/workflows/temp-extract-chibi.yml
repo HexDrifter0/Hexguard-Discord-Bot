@@ -1,0 +1,141 @@
+name: Temporary Centinel chibi extraction
+on:
+  push:
+    branches:
+      - feat/centinel-chibi-assets
+    paths:
+      - .github/workflows/temp-extract-chibi.yml
+permissions:
+  contents: write
+jobs:
+  extract-and-finalize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/centinel-chibi-assets
+          fetch-depth: 0
+      - name: Prepare image tooling
+        run: python -m pip install --disable-pip-version-check Pillow
+      - name: Extract, normalize, and apply the visual updates
+        run: |
+          python <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          from io import BytesIO
+          from PIL import Image
+          import re
+
+          root = Path(".")
+          archive = root / "docs/centinel-chibi.zip"
+          names = [
+              "chibi-wave.png",
+              "chibi-sit.png",
+              "chibi-point.png",
+              "chibi-shield.png",
+              "chibi-cheer.png",
+              "chibi-peek.png",
+          ]
+          if not archive.is_file():
+              raise SystemExit("Expected docs/centinel-chibi.zip is missing")
+
+          out = root / "docs/chibi"
+          out.mkdir(parents=True, exist_ok=True)
+          with ZipFile(archive) as zf:
+              members = [n for n in zf.namelist() if not n.endswith("/")]
+              by_name = {Path(n).name: n for n in members}
+              missing = [n for n in names if n not in by_name]
+              if missing:
+                  raise SystemExit(f"ZIP is missing expected assets: {missing}")
+              for name in names:
+                  with Image.open(BytesIO(zf.read(by_name[name]))) as opened:
+                      image = opened.convert("RGBA")
+                      if image.getchannel("A").getextrema()[0] != 0:
+                          raise SystemExit(f"{name} has no fully transparent pixels")
+                      if name == "chibi-peek.png":
+                          # Remove only a thin, clearly dark horizontal line touching the bottom edge.
+                          removed = 0
+                          while removed < 4 and image.height > 1:
+                              alpha = image.getchannel("A")
+                              row = image.crop((0, image.height - 1, image.width, image.height))
+                              rgba = row.load()
+                              dark = sum(
+                                  1 for x in range(image.width)
+                                  if rgba[x, 0][3] > 100
+                                  and max(rgba[x, 0][:3]) < 48
+                              )
+                              if dark / image.width < 0.20:
+                                  break
+                              image = image.crop((0, 0, image.width, image.height - 1))
+                              removed += 1
+                          if removed:
+                              print(f"chibi-peek.png: cropped {removed}px bottom border")
+                          else:
+                              print("chibi-peek.png: no full-width dark bottom line detected; left source pixels intact")
+                      image.thumbnail((640, 640), Image.Resampling.LANCZOS)
+                      canvas = Image.new("RGBA", (640, 640), (0, 0, 0, 0))
+                      canvas.alpha_composite(image, ((640 - image.width) // 2, (640 - image.height) // 2))
+                      canvas.save(out / name, format="PNG", optimize=True)
+                      check = Image.open(out / name)
+                      if check.size != (640, 640) or check.mode != "RGBA":
+                          raise SystemExit(f"Invalid output dimensions or alpha mode: {name}")
+                      if check.getchannel("A").getextrema()[0] != 0:
+                          raise SystemExit(f"Output is not transparent: {name}")
+                      print(f"{name}: {check.size}, RGBA, transparent")
+
+          index_path = root / "docs/index.html"
+          index = index_path.read_text(encoding="utf-8")
+          index_path.write_text(index, encoding="utf-8")
+
+          css_path = root / "docs/style.css"
+          css = css_path.read_text(encoding="utf-8")
+          css += """
+
+          /* Centinel hero: remove the desktop backing panel and softly fade the lower silhouette. */
+          .hero-visual,
+          .hero-visual::before,
+          .hero-visual::after {
+            background: transparent !important;
+            box-shadow: none !important;
+          }
+          .hero-visual img {
+            background: transparent !important;
+            -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+            mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+          }
+          """
+          css_path.write_text(css, encoding="utf-8")
+
+          dash_path = root / "docs/dashboard-app.html"
+          dash = dash_path.read_text(encoding="utf-8")
+          old_src = 'src="https://hexdrifter0.github.io/Hexguard-Discord-Bot/centinel-transparent.png"'
+          new_src = 'src="https://hexdrifter0.github.io/Hexguard-Discord-Bot/chibi/chibi-wave.png"'
+          if dash.count(old_src) != 1:
+              raise SystemExit(f"Expected exactly one existing dashboard login mascot, found {dash.count(old_src)}")
+          dash = dash.replace(old_src, new_src, 1)
+          dash = dash.replace('alt="Hexguard Centinel"', 'alt="Hexguard Centinel waving"', 1)
+          marker = '#login .login-mascot{display:block;width:min(210px,55vw);height:auto;margin:0 auto 12px;filter:drop-shadow(0 0 34px #00d5ee30)}'
+          animation = """
+          #login .login-mascot{transform-origin:50% 85%;animation:chibi-wave-idle 5.8s ease-in-out infinite}
+          @keyframes chibi-wave-idle{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+          @media(prefers-reduced-motion:reduce){#login .login-mascot{animation:none;transform:none}}
+          """
+          if dash.count(marker) != 1:
+              raise SystemExit("Could not find the unique login mascot CSS rule")
+          dash = dash.replace(marker, marker + animation, 1)
+          dash_path.write_text(dash, encoding="utf-8")
+
+          # The extraction workflow and source archive are intentionally absent from the final PR.
+          archive.unlink()
+          workflow = root / ".github/workflows/temp-extract-chibi.yml"
+          workflow.unlink()
+          print("Removed docs/centinel-chibi.zip and the temporary extraction workflow.")
+          PY
+      - name: Commit only the final deliverables
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/chibi/*.png docs/index.html docs/style.css docs/dashboard-app.html docs/centinel-chibi.zip .github/workflows/temp-extract-chibi.yml
+          git commit -m "Add Centinel chibi assets and mascot treatments"
+          git push origin HEAD:feat/centinel-chibi-assets
