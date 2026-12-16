@@ -218,3 +218,56 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
     .setFooter({ text: 'Hexguard · Anti-nuke alerts only' })
     .setTimestamp();
 }
+
+export function validateAntiNukeSettings(
+  input: Record<string, unknown>,
+  guild: Guild,
+): { value: AntiNukeSettings } | { error: string } {
+  const enabled = input.enabled;
+  const logChannelId = input.logChannelId;
+  const numericFields = [
+    ['channelDeleteThreshold', 1, 100],
+    ['roleDeleteThreshold', 1, 100],
+    ['banKickThreshold', 1, 100],
+    ['windowSeconds', 10, 3600],
+    ['cooldownSeconds', 10, 3600],
+  ] as const;
+  if (typeof enabled !== 'boolean') return { error: 'Anti-nuke enabled must be a boolean.' };
+  if (logChannelId !== null && typeof logChannelId !== 'string')
+    return { error: 'Select a valid text log channel.' };
+  if (enabled && !logChannelId) return { error: 'Choose a log channel before enabling Anti-nuke.' };
+  if (
+    typeof logChannelId === 'string' &&
+    ![0, 5].includes(guild.channels.cache.get(logChannelId)?.type ?? -1)
+  ) {
+    return { error: 'The log channel must be a text or announcement channel in this server.' };
+  }
+  const values: Record<string, number> = {};
+  for (const [key, min, max] of numericFields) {
+    const value = input[key];
+    if (!Number.isSafeInteger(value) || Number(value) < min || Number(value) > max)
+      return { error: key + ' must be a whole number between ' + min + ' and ' + max + '.' };
+    values[key] = Number(value);
+  }
+  const trusted = input.trustedUserIds;
+  if (
+    !Array.isArray(trusted) ||
+    trusted.length > 100 ||
+    trusted.some((id) => typeof id !== 'string' || !/^\\d{17,20}$/.test(id)) ||
+    new Set(trusted).size !== trusted.length
+  ) {
+    return { error: 'Trusted users must be up to 100 unique Discord user IDs.' };
+  }
+  return {
+    value: {
+      enabled,
+      logChannelId: logChannelId as string | null,
+      channelDeleteThreshold: values.channelDeleteThreshold!,
+      roleDeleteThreshold: values.roleDeleteThreshold!,
+      banKickThreshold: values.banKickThreshold!,
+      windowSeconds: values.windowSeconds!,
+      cooldownSeconds: values.cooldownSeconds!,
+      trustedUserIds: (trusted as string[]).filter((id) => id !== guild.ownerId),
+    },
+  };
+}
