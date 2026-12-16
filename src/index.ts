@@ -41,7 +41,13 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
-import { runTicketHandlerSafely, type TicketErrorInteraction } from './ticket-safety.js';
+import {
+  getTicketSchemaErrorMessage,
+  getTicketSetupErrorMessage,
+  getTicketStatusErrorMessage,
+  runTicketHandlerSafely,
+  type TicketErrorInteraction,
+} from './ticket-safety.js';
 import {
   handleTicketButton,
   handleTicketFaqMenu,
@@ -1010,6 +1016,7 @@ client.on(Events.InteractionCreate, async (i) => {
       i as unknown as TicketErrorInteraction,
       'Ticket modal failed',
       () => handleTicketModal(i),
+      getTicketSchemaErrorMessage,
     );
     return;
   }
@@ -1018,12 +1025,14 @@ client.on(Events.InteractionCreate, async (i) => {
       i as unknown as TicketErrorInteraction,
       'Ticket button failed',
       () => handleTicketButton(i),
+      getTicketSchemaErrorMessage,
     );
     return;
   }
   if (i.isStringSelectMenu() && i.customId.startsWith('tickets:faq:')) {
     await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket FAQ failed', () =>
       handleTicketFaqMenu(i),
+      getTicketSchemaErrorMessage,
     );
     return;
   }
@@ -1100,6 +1109,7 @@ client.on(Events.InteractionCreate, async (i) => {
         i as unknown as TicketErrorInteraction,
         'Ticket setup failed',
         () => setupTicketPanels(i),
+        getTicketSetupErrorMessage,
       );
       return;
     }
@@ -1108,6 +1118,7 @@ client.on(Events.InteractionCreate, async (i) => {
         i as unknown as TicketErrorInteraction,
         'Ticket status failed',
         () => updateTicketDepartmentStatusCommand(i),
+        getTicketStatusErrorMessage,
       );
       return;
     }
