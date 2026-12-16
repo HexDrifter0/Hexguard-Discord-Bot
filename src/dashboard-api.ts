@@ -556,7 +556,7 @@ export function startDashboardServer(
             }
             if (!isFixActionModuleEnabled(pending.action, await getGuildModules(id))) {
               json(res, 403, {
-                error: 'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.',
+                error: MODULE_DISABLED_MESSAGE,
               });
               return;
             }
