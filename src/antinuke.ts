@@ -1,0 +1,220 @@
+import {
+  AuditLogEvent,
+  EmbedBuilder,
+  PermissionFlagsBits,
+  PermissionsBitField,
+  type Guild,
+  type GuildAuditLogsEntry,
+} from 'discord.js';
+
+export const DEFAULT_ANTINUKE_SETTINGS = {
+  enabled: false,
+  logChannelId: null as string | null,
+  channelDeleteThreshold: 3,
+  roleDeleteThreshold: 3,
+  banKickThreshold: 5,
+  windowSeconds: 60,
+  cooldownSeconds: 60,
+  trustedUserIds: [] as string[],
+};
+
+export type AntiNukeSettings = typeof DEFAULT_ANTINUKE_SETTINGS;
+export type AntiNukeEventKind =
+  | 'channel-delete'
+  | 'role-delete'
+  | 'ban-kick'
+  | 'bot-add'
+  | 'webhook-create'
+  | 'administrator-grant'
+  | 'dangerous-permission-grant';
+
+export type AntiNukeAlert = {
+  guildId: string;
+  executorId: string;
+  targetId: string | null;
+  kind: AntiNukeEventKind;
+  count: number;
+  threshold: number;
+  windowSeconds: number;
+  immediate: boolean;
+};
+
+const dangerousPermissions = [
+  PermissionFlagsBits.Administrator,
+  PermissionFlagsBits.ManageGuild,
+  PermissionFlagsBits.ManageRoles,
+  PermissionFlagsBits.ManageChannels,
+  PermissionFlagsBits.ManageWebhooks,
+  PermissionFlagsBits.BanMembers,
+  PermissionFlagsBits.KickMembers,
+  PermissionFlagsBits.ManageMessages,
+  PermissionFlagsBits.ManageThreads,
+  PermissionFlagsBits.ModerateMembers,
+  PermissionFlagsBits.ManageNicknames,
+  PermissionFlagsBits.ManageGuildExpressions,
+  PermissionFlagsBits.ManageEvents,
+  PermissionFlagsBits.ManageEmojisAndStickers,
+].reduce((bits, permission) => bits | permission, 0n);
+
+function asBigInt(value: unknown): bigint {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^\d+$/.test(value)) {
+    try {
+      return BigInt(value);
+    } catch {
+      return 0n;
+    }
+  }
+  if (value instanceof PermissionsBitField) return value.bitfield;
+  return 0n;
+}
+
+function permissionGrant(bits: bigint): 'administrator-grant' | 'dangerous-permission-grant' | null {
+  if ((bits & PermissionFlagsBits.Administrator) !== 0n) return 'administrator-grant';
+  return (bits & dangerousPermissions) !== 0n ? 'dangerous-permission-grant' : null;
+}
+
+function addedRolePermission(entry: GuildAuditLogsEntry, guild: Guild) {
+  const added = entry.changes.find((change) => change.key === '$add')?.new;
+  if (!Array.isArray(added)) return null;
+  for (const value of added) {
+    if (!value || typeof value !== 'object' || !('id' in value)) continue;
+    const role = guild.roles.cache.get(String(value.id));
+    if (!role) continue;
+    const kind = permissionGrant(role.permissions.bitfield);
+    if (kind) return kind;
+  }
+  return null;
+}
+
+export function classifyAntiNukeEntry(
+  entry: GuildAuditLogsEntry,
+  guild: Guild,
+): { kind: AntiNukeEventKind; immediate: boolean } | null {
+  switch (entry.action) {
+    case AuditLogEvent.ChannelDelete:
+      return { kind: 'channel-delete', immediate: false };
+    case AuditLogEvent.RoleDelete:
+      return { kind: 'role-delete', immediate: false };
+    case AuditLogEvent.MemberBanAdd:
+    case AuditLogEvent.MemberKick:
+      return { kind: 'ban-kick', immediate: false };
+    case AuditLogEvent.BotAdd:
+      return { kind: 'bot-add', immediate: true };
+    case AuditLogEvent.WebhookCreate:
+      return { kind: 'webhook-create', immediate: false };
+    case AuditLogEvent.RoleUpdate: {
+      const change = entry.changes.find((item) => item.key === 'permissions');
+      if (!change) return null;
+      const gained = asBigInt(change.new) & ~asBigInt(change.old);
+      const kind = permissionGrant(gained);
+      return kind ? { kind, immediate: true } : null;
+    }
+    case AuditLogEvent.MemberRoleUpdate: {
+      const kind = addedRolePermission(entry, guild);
+      return kind ? { kind, immediate: true } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+export function isAntiNukeTrusted(
+  executorId: string,
+  ownerId: string,
+  trustedUserIds: string[],
+): boolean {
+  return executorId === ownerId || trustedUserIds.includes(executorId);
+}
+
+export class AntiNukeWindow {
+  private readonly events = new Map<string, number[]>();
+  private readonly lastAlerts = new Map<string, number>();
+
+  record(
+    guildId: string,
+    executorId: string,
+    kind: AntiNukeEventKind,
+    settings: AntiNukeSettings,
+    now = Date.now(),
+    targetId: string | null = null,
+    immediate = false,
+  ): AntiNukeAlert | null {
+    const key = guildId + ':' + executorId + ':' + kind;
+    const windowMs = settings.windowSeconds * 1000;
+    const timestamps = (this.events.get(key) ?? []).filter((time) => now - time < windowMs);
+    timestamps.push(now);
+    this.events.set(key, timestamps);
+    const threshold =
+      kind === 'channel-delete'
+        ? settings.channelDeleteThreshold
+        : kind === 'role-delete'
+          ? settings.roleDeleteThreshold
+          : kind === 'ban-kick'
+            ? settings.banKickThreshold
+            : 1;
+    if (!immediate && timestamps.length < threshold) return null;
+    const lastAlert = this.lastAlerts.get(key) ?? 0;
+    if (now - lastAlert < settings.cooldownSeconds * 1000) return null;
+    this.lastAlerts.set(key, now);
+    return {
+      guildId,
+      executorId,
+      targetId,
+      kind,
+      count: timestamps.length,
+      threshold,
+      windowSeconds: settings.windowSeconds,
+      immediate,
+    };
+  }
+
+  clearGuild(guildId: string) {
+    for (const key of this.events.keys()) if (key.startsWith(guildId + ':')) this.events.delete(key);
+    for (const key of this.lastAlerts.keys())
+      if (key.startsWith(guildId + ':')) this.lastAlerts.delete(key);
+  }
+}
+
+const alertCopy: Record<AntiNukeEventKind, { en: string; es: string }> = {
+  'channel-delete': { en: 'Channel deletions', es: 'Eliminaciones de canales' },
+  'role-delete': { en: 'Role deletions', es: 'Eliminaciones de roles' },
+  'ban-kick': { en: 'Bans or kicks', es: 'Baneos o expulsiones' },
+  'bot-add': { en: 'Bot added', es: 'Bot añadido' },
+  'webhook-create': { en: 'Webhook created', es: 'Webhook creado' },
+  'administrator-grant': { en: 'Administrator permission granted', es: 'Permiso Administrator concedido' },
+  'dangerous-permission-grant': { en: 'Dangerous permission granted', es: 'Permiso peligroso concedido' },
+};
+
+export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
+  const spanish = locale === 'es';
+  const copy = alertCopy[alert.kind];
+  return new EmbedBuilder()
+    .setColor(alert.immediate ? 0xe74c3c : 0xf39c12)
+    .setTitle(spanish ? 'Hexguard · alerta Anti-nuke' : 'Hexguard · Anti-nuke alert')
+    .setDescription(
+      spanish
+        ? 'Se ha detectado una actividad administrativa inusual. Esta función solo avisa: no aplica castigos ni revierte cambios.'
+        : 'Unusual administrative activity was detected. This feature only alerts: it does not punish users or revert changes.',
+    )
+    .addFields(
+      { name: spanish ? 'Ejecutor (ID)' : 'Executor (ID)', value: '`' + alert.executorId + '`', inline: true },
+      { name: spanish ? 'Actividad' : 'Activity', value: spanish ? copy.es : copy.en, inline: true },
+      {
+        name: spanish ? 'Eventos detectados' : 'Events detected',
+        value: String(alert.count) + (alert.immediate ? (spanish ? ' · inmediato' : ' · immediate') : ' / ' + alert.threshold),
+        inline: true,
+      },
+      {
+        name: spanish ? 'Ventana' : 'Window',
+        value: alert.windowSeconds + (spanish ? ' s' : ' s'),
+        inline: true,
+      },
+      ...(alert.targetId
+        ? [{ name: spanish ? 'Objetivo (ID)' : 'Target (ID)', value: '`' + alert.targetId + '`', inline: true }]
+        : []),
+    )
+    .setFooter({ text: 'Hexguard · Anti-nuke alerts only' })
+    .setTimestamp();
+}
