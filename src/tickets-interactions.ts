@@ -12,12 +12,15 @@ import {
   type ChatInputCommandInteraction,
   type ModalSubmitInteraction,
   type TextChannel,
+  type ThreadChannel,
 } from 'discord.js';
 import {
   buildTicketPanel,
+  buildTicketDepartmentStatusEmbed,
   buildTicketStaffControls,
   buildTicketSummary,
   claimTicketCase,
+  createTicketTranscript,
   createTicketCase,
   getActiveTicketCase,
   getLastClosedTicketCase,
@@ -31,7 +34,9 @@ import {
   saveTicketSetup,
   ticketDepartments,
   updateTicketCase,
+  updateTicketDepartmentStatus,
   type TicketDepartmentKey,
+  type TicketDepartmentStatus,
 } from './tickets.js';
 
 export async function setupTicketPanels(i: ChatInputCommandInteraction) {
@@ -59,6 +64,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
       channel: i.options.getChannel('support', true) as TextChannel,
     },
   ];
+  const decisionsChannel = i.options.getChannel('decisions_channel') as TextChannel | null;
   const botMember = i.guild.members.me;
   if (!botMember) throw new Error('The bot member could not be resolved.');
 
@@ -71,6 +77,18 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     PermissionFlagsBits.SendMessagesInThreads,
     PermissionFlagsBits.ManageThreads,
   ];
+
+  if (decisionsChannel) {
+    const permissions = decisionsChannel.permissionsFor(botMember);
+    if (!permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+      await i.editReply(
+        isSpanish(i.locale)
+          ? 'El bot necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal público de decisiones.'
+          : 'The bot needs View Channel, Send Messages and Embed Links in the public decisions channel.',
+      );
+      return;
+    }
+  }
 
   for (const item of channels) {
     if (item.channel.type !== ChannelType.GuildText) {
@@ -105,6 +123,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     i.guild.id,
     staffRoleIds,
     channels.map((item) => ({ key: item.key, channelId: item.channel.id })),
+    decisionsChannel?.id ?? null,
   );
 
   for (const item of channels) {
@@ -154,6 +173,76 @@ async function isTicketStaff(
 ) {
   const member = await guild.members.fetch(userId);
   return isTicketStaffMember(roleIds, member.roles.cache.keys());
+}
+
+
+async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
+  const collected = [];
+  let before: string | undefined;
+  for (let page = 0; page < 10; page += 1) {
+    const batch = await thread.messages.fetch({ limit: 100, ...(before ? { before } : {}) });
+    if (batch.size === 0) break;
+    collected.push(...batch.values());
+    before = batch.last()?.id;
+    if (batch.size < 100 || collected.length >= 1000) break;
+  }
+
+  const ordered = collected
+    .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
+    .slice(0, 1000);
+  const content = ordered
+    .map((message) => {
+      const attachments = [...message.attachments.values()].map((file) => file.url);
+      const embedText = message.embeds
+        .map((embed) => [embed.title, embed.description].filter(Boolean).join('\\n'))
+        .filter(Boolean);
+      return [
+        '[' + message.createdAt.toISOString() + '] ' + message.author.tag,
+        message.content,
+        ...attachments.map((url) => '[Attachment] ' + url),
+        ...embedText,
+      ]
+        .filter(Boolean)
+        .join('\\n');
+    })
+    .join('\\n\\n')
+    .slice(0, 200000);
+  await createTicketTranscript(caseId, content || 'No messages were available in this thread.', ordered.length);
+}
+
+export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInteraction) {
+  if (!i.guild) return;
+  const department = i.options.getString('department', true) as TicketDepartmentKey;
+  const status = i.options.getString('status', true) as TicketDepartmentStatus;
+  const config = await getTicketDepartment(i.guild.id, department);
+  if (!config) {
+    await i.editReply(
+      isSpanish(i.locale)
+        ? 'Este departamento no está configurado.'
+        : 'This department is not configured.',
+    );
+    return;
+  }
+  const channel = await i.guild.channels.fetch(config.panel_channel_id);
+  if (!channel || !channel.isTextBased() || !('messages' in channel)) {
+    await i.editReply(
+      isSpanish(i.locale) ? 'No se encuentra el canal del departamento.' : 'Department channel not found.',
+    );
+    return;
+  }
+  const embed = buildTicketDepartmentStatusEmbed(department, status, isSpanish(i.locale));
+  const existing = config.status_message_id
+    ? await channel.messages.fetch(config.status_message_id).catch(() => null)
+    : null;
+  const message = existing
+    ? await existing.edit({ embeds: [embed] })
+    : await channel.send({ embeds: [embed] });
+  await updateTicketDepartmentStatus(i.guild.id, department, status, message.id);
+  await i.editReply(
+    isSpanish(i.locale)
+      ? 'Estado actualizado: ' + (status === 'open' ? 'ABIERTO' : 'PAUSADO') + '.'
+      : 'Department status updated: ' + (status === 'open' ? 'OPEN' : 'PAUSED') + '.',
+  );
 }
 
 export async function handleTicketButton(i: ButtonInteraction) {
@@ -309,7 +398,6 @@ export async function handleTicketButton(i: ButtonInteraction) {
   }
 
   if (action === 'close') {
-    await updateTicketCase(id, { status: 'closed', closed_at: new Date().toISOString() });
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       await thread.send({
@@ -323,11 +411,13 @@ export async function handleTicketButton(i: ButtonInteraction) {
             ),
         ],
       });
+      await persistThreadTranscript(thread, id);
       await thread.setLocked(true);
       await thread.setArchived(true);
     }
+    await updateTicketCase(id, { status: 'closed', closed_at: new Date().toISOString() });
     await i.reply({
-      content: isSpanish(i.locale) ? 'Caso cerrado.' : 'Ticket closed.',
+      content: isSpanish(i.locale) ? 'Caso cerrado. Transcript guardado.' : 'Ticket closed. Transcript saved.',
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -512,11 +602,7 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
     }
 
     const status = decision === 'approve' ? 'approved' : 'denied';
-    await updateTicketCase(id, {
-      status,
-      decision_reason: reason,
-      closed_at: new Date().toISOString(),
-    });
+    const closedAt = new Date().toISOString();
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       await thread.send({
@@ -545,11 +631,83 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
             .setTimestamp(),
         ],
       });
+      await persistThreadTranscript(thread, id);
       await thread.setLocked(true);
       await thread.setArchived(true);
     }
+    await updateTicketCase(id, {
+      status,
+      decision_reason: reason,
+      closed_at: closedAt,
+    });
+
+    let publicNoticeSent = false;
+    const settingsForNotice = await getTicketSettings(i.guild.id);
+    if (settingsForNotice.decisions_channel_id) {
+      try {
+        const target = await i.guild.channels.fetch(settingsForNotice.decisions_channel_id);
+        if (target && target.isTextBased() && 'send' in target) {
+          const requester = await i.guild.members.fetch(ticket.user_id).catch(() => null);
+          const cooldownSeconds = Number(settingsForNotice.cooldowns.appeal ?? 0);
+          const nextAppealAt =
+            ticket.department_key === 'appeal' && cooldownSeconds > 0
+              ? new Date(Date.parse(closedAt) + cooldownSeconds * 1000)
+              : null;
+          const dateLabel = nextAppealAt
+            ? nextAppealAt.toLocaleString(isSpanish(i.locale) ? 'es-ES' : 'en-US', {
+                timeZone: 'UTC',
+              }) + ' UTC'
+            : ticket.department_key === 'appeal'
+              ? isSpanish(i.locale)
+                ? 'Disponible inmediatamente'
+                : 'Available immediately'
+              : isSpanish(i.locale)
+                ? 'No aplicable'
+                : 'Not applicable';
+          const notice = new EmbedBuilder()
+            .setColor(decision === 'approve' ? 0x2ecc71 : 0xe74c3c)
+            .setTitle(
+              decision === 'approve'
+                ? isSpanish(i.locale)
+                  ? 'Apelación aprobada'
+                  : 'Appeal approved'
+                : isSpanish(i.locale)
+                  ? 'Apelación denegada'
+                  : 'Appeal denied',
+            )
+            .addFields(
+              {
+                name: isSpanish(i.locale) ? 'Caso' : 'Case',
+                value: ticket.case_number,
+                inline: true,
+              },
+              {
+                name: isSpanish(i.locale) ? 'Solicitante' : 'Requester',
+                value: requester ? requester.toString() : ticket.username,
+                inline: true,
+              },
+              { name: isSpanish(i.locale) ? 'Motivo' : 'Reason', value: reason.slice(0, 1024) },
+              {
+                name: isSpanish(i.locale) ? 'Puede volver a apelar' : 'Next appeal',
+                value: dateLabel,
+              },
+            )
+            .setTimestamp(new Date(closedAt));
+          await target.send({ embeds: [notice], allowedMentions: { parse: [] } });
+          publicNoticeSent = true;
+        }
+      } catch (error) {
+        console.error('Public ticket decision notice failed:', error);
+      }
+    }
     await i.reply({
-      content: isSpanish(i.locale) ? 'Decisión guardada.' : 'Decision saved.',
+      content: isSpanish(i.locale)
+        ? publicNoticeSent
+          ? 'Decisión guardada y publicada. Transcript guardado.'
+          : 'Decisión guardada. No se pudo publicar el aviso público.'
+        : publicNoticeSent
+          ? 'Decision saved and published. Transcript saved.'
+          : 'Decision saved. The public notice could not be posted.',
       flags: MessageFlags.Ephemeral,
     });
   }
