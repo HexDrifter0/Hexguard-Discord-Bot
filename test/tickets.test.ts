@@ -623,6 +623,26 @@ describe('ticket interaction error boundary', () => {
     expect(getTicketSchemaErrorMessage(new Error('Network timeout'), 'en-US')).toBeNull();
   });
 
+  it('uses an ephemeral follow-up when the interaction was already replied', async () => {
+    const interaction = {
+      locale: 'en-US',
+      deferred: true,
+      replied: true,
+      reply: vi.fn().mockResolvedValue(undefined),
+      followUp: vi.fn().mockResolvedValue(undefined),
+      editReply: vi.fn().mockResolvedValue(undefined),
+    };
+    await runTicketHandlerSafely(interaction, 'Ticket button failed', async () => {
+      throw new Error('simulated handler failure');
+    });
+    expect(interaction.reply).not.toHaveBeenCalled();
+    expect(interaction.editReply).not.toHaveBeenCalled();
+    expect(interaction.followUp).toHaveBeenCalledWith({
+      content: 'The ticket action could not be completed. Please try again later.',
+      flags: 64,
+    });
+  });
+
   it('edits the deferred ephemeral response after a handler failure', async () => {
     const interaction = {
       locale: 'en-US',
