@@ -20,7 +20,8 @@ export async function claimEarlySupporterSlot(
     throw new Error('Early Supporter requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   }
 
-  const response = await fetcher(base.replace(/\\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot', {
+  const endpoint = base.replace(/\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot';
+  const response = await fetcher(endpoint, {
     method: 'POST',
     headers: {
       apikey: serviceKey,
@@ -30,7 +31,12 @@ export async function claimEarlySupporterSlot(
     body: JSON.stringify({ p_user_id: userId }),
   });
   if (!response.ok) {
-    throw new Error('Early Supporter slot claim failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
+    throw new Error(
+      'Early Supporter slot claim failed (' +
+        response.status +
+        '): ' +
+        (await response.text()).slice(0, 300),
+    );
   }
   const result: unknown = await response.json();
   if (typeof result !== 'boolean') {

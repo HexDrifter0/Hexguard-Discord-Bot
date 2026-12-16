@@ -8,11 +8,14 @@ const base = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!token || !guildId || !roleId || !base || !serviceKey) {
-  throw new Error('Set DISCORD_TOKEN, COMMUNITY_GUILD_ID, EARLY_SUPPORTER_ROLE_ID, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  throw new Error(
+    'Set DISCORD_TOKEN, COMMUNITY_GUILD_ID, EARLY_SUPPORTER_ROLE_ID, SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.',
+  );
 }
 
 async function claimSlot(userId) {
-  const response = await fetch(base.replace(/\\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot', {
+  const endpoint = base.replace(/\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot';
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       apikey: serviceKey,
@@ -21,7 +24,11 @@ async function claimSlot(userId) {
     },
     body: JSON.stringify({ p_user_id: userId }),
   });
-  if (!response.ok) throw new Error('Slot claim failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
+  if (!response.ok) {
+    throw new Error(
+      'Slot claim failed (' + response.status + '): ' + (await response.text()).slice(0, 300),
+    );
+  }
   const result = await response.json();
   if (typeof result !== 'boolean') throw new Error('Unexpected slot claim response.');
   return result;
@@ -49,12 +56,23 @@ client.once('ready', async () => {
         continue;
       }
       if (!member.roles.cache.has(roleId)) {
-        await member.roles.add(roleId, 'Early Supporter backfill: first 1,500 human community members');
+        await member.roles.add(
+          roleId,
+          'Early Supporter backfill: first 1,500 human community members',
+        );
         assigned++;
         await wait(1100);
       }
     }
-    console.log('Backfill complete. Human members: ' + humans.length + '; roles assigned: ' + assigned + '; over-cap skipped: ' + skipped + '.');
+    console.log(
+      'Backfill complete. Human members: ' +
+        humans.length +
+        '; roles assigned: ' +
+        assigned +
+        '; over-cap skipped: ' +
+        skipped +
+        '.',
+    );
   } catch (error) {
     console.error('Community role backfill failed:', error);
     process.exitCode = 1;

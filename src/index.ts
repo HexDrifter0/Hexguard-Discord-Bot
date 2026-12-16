@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { claimEarlySupporterSlot, parsePositiveInteger, shouldRemoveBetaTesterRole } from './community-roles.js';
+import {
+  claimEarlySupporterSlot,
+  parsePositiveInteger,
+  shouldRemoveBetaTesterRole,
+} from './community-roles.js';
 import { INVITE_LINKS } from './invites.js';
 import 'dotenv/config';
 import {
@@ -101,7 +105,10 @@ client.on(Events.GuildMemberAdd, async (member) => {
   try {
     const claimed = await claimEarlySupporterSlot(member.id);
     if (claimed && !member.roles.cache.has(earlySupporterRoleId)) {
-      await member.roles.add(earlySupporterRoleId, 'Early Supporter: one of the first 1,500 human members');
+      await member.roles.add(
+        earlySupporterRoleId,
+        'Early Supporter: one of the first 1,500 human members',
+      );
     }
   } catch (error) {
     console.error('Early Supporter assignment failed:', error);
@@ -122,14 +129,16 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
     try {
       const cap = parsePositiveInteger(process.env.BETA_TESTER_CAP, 100);
       const members = await newMember.guild.members.fetch();
-      const betaCount = members.filter((member) =>
-        !member.user.bot && member.roles.cache.has(betaTesterRoleId)
+      const betaCount = members.filter(
+        (member) => !member.user.bot && member.roles.cache.has(betaTesterRoleId),
       ).size;
       if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
 
       await newMember.roles.remove(betaTesterRoleId, 'Beta Tester capacity has been reached');
       try {
-        await newMember.send('Beta Tester spots are full right now. Your role has been removed, but you can try again when a spot becomes available.');
+        await newMember.send(
+          'Beta Tester spots are full right now. Your role has been removed, but you can try again when a spot becomes available.',
+        );
       } catch {
         // DMs may be closed; role removal is the only required action.
       }
