@@ -5,11 +5,9 @@ const token = process.env.IG_ACCESS_TOKEN;
 const userId = process.env.IG_USER_ID;
 const mode = process.env.MODE || "release";
 const tag = process.env.RELEASE_TAG || "release";
-const directory = mode === "intro" ? "docs/social/intro" : path.join("docs", "social", tag);
-const captionPath =
-  mode === "intro"
-    ? path.join(directory, "caption.txt")
-    : path.join(directory, "caption.txt");
+const directory =
+  mode === "intro" ? "docs/social/intro" : path.join("docs", "social", tag);
+const captionPath = path.join(directory, "caption.txt");
 const caption = (await fs.readFile(captionPath, "utf8")).trim();
 const base = (
   process.env.PUBLIC_BASE_URL ||
