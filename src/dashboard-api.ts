@@ -163,6 +163,7 @@ async function db(path: string, init: RequestInit = {}) {
   const t = await r.text();
   return t ? JSON.parse(t) : null;
 }
+
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return [
@@ -172,6 +173,7 @@ export function isMissingDashboardChangeHistoryTableError(error: unknown) {
     'schema cache',
   ].some((marker) => message.includes(marker));
 }
+
 async function recordDashboardChange(
   guildId: string,
   actor: { id: string; username: string },
@@ -197,6 +199,7 @@ async function recordDashboardChange(
     console.warn('No se pudo guardar el historial de cambios del panel:', error);
   }
 }
+
 async function authorized(
   client: Client,
   session: { id: string; accessToken: string },
@@ -645,7 +648,8 @@ export function startDashboardServer(
             const rows = await db(
               'dashboard_change_history?guild_id=eq.' +
                 id +
-                '&select=id,actor_id,actor_username,action,summary,details,created_at&order=created_at.desc&limit=100',
+                '&select=id,actor_id,actor_username,action,summary,details,created_at' +
+                '&order=created_at.desc&limit=100',
             );
             json(res, 200, { history: rows, available: true });
           } catch (error) {
@@ -654,7 +658,8 @@ export function startDashboardServer(
               history: [],
               available: false,
               warning:
-                'Change history is not available yet. Run the dashboard-change-history SQL migration and expose the public table in Supabase Data API settings.',
+                'Change history is not available yet. Run the dashboard-change-history SQL migration ' +
+                'and expose the public table in Supabase Data API settings.',
             });
           }
           return;
@@ -715,7 +720,8 @@ export function startDashboardServer(
           const previousRows = await db(
             'guild_settings?guild_id=eq.' + id + '&select=log_channel_id,modules',
           );
-          const previous = previousRows[0] ?? { log_channel_id: null, modules: defaults };
+          const previous =
+            previousRows[0] ?? { log_channel_id: null, modules: defaults };
           const row = {
             guild_id: id,
             guild_name: guild.name,
@@ -739,7 +745,11 @@ export function startDashboardServer(
               logId
                 ? 'Audit log channel changed to #' + (channelName ?? logId)
                 : 'Audit log channel cleared',
-              { field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId },
+              {
+                field: 'log_channel_id',
+                before: previous.log_channel_id ?? null,
+                after: logId,
+              },
             );
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
