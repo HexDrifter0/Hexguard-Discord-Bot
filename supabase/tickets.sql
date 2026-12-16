@@ -79,4 +79,4 @@ grant all on public.tickets_settings to service_role;
 grant all on public.tickets_departments to service_role;
 grant all on public.tickets_cases to service_role;
 grant all on public.tickets_transcripts to service_role;
-grant usage, select on all sequences in schema public to service_role;
+grant usage, select on sequence public.tickets_case_number_seq to service_role;
