@@ -47,7 +47,7 @@ try {
       embedded = embedded
         .replace('</defs>', `${fallbackDefs}\n  </defs>`)
         .replace(
-          /(<image\\b[^>]*?)\\/>/,
+          /(<image\b[^>]*?)\/>/,
           '$1 clip-path="url(#mascotClip)" mask="url(#mascotMask)"/>',
         );
     }
