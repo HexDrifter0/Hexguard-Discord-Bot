@@ -326,4 +326,5 @@ export const commands = [
   fixCommand,
   settingsCommand,
   helpCommand,
+  ticketsCommand,
 ];

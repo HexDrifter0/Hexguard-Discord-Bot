@@ -8,6 +8,7 @@ const categoryNames = {
   report: { en: 'Reports', es: 'Informes', key: 'reports' },
   fix: { en: 'Fixes', es: 'Arreglos', key: 'fixes' },
   settings: { en: 'Settings', es: 'Ajustes', key: 'settings' },
+  tickets: { en: 'Settings', es: 'Ajustes', key: 'settings' },
   help: { en: 'General', es: 'General', key: 'general' },
 };
 const local = (values, locale, fallback) => values?.[locale] ?? fallback;
