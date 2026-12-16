@@ -9,6 +9,45 @@ import {
 export type TicketDepartmentKey = 'appeal' | 'report' | 'support';
 export type TicketStatus = 'open' | 'claimed' | 'closed' | 'approved' | 'denied' | 'error';
 
+export class TicketsNotEnabledError extends Error {
+  constructor() {
+    super('The tickets module is not enabled yet. Apply supabase/tickets.sql first.');
+    this.name = 'TicketsNotEnabledError';
+  }
+}
+
+export function isMissingTicketsSchemaError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const message = error.message.toLowerCase();
+  return (
+    message.includes('pgrst205') ||
+    message.includes('42p01') ||
+    (message.includes('404') && message.includes('tickets_')) ||
+    (message.includes('does not exist') && message.includes('tickets_')) ||
+    (message.includes('could not find the table') && message.includes('tickets_'))
+  );
+}
+
+export function isTicketStaffMember(roleIds: string[], memberRoleIds: Iterable<string>): boolean {
+  const memberRoles = new Set(memberRoleIds);
+  return roleIds.some((roleId) => memberRoles.has(roleId));
+}
+
+export function hasManageServer(permissionFlags: { has(permission: bigint): boolean }): boolean {
+  return permissionFlags.has(32n);
+}
+
+export function getTicketCooldownRemaining(
+  lastClosedAt: string | null,
+  cooldownSeconds: number,
+  now = Date.now(),
+): number {
+  if (!lastClosedAt || !Number.isFinite(cooldownSeconds) || cooldownSeconds <= 0) return 0;
+  const elapsed = now - new Date(lastClosedAt).getTime();
+  if (!Number.isFinite(elapsed)) return 0;
+  return Math.max(0, Math.ceil((cooldownSeconds * 1000 - elapsed) / 1000));
+}
+
 export type TicketCase = {
   id: number;
   case_number: string;
@@ -244,15 +283,15 @@ export async function saveTicketSetup(
   }
 }
 
-export async function getTicketSettings(guildId: string): Promise<{ staff_role_ids: string[] }> {
+export async function getTicketSettings(guildId: string): Promise<{ staff_role_ids: string[]; cooldowns: Record<string, number> }> {
   const rows = await ticketsDb(
-    'tickets_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=staff_role_ids',
+    'tickets_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=staff_role_ids,cooldowns',
   );
   const row = Array.isArray(rows)
-    ? (rows[0] as { staff_role_ids?: string[] } | undefined)
+    ? (rows[0] as { staff_role_ids?: string[]; cooldowns?: Record<string, number> } | undefined)
     : undefined;
 
-  return { staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [] };
+  return {\n    staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [],\n    cooldowns: row?.cooldowns && typeof row.cooldowns === 'object' ? row.cooldowns : {},\n  };
 }
 
 export async function getTicketDepartment(
@@ -272,7 +311,43 @@ export async function getTicketDepartment(
     : null;
 }
 
-export async function createTicketCase(input: {
+ 
+export async function getActiveTicketCase(
+  guildId: string,
+  userId: string,
+  department: TicketDepartmentKey,
+): Promise<TicketCase | null> {
+  const rows = await ticketsDb(
+    'tickets_cases?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&user_id=eq.' +
+      encodeURIComponent(userId) +
+      '&department_key=eq.' +
+      encodeURIComponent(department) +
+      '&status=in.(open,claimed)&select=id&limit=1',
+  );
+  return Array.isArray(rows) ? ((rows[0] as TicketCase | undefined) ?? null) : null;
+}
+
+export async function getLastClosedTicketCase(
+  guildId: string,
+  userId: string,
+  department: TicketDepartmentKey,
+): Promise<{ closed_at: string | null } | null> {
+  const rows = await ticketsDb(
+    'tickets_cases?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&user_id=eq.' +
+      encodeURIComponent(userId) +
+      '&department_key=eq.' +
+      encodeURIComponent(department) +
+      '&closed_at=not.is.null&select=closed_at&order=closed_at.desc&limit=1',
+  );
+  return Array.isArray(rows)
+    ? ((rows[0] as { closed_at: string | null } | undefined) ?? null)
+    : null;
+}
+\nexport async function createTicketCase(input: {
   guildId: string;
   department: TicketDepartmentKey;
   userId: string;
