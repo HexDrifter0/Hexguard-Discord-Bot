@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { REST, Routes } from 'discord.js';
 import { commands } from './commands.js';
 
+// Canonicalizes Discord command definitions before hashing and comparison.
 type CommandPayload = Record<string, unknown>;
 export type RegistrationRest = Pick<REST, 'get' | 'put'>;
 type Logger = Pick<Console, 'log' | 'error'>;
