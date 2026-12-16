@@ -1,0 +1,28 @@
+name: Temporary PR2 formatter
+on:
+  push:
+    branches:
+      - feat/tickets-pr2-decisions-status-transcripts
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/commands.ts src/tickets-interactions.ts src/tickets.ts
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/commands.ts src/tickets-interactions.ts src/tickets.ts
+          git commit -m "style(tickets): apply Prettier formatting"
+          git push

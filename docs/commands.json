@@ -248,10 +248,10 @@
   {
     "name": "tickets",
     "nameEs": "tickets",
-    "category": "general",
+    "category": "settings",
     "categoryLabel": {
-      "en": "General",
-      "es": "General"
+      "en": "Settings",
+      "es": "Ajustes"
     },
     "description": {
       "en": "Set up private security support tickets",
