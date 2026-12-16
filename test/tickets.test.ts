@@ -6,7 +6,12 @@ import {
   isTicketStaff,
   setupTicketPanels,
 } from '../src/tickets-interactions.js';
-import { runTicketHandlerSafely } from '../src/ticket-safety.js';
+import {
+  getTicketSchemaErrorMessage,
+  getTicketSetupErrorMessage,
+  getTicketStatusErrorMessage,
+  runTicketHandlerSafely,
+} from '../src/ticket-safety.js';
 import {
   buildTicketPanel,
   buildTicketFaqMenu,
@@ -547,6 +552,7 @@ describe('ticket interaction error boundary', () => {
       replied: false,
       reply: vi.fn().mockResolvedValue(undefined),
       followUp: vi.fn().mockResolvedValue(undefined),
+      editReply: vi.fn().mockResolvedValue(undefined),
     };
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(
@@ -562,6 +568,51 @@ describe('ticket interaction error boundary', () => {
     expect(interaction.followUp).not.toHaveBeenCalled();
   });
 
+
+
+  it('maps setup permission error 50013 to the channel-specific permissions guidance', async () => {
+    const interaction = {
+      locale: 'es-ES',
+      deferred: false,
+      replied: false,
+      reply: vi.fn().mockResolvedValue(undefined),
+      followUp: vi.fn().mockResolvedValue(undefined),
+      editReply: vi.fn().mockResolvedValue(undefined),
+    };
+    const error = Object.assign(new Error('Missing Permissions'), {
+      code: 50013,
+      channelName: 'appeals',
+    });
+    await runTicketHandlerSafely(interaction, 'Ticket setup failed', async () => {
+      throw error;
+    }, getTicketSetupErrorMessage);
+    expect(interaction.reply).toHaveBeenCalledWith({
+      content: expect.stringContaining('#appeals'),
+      flags: 64,
+    });
+    expect(interaction.reply.mock.calls[0][0].content).toContain('Gestionar permisos');
+  });
+
+  it('maps missing ticket schema to the setup migration path', async () => {
+    const interaction = {
+      locale: 'en-US',
+      deferred: false,
+      replied: false,
+      reply: vi.fn().mockResolvedValue(undefined),
+      followUp: vi.fn().mockResolvedValue(undefined),
+      editReply: vi.fn().mockResolvedValue(undefined),
+    };
+    await runTicketHandlerSafely(interaction, 'Ticket setup failed', async () => {
+      throw new Error('PGRST205: Could not find the table tickets_settings');
+    }, getTicketSetupErrorMessage);
+    expect(interaction.reply.mock.calls[0][0].content).toContain('supabase/tickets.sql');
+    expect(getTicketStatusErrorMessage(
+      new Error('PGRST205: Could not find the table tickets_departments'),
+      'en-US',
+    )).toContain('supabase/tickets-pr2.sql');
+    expect(getTicketSchemaErrorMessage(new Error('Network timeout'), 'en-US')).toBeNull();
+  });
+
   it('uses an ephemeral follow-up after the interaction was deferred', async () => {
     const interaction = {
       locale: 'en-US',
@@ -569,16 +620,18 @@ describe('ticket interaction error boundary', () => {
       replied: false,
       reply: vi.fn().mockResolvedValue(undefined),
       followUp: vi.fn().mockResolvedValue(undefined),
+      editReply: vi.fn().mockResolvedValue(undefined),
     };
     await expect(
       runTicketHandlerSafely(interaction, 'Ticket modal failed', async () => {
         throw new Error('simulated modal failure');
       }),
+      getTicketSchemaErrorMessage,
     ).resolves.toBeUndefined();
     expect(interaction.reply).not.toHaveBeenCalled();
-    expect(interaction.followUp).toHaveBeenCalledWith({
-      content: 'The ticket action could not be completed. Please try again later.',
-      flags: 64,
-    });
+    expect(interaction.editReply).toHaveBeenCalledWith(
+      'The ticket action could not be completed. Please try again later.',
+    );
+    expect(interaction.followUp).not.toHaveBeenCalled();
   });
 });
