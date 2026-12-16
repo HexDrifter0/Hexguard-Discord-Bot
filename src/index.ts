@@ -28,7 +28,12 @@ import { buildHelpEmbed } from './commandHelp.js';
 import { commands } from './commands.js';
 import { registerCommands } from './registerCommands.js';
 import { buildFixActions, type FixAction } from './fix.js';
-import { applyFixAction, undoFixAction, getFixLogChannel, type AppliedFix } from './fix-executor.js';
+import {
+  applyFixAction,
+  undoFixAction,
+  getFixLogChannel,
+  type AppliedFix,
+} from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
 
 const token = process.env.DISCORD_TOKEN;
