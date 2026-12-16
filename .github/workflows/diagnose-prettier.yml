@@ -1,0 +1,17 @@
+name: Diagnose Prettier
+on:
+  push:
+    branches: [feat/community-roles]
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - name: Print Prettier output diff
+        run: |
+          npx prettier --write src/index.ts scripts/backfill-community-roles.mjs
+          git --no-pager diff -- src/index.ts scripts/backfill-community-roles.mjs
