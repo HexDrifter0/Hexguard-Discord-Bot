@@ -65,7 +65,6 @@ describe('security ticket panels', () => {
     });
   });
 
-
   it('adds a localized FAQ select menu to new department panels without changing the open button', () => {
     const spanish = buildTicketPanel(ticketDepartments[0], true);
     const english = buildTicketPanel(ticketDepartments[0], false);

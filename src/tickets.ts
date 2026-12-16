@@ -224,34 +224,65 @@ export function isSpanish(locale: string) {
   return locale.toLowerCase().startsWith('es');
 }
 
-
-export type TicketFaqKey =
-  | 'response_time'
-  | 'evidence'
-  | 'appeal_cooldown'
-  | 'compromised_account';
+export type TicketFaqKey = 'response_time' | 'evidence' | 'appeal_cooldown' | 'compromised_account';
 
 const ticketFaqs: Record<
   TicketDepartmentKey,
   Array<{ value: TicketFaqKey; label: { en: string; es: string } }>
 > = {
   appeal: [
-    { value: 'response_time', label: { en: 'How long does a review take?', es: '¿Cuánto tarda una revisión?' } },
-    { value: 'evidence', label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' } },
-    { value: 'appeal_cooldown', label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' } },
-    { value: 'compromised_account', label: { en: 'My account was compromised', es: 'Han comprometido mi cuenta' } },
+    {
+      value: 'response_time',
+      label: { en: 'How long does a review take?', es: '¿Cuánto tarda una revisión?' },
+    },
+    {
+      value: 'evidence',
+      label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' },
+    },
+    {
+      value: 'appeal_cooldown',
+      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+    },
+    {
+      value: 'compromised_account',
+      label: { en: 'My account was compromised', es: 'Han comprometido mi cuenta' },
+    },
   ],
   report: [
-    { value: 'response_time', label: { en: 'How long does a report take?', es: '¿Cuánto tarda un informe?' } },
-    { value: 'evidence', label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' } },
-    { value: 'appeal_cooldown', label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' } },
-    { value: 'compromised_account', label: { en: 'Report a compromised account', es: 'Reportar una cuenta comprometida' } },
+    {
+      value: 'response_time',
+      label: { en: 'How long does a report take?', es: '¿Cuánto tarda un informe?' },
+    },
+    {
+      value: 'evidence',
+      label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' },
+    },
+    {
+      value: 'appeal_cooldown',
+      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+    },
+    {
+      value: 'compromised_account',
+      label: { en: 'Report a compromised account', es: 'Reportar una cuenta comprometida' },
+    },
   ],
   support: [
-    { value: 'response_time', label: { en: 'How long does support take?', es: '¿Cuánto tarda soporte?' } },
-    { value: 'evidence', label: { en: 'What details should I include?', es: '¿Qué información debo incluir?' } },
-    { value: 'appeal_cooldown', label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' } },
-    { value: 'compromised_account', label: { en: 'My account was compromised', es: 'Han comprometido mi cuenta' } },
+    {
+      value: 'response_time',
+      label: { en: 'How long does support take?', es: '¿Cuánto tarda soporte?' },
+    },
+    {
+      value: 'evidence',
+      label: { en: 'What details should I include?', es: '¿Qué información debo incluir?' },
+    },
+    {
+      value: 'appeal_cooldown',
+      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+    },
+    {
+      value: 'compromised_account',
+      label: { en: 'My account was compromised', es: 'Han comprometido mi cuenta' },
+    },
   ],
 };
 
@@ -282,7 +313,9 @@ function formatFaqDuration(seconds: number, spanish: boolean) {
   for (const [size, es, en] of units) {
     const count = Math.floor(remaining / size);
     if (count > 0) {
-      parts.push(count + ' ' + (spanish ? es + (count === 1 ? '' : 's') : en + (count === 1 ? '' : 's')));
+      parts.push(
+        count + ' ' + (spanish ? es + (count === 1 ? '' : 's') : en + (count === 1 ? '' : 's')),
+      );
       remaining %= size;
     }
   }
@@ -351,7 +384,10 @@ export function buildTicketPanel(department: (typeof ticketDepartments)[number],
 
   return {
     embeds: [embed],
-    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button), buildTicketFaqMenu(department.key, spanish)],
+    components: [
+      new ActionRowBuilder<ButtonBuilder>().addComponents(button),
+      buildTicketFaqMenu(department.key, spanish),
+    ],
   };
 }
 

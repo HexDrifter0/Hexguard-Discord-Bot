@@ -268,11 +268,12 @@ export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInt
   );
 }
 
-
 export async function handleTicketFaqMenu(i: StringSelectMenuInteraction) {
   if (!i.guild) {
     await i.reply({
-      content: isSpanish(i.locale) ? 'Este menú solo funciona en un servidor.' : 'This menu only works in a server.',
+      content: isSpanish(i.locale)
+        ? 'Este menú solo funciona en un servidor.'
+        : 'This menu only works in a server.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -281,20 +282,21 @@ export async function handleTicketFaqMenu(i: StringSelectMenuInteraction) {
   const department = departmentValue as TicketDepartmentKey;
   if (action !== 'faq' || !ticketDepartments.some((item) => item.key === department)) {
     await i.reply({
-      content: isSpanish(i.locale) ? 'Esta pregunta frecuente no es válida.' : 'This FAQ selection is invalid.',
+      content: isSpanish(i.locale)
+        ? 'Esta pregunta frecuente no es válida.'
+        : 'This FAQ selection is invalid.',
       flags: MessageFlags.Ephemeral,
     });
     return;
   }
   const faq = i.values[0] as
-    | 'response_time'
-    | 'evidence'
-    | 'appeal_cooldown'
-    | 'compromised_account';
+    'response_time' | 'evidence' | 'appeal_cooldown' | 'compromised_account';
   const validFaqs = ['response_time', 'evidence', 'appeal_cooldown', 'compromised_account'];
   if (!validFaqs.includes(faq)) {
     await i.reply({
-      content: isSpanish(i.locale) ? 'Esta pregunta frecuente no es válida.' : 'This FAQ selection is invalid.',
+      content: isSpanish(i.locale)
+        ? 'Esta pregunta frecuente no es válida.'
+        : 'This FAQ selection is invalid.',
       flags: MessageFlags.Ephemeral,
     });
     return;
