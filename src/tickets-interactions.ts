@@ -253,7 +253,17 @@ export async function handleTicketButton(i: ButtonInteraction) {
       return;
     }
 
-    if (ticket.assigned_staff_id) {\n      await updateTicketCase(id, { status: 'claimed' });\n    } else if (!(await claimTicketCase(id, i.user.id))) {\n      await i.reply({\n        content: isSpanish(i.locale)\n          ? 'Otro miembro del equipo acaba de reclamar este caso.'\n          : 'Another staff member just claimed this ticket.',\n        flags: MessageFlags.Ephemeral,\n      });\n      return;\n    }
+    if (ticket.assigned_staff_id) {
+      await updateTicketCase(id, { status: 'claimed' });
+    } else if (!(await claimTicketCase(id, i.user.id))) {
+      await i.reply({
+        content: isSpanish(i.locale)
+          ? 'Otro miembro del equipo acaba de reclamar este caso.'
+          : 'Another staff member just claimed this ticket.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       const updated = {
@@ -452,7 +462,11 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
     }
 
     const status = decision === 'approve' ? 'approved' : 'denied';
-    await updateTicketCase(id, {\n      status,\n      decision_reason: reason,\n      closed_at: new Date().toISOString(),\n    });
+    await updateTicketCase(id, {
+      status,
+      decision_reason: reason,
+      closed_at: new Date().toISOString(),
+    });
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       await thread.send({
