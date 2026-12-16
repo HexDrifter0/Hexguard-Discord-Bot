@@ -43,7 +43,7 @@ jobs:
       - name: Render release slides
         run: node scripts/render-release-slides.mjs
       - name: Save release artwork
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.dry_run == false
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -53,6 +53,7 @@ jobs:
             git push origin "HEAD:${{ github.event.repository.default_branch }}"
           fi
       - name: Wait for public GitHub Pages images
+        if: env.DRY_RUN != 'true'
         run: node scripts/wait-for-social-images.mjs
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
