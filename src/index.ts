@@ -1152,7 +1152,10 @@ async function handleTicketModal(i: ModalSubmitInteraction) {
       await thread.members.add(i.user.id);
       const settings = await getTicketSettings(i.guild.id);
       const members = await i.guild.members.fetch();
-      const staff = members.filter((member) =>\n        member.permissions.has(PermissionFlagsBits.ManageGuild) ||\n        settings.staff_role_ids.some((roleId) => member.roles.cache.has(roleId)),\n      );
+      const staff = members.filter((member) =>
+        member.permissions.has(PermissionFlagsBits.ManageGuild) ||
+        settings.staff_role_ids.some((roleId) => member.roles.cache.has(roleId)),
+      );
       for (const member of staff.values()) {
         if (member.id !== i.user.id) await thread.members.add(member.id).catch(() => undefined);
       }
