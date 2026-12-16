@@ -37,8 +37,7 @@ function getRetryAfterMs(response: DiscordResponse, body: unknown): number | nul
 export function createDiscordGuildCache(
   fetcher: Fetcher = fetch as unknown as Fetcher,
   ttlMs = 60_000,
-  sleep: Sleeper = (milliseconds) =>
-    new Promise((resolve) => setTimeout(resolve, milliseconds)),
+  sleep: Sleeper = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 ) {
   const cache = new Map<string, { expiresAt: number; guilds: DiscordGuild[] }>();
   const inFlight = new Map<string, Promise<DiscordGuild[]>>();
