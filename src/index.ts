@@ -1019,12 +1019,14 @@ client.on(Events.InteractionCreate, async (i) => {
       await handleTicketButton(i);
     } catch (error) {
       console.error('Ticket button failed:', error);
-      await i.reply({
-        content: i.locale.toLowerCase().startsWith('es')
-          ? 'No se pudo completar la acción del ticket.'
-          : 'The ticket action could not be completed.',
-        flags: MessageFlags.Ephemeral,
-      }).catch(() => undefined);
+      await i
+        .reply({
+          content: i.locale.toLowerCase().startsWith('es')
+            ? 'No se pudo completar la acción del ticket.'
+            : 'The ticket action could not be completed.',
+          flags: MessageFlags.Ephemeral,
+        })
+        .catch(() => undefined);
     }
     return;
   }
