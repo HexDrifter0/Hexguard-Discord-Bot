@@ -1152,7 +1152,7 @@ async function handleTicketModal(i: ModalSubmitInteraction) {
       await thread.members.add(i.user.id);
       const settings = await getTicketSettings(i.guild.id);
       const members = await i.guild.members.fetch();
-      const staff = members.filter((member) => settings.staff_role_ids.some((roleId) => member.roles.cache.has(roleId)));
+      const staff = members.filter((member) =>\n        member.permissions.has(PermissionFlagsBits.ManageGuild) ||\n        settings.staff_role_ids.some((roleId) => member.roles.cache.has(roleId)),\n      );
       for (const member of staff.values()) {
         if (member.id !== i.user.id) await thread.members.add(member.id).catch(() => undefined);
       }
@@ -1319,8 +1319,9 @@ client.on(Events.InteractionCreate, async (i) => {
           CreatePublicThreads: false,
           CreatePrivateThreads: false,
         });
-        for (const roleId of staffRoleIds) {
-          await item.channel.permissionOverwrites.edit(roleId, {
+        for (const overwrite of item.channel.permissionOverwrites.cache.values()) {
+          if (overwrite.id === botMember.id) continue;
+          await item.channel.permissionOverwrites.edit(overwrite.id, {
             SendMessages: false,
             AddReactions: false,
             CreatePublicThreads: false,
