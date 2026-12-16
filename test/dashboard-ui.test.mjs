@@ -3,7 +3,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 const html = await readFile(new URL("../docs/dashboard-app.html", import.meta.url), "utf8");
-const script = html.match(/<script>([\\s\\S]*?)<\\/script>/)?.[1];
+const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 
 function dashboard(responses, language = "en") {
   const calls = [];
