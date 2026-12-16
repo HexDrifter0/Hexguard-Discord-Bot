@@ -1010,9 +1010,7 @@ export function startDashboardServer(
               return;
             }
             const channel = value.logChannelId ? serverGuild.channels.cache.get(value.logChannelId) : null;
-            const permissions = channel?.isTextBased() && 'permissionsFor' in channel
-              ? channel.permissionsFor(botMember)
-              : null;
+            const permissions = channel?.permissionsFor(botMember) ?? null;
             if (!permissions?.has([
               PermissionFlagsBits.ViewChannel,
               PermissionFlagsBits.SendMessages,
