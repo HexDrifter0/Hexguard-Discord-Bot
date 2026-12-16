@@ -155,7 +155,14 @@ export function validDashboardMutation(
 ) {
   return (!origin || origin === 'https://' + host) && token === expected;
 }
-export function validGuildDataDeletionMutation(origin: string | undefined,host: string | undefined,token: string | string[] | undefined,expected: string) { return Boolean(origin && host && origin === 'https://' + host && token === expected); }
+export function validGuildDataDeletionMutation(
+  origin: string | undefined,
+  host: string | undefined,
+  token: string | string[] | undefined,
+  expected: string,
+) {
+  return Boolean(origin && host && origin === 'https://' + host && token === expected);
+}
 function canManage(guild: { permissions: string }) {
   const bits = BigInt(guild.permissions);
   return (bits & 0x20n) === 0x20n || (bits & 0x8n) === 0x8n;
@@ -250,9 +257,41 @@ export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   return markers.some((marker) => message.includes(marker));
 }
 
-export function isMissingGuildDataTableError(error: unknown) { const message=error instanceof Error?error.message:String(error);return ['Supabase request failed (404)','PGRST205','42P01','schema cache'].some(marker=>message.includes(marker)); }
-const GUILD_DATA_TABLES=['antinuke_trusted_users','antinuke_settings','tickets_cases','tickets_departments','tickets_settings','dashboard_change_history','audit_history','guild_settings'] as const;
-export async function deleteGuildData(guildId: string) { const deletedTables:string[]=[],skippedTables:string[]=[];for(const table of GUILD_DATA_TABLES){try{await db(table+'?guild_id=eq.'+encodeURIComponent(guildId),{method:'DELETE',headers:{Prefer:'return=minimal'}});deletedTables.push(table)}catch(error){if(!isMissingGuildDataTableError(error))throw error;skippedTables.push(table)}}return {deletedTables,skippedTables}; }
+export function isMissingGuildDataTableError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'].some(
+    (marker) => message.includes(marker),
+  );
+}
+
+const GUILD_DATA_TABLES = [
+  'antinuke_trusted_users',
+  'antinuke_settings',
+  'tickets_cases',
+  'tickets_departments',
+  'tickets_settings',
+  'dashboard_change_history',
+  'audit_history',
+  'guild_settings',
+] as const;
+
+export async function deleteGuildData(guildId: string) {
+  const deletedTables: string[] = [];
+  const skippedTables: string[] = [];
+  for (const table of GUILD_DATA_TABLES) {
+    try {
+      await db(table + '?guild_id=eq.' + encodeURIComponent(guildId), {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' },
+      });
+      deletedTables.push(table);
+    } catch (error) {
+      if (!isMissingGuildDataTableError(error)) throw error;
+      skippedTables.push(table);
+    }
+  }
+  return { deletedTables, skippedTables };
+}
 
 async function recordDashboardChange(
   guildId: string,
@@ -618,9 +657,29 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'DELETE' && section === 'data') {
-          if (!validGuildDataDeletionMutation(req.headers.origin,req.headers.host,req.headers['x-csrf-token'],current.value.csrf)) { json(res,403,{error:'Origin or CSRF validation failed'});return; }
-          const data=await readBody(req);if(data.confirmation!==serverGuild.name){json(res,400,{error:'Server name confirmation does not match'});return;}
-          const result=await deleteGuildData(id);json(res,200,{ok:true,deletedTables:result.deletedTables,skippedTables:result.skippedTables});return;
+          if (
+            !validGuildDataDeletionMutation(
+              req.headers.origin,
+              req.headers.host,
+              req.headers['x-csrf-token'],
+              current.value.csrf,
+            )
+          ) {
+            json(res, 403, { error: 'Origin or CSRF validation failed' });
+            return;
+          }
+          const data = await readBody(req);
+          if (data.confirmation !== serverGuild.name) {
+            json(res, 400, { error: 'Server name confirmation does not match' });
+            return;
+          }
+          const result = await deleteGuildData(id);
+          json(res, 200, {
+            ok: true,
+            deletedTables: result.deletedTables,
+            skippedTables: result.skippedTables,
+          });
+          return;
         }
         if (
           req.method === 'POST' &&
