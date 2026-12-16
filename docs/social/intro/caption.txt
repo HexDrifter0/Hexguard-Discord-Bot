@@ -1,0 +1,7 @@
+🛡️ HEXGUARD — A safer Discord starts with clarity.
+
+EN: Discover practical, read-only security auditing for Discord communities. Identify risky permissions, exposed staff channels and configuration issues. Every recommendation stays under human control.
+
+ES: Descubre auditorías prácticas de seguridad para comunidades de Discord. Identifica permisos arriesgados, canales internos expuestos y problemas de configuración. Cada recomendación permanece bajo control humano.
+
+#Hexguard #DiscordSecurity #CyberSecurity #DiscordBot #OpenSource #InfoSec
