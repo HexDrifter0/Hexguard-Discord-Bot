@@ -134,7 +134,11 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   );
 }
 
-async function isTicketStaff(\n  guild: NonNullable<ButtonInteraction['guild']>,\n  userId: string,\n  roleIds: string[],\n) {
+async function isTicketStaff(
+  guild: NonNullable<ButtonInteraction['guild']>,
+  userId: string,
+  roleIds: string[],
+) {
   const member = await guild.members.fetch(userId);
   return (
     member.permissions.has(PermissionFlagsBits.ManageGuild) ||
