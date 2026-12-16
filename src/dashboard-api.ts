@@ -730,11 +730,7 @@ export function startDashboardServer(
             body: JSON.stringify(row),
           });
           const previousModules = { ...defaults, ...(previous.modules ?? {}) };
-          const changedFields: Array<{
-            field: string;
-            before: unknown;
-            after: unknown;
-          }> = [];
+          const changedFields: Array<{ field: string; before: unknown; after: unknown }> = [];
           if (previous.log_channel_id !== logId) {
             changedFields.push({
               field: 'log_channel_id',
@@ -754,11 +750,7 @@ export function startDashboardServer(
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
             if (previousModules[key] !== mods[key]) {
-              changedFields.push({
-                field: key,
-                before: previousModules[key],
-                after: mods[key],
-              });
+              changedFields.push({ field: key, before: previousModules[key], after: mods[key] });
               await recordDashboardChange(
                 id,
                 current.value.user,
