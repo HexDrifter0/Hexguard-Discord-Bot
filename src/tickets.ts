@@ -163,6 +163,15 @@ export async function getTicketSettings(guildId: string): Promise<{ staff_role_i
   return { staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [] };
 }
 
+
+export async function getTicketDepartment(guildId: string, key: TicketDepartmentKey): Promise<{ panel_channel_id: string } | null> {
+  const rows = await ticketsDb(
+    'tickets_departments?guild_id=eq.' + encodeURIComponent(guildId) +
+    '&department_key=eq.' + encodeURIComponent(key) + '&enabled=eq.true&select=panel_channel_id',
+  );
+  return Array.isArray(rows) ? (rows[0] as { panel_channel_id: string } | undefined) ?? null : null;
+}
+
 export async function createTicketCase(input: {
   guildId: string; department: TicketDepartmentKey; userId: string; username: string; subject: string; details: string;
 }): Promise<TicketCase> {
