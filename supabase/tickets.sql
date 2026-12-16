@@ -74,9 +74,18 @@ alter table public.tickets_departments enable row level security;
 alter table public.tickets_cases enable row level security;
 alter table public.tickets_transcripts enable row level security;
 
--- Backend-only access. Do not grant table or sequence access to anon/authenticated.
+-- Backend-only access. Explicitly remove client-role grants, then allow the bot service role.
+revoke all on public.tickets_settings from anon, authenticated;
+revoke all on public.tickets_departments from anon, authenticated;
+revoke all on public.tickets_cases from anon, authenticated;
+revoke all on public.tickets_transcripts from anon, authenticated;
+revoke all on sequence public.tickets_case_number_seq from anon, authenticated;
+revoke all on sequence public.tickets_departments_id_seq from anon, authenticated;
+revoke all on sequence public.tickets_cases_id_seq from anon, authenticated;
+revoke all on sequence public.tickets_transcripts_id_seq from anon, authenticated;
+
 grant all on public.tickets_settings to service_role;
 grant all on public.tickets_departments to service_role;
 grant all on public.tickets_cases to service_role;
 grant all on public.tickets_transcripts to service_role;
-grant usage, select on sequence public.tickets_case_number_seq to service_role;
+grant usage, select on sequence\n  public.tickets_case_number_seq,\n  public.tickets_departments_id_seq,\n  public.tickets_cases_id_seq,\n  public.tickets_transcripts_id_seq\nto service_role;
