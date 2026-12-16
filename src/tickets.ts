@@ -8,6 +8,7 @@ import {
 
 export type TicketDepartmentKey = 'appeal' | 'report' | 'support';
 export type TicketStatus = 'open' | 'claimed' | 'closed' | 'approved' | 'denied' | 'error';
+
 export type TicketCase = {
   id: number;
   case_number: string;
@@ -38,21 +39,40 @@ export const ticketDepartments: Array<{
       es: 'Solicita una revisión de una medida de moderación. Incluye el contexto necesario para entender lo ocurrido.',
     },
     requirements: {
-      en: ['Your Discord username and relevant account details.', 'Why you believe the action should be reviewed.', 'Be respectful and provide accurate information.'],
-      es: ['Tu nombre de usuario de Discord y los datos relevantes de la cuenta.', 'Por qué consideras que debe revisarse la medida.', 'Mantén el respeto y aporta información veraz.'],
+      en: [
+        'Your Discord username and relevant account details.',
+        'Why you believe the action should be reviewed.',
+        'Be respectful and provide accurate information.',
+      ],
+      es: [
+        'Tu nombre de usuario de Discord y los datos relevantes de la cuenta.',
+        'Por qué consideras que debe revisarse la medida.',
+        'Mantén el respeto y aporta información veraz.',
+      ],
     },
     color: 0x5865f2,
   },
   {
     key: 'report',
-    title: { en: 'Report a raid, scam or compromised account', es: 'Reportar raid, estafa o cuenta comprometida' },
+    title: {
+      en: 'Report a raid, scam or compromised account',
+      es: 'Reportar raid, estafa o cuenta comprometida',
+    },
     description: {
       en: 'Report a security incident. Do not share passwords, tokens or recovery codes.',
       es: 'Informa de un incidente de seguridad. No compartas contraseñas, tokens ni códigos de recuperación.',
     },
     requirements: {
-      en: ['Describe what happened and when.', 'Include usernames, message links or other evidence when safe.', 'Never send passwords, tokens or recovery codes.'],
-      es: ['Describe qué ha ocurrido y cuándo.', 'Incluye usuarios, enlaces a mensajes u otras pruebas cuando sea seguro.', 'Nunca envíes contraseñas, tokens ni códigos de recuperación.'],
+      en: [
+        'Describe what happened and when.',
+        'Include usernames, message links or other evidence when safe.',
+        'Never send passwords, tokens or recovery codes.',
+      ],
+      es: [
+        'Describe qué ha ocurrido y cuándo.',
+        'Incluye usuarios, enlaces a mensajes u otras pruebas cuando sea seguro.',
+        'Nunca envíes contraseñas, tokens ni códigos de recuperación.',
+      ],
     },
     color: 0xe67e22,
   },
@@ -64,8 +84,16 @@ export const ticketDepartments: Array<{
       es: 'Obtén ayuda con un problema relacionado con Hexguard o el servidor.',
     },
     requirements: {
-      en: ['Explain the issue clearly.', 'List the steps to reproduce it, if applicable.', 'Do not share sensitive credentials.'],
-      es: ['Explica el problema con claridad.', 'Indica los pasos para reproducirlo, si procede.', 'No compartas credenciales sensibles.'],
+      en: [
+        'Explain the issue clearly.',
+        'List the steps to reproduce it, if applicable.',
+        'Do not share sensitive credentials.',
+      ],
+      es: [
+        'Explica el problema con claridad.',
+        'Indica los pasos para reproducirlo, si procede.',
+        'No compartas credenciales sensibles.',
+      ],
     },
     color: 0x2ecc71,
   },
@@ -75,21 +103,35 @@ export function isSpanish(locale: string) {
   return locale.toLowerCase().startsWith('es');
 }
 
-export function buildTicketPanel(department: (typeof ticketDepartments)[number], spanish: boolean) {
+export function buildTicketPanel(
+  department: (typeof ticketDepartments)[number],
+  spanish: boolean,
+) {
   const embed = new EmbedBuilder()
     .setColor(department.color)
     .setTitle('Hexguard · ' + department.title[spanish ? 'es' : 'en'])
     .setDescription(department.description[spanish ? 'es' : 'en'])
     .addFields({
       name: spanish ? 'Antes de abrir un caso' : 'Before opening a case',
-      value: department.requirements[spanish ? 'es' : 'en'].map((item) => '• ' + item).join('\n'),
+      value: department.requirements[spanish ? 'es' : 'en']
+        .map((item) => '• ' + item)
+        .join('\n'),
     })
-    .setFooter({ text: spanish ? 'El equipo revisará tu solicitud de forma privada.' : 'The team will review your request privately.' });
+    .setFooter({
+      text: spanish
+        ? 'El equipo revisará tu solicitud de forma privada.'
+        : 'The team will review your request privately.',
+    });
+
   const button = new ButtonBuilder()
     .setCustomId('tickets:open:' + department.key)
     .setLabel(spanish ? 'Abrir solicitud' : 'Open a ticket')
     .setStyle(ButtonStyle.Primary);
-  return { embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)] };
+
+  return {
+    embeds: [embed],
+    components: [new ActionRowBuilder<ButtonBuilder>().addComponents(button)],
+  };
 }
 
 export function buildTicketSummary(ticket: TicketCase, spanish: boolean) {
@@ -102,35 +144,64 @@ export function buildTicketSummary(ticket: TicketCase, spanish: boolean) {
     denied: { en: 'Denied', es: 'Denegado' },
     error: { en: 'Needs review', es: 'Requiere revisión' },
   };
-  const status = statusLabels[ticket.status][spanish ? 'es' : 'en'];
+  const language = spanish ? 'es' : 'en';
+
   return new EmbedBuilder()
     .setColor(department?.color ?? 0x5865f2)
     .setTitle('Hexguard · ' + ticket.case_number)
     .setDescription(
-      '**' + (spanish ? 'Departamento' : 'Department') + ':** ' +
-      (department?.title[spanish ? 'es' : 'en'] ?? ticket.department_key) +
-      '\n**' + (spanish ? 'Solicitante' : 'Requester') + ':** ' + ticket.username +
-      '\n**' + (spanish ? 'Estado' : 'Status') + ':** ' + status +
-      '\n\n**' + (spanish ? 'Asunto' : 'Subject') + ':** ' + ticket.subject +
-      '\n' + ticket.details,
+      '**' +
+        (spanish ? 'Departamento' : 'Department') +
+        ':** ' +
+        (department?.title[language] ?? ticket.department_key) +
+        '\n**' +
+        (spanish ? 'Solicitante' : 'Requester') +
+        ':** ' +
+        ticket.username +
+        '\n**' +
+        (spanish ? 'Estado' : 'Status') +
+        ':** ' +
+        statusLabels[ticket.status][language] +
+        '\n\n**' +
+        (spanish ? 'Asunto' : 'Subject') +
+        ':** ' +
+        ticket.subject +
+        '\n' +
+        ticket.details,
     )
     .setTimestamp();
 }
 
 export function buildTicketStaffControls(ticketId: number, spanish: boolean) {
   const buttons = [
-    new ButtonBuilder().setCustomId('tickets:claim:' + ticketId).setLabel(spanish ? 'Reclamar' : 'Claim').setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId('tickets:close:' + ticketId).setLabel(spanish ? 'Cerrar' : 'Close').setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId('tickets:approve:' + ticketId).setLabel(spanish ? 'Aprobar' : 'Approve').setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId('tickets:deny:' + ticketId).setLabel(spanish ? 'Denegar' : 'Deny').setStyle(ButtonStyle.Danger),
+    new ButtonBuilder()
+      .setCustomId('tickets:claim:' + ticketId)
+      .setLabel(spanish ? 'Reclamar' : 'Claim')
+      .setStyle(ButtonStyle.Primary),
+    new ButtonBuilder()
+      .setCustomId('tickets:close:' + ticketId)
+      .setLabel(spanish ? 'Cerrar' : 'Close')
+      .setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder()
+      .setCustomId('tickets:approve:' + ticketId)
+      .setLabel(spanish ? 'Aprobar' : 'Approve')
+      .setStyle(ButtonStyle.Success),
+    new ButtonBuilder()
+      .setCustomId('tickets:deny:' + ticketId)
+      .setLabel(spanish ? 'Denegar' : 'Deny')
+      .setStyle(ButtonStyle.Danger),
   ];
+
   return [new ActionRowBuilder<ButtonBuilder>().addComponents(buttons)];
 }
 
 async function ticketsDb(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error('Tickets require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  if (!base || !key) {
+    throw new Error('Tickets require SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
+  }
+
   const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/' + path, {
     ...init,
     headers: {
@@ -140,17 +211,29 @@ async function ticketsDb(path: string, init: RequestInit = {}) {
       ...(init.headers ?? {}),
     },
   });
-  if (!response.ok) throw new Error('Tickets database request failed (' + response.status + '): ' + (await response.text()).slice(0, 300));
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(
+      'Tickets database request failed (' + response.status + '): ' + detail.slice(0, 300),
+    );
+  }
+
   const body = await response.text();
-  return body ? JSON.parse(body) as unknown : null;
+  return body ? (JSON.parse(body) as unknown) : null;
 }
 
-export async function saveTicketSetup(guildId: string, staffRoleIds: string[], departments: Array<{ key: TicketDepartmentKey; channelId: string }>) {
+export async function saveTicketSetup(
+  guildId: string,
+  staffRoleIds: string[],
+  departments: Array<{ key: TicketDepartmentKey; channelId: string }>,
+) {
   await ticketsDb('tickets_settings?on_conflict=guild_id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     body: JSON.stringify({ guild_id: guildId, staff_role_ids: staffRoleIds }),
   });
+
   for (const department of departments) {
     await ticketsDb('tickets_departments?on_conflict=guild_id,department_key', {
       method: 'POST',
@@ -166,22 +249,40 @@ export async function saveTicketSetup(guildId: string, staffRoleIds: string[], d
 }
 
 export async function getTicketSettings(guildId: string): Promise<{ staff_role_ids: string[] }> {
-  const rows = await ticketsDb('tickets_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=staff_role_ids');
-  const row = Array.isArray(rows) ? rows[0] as { staff_role_ids?: string[] } | undefined : undefined;
+  const rows = await ticketsDb(
+    'tickets_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=staff_role_ids',
+  );
+  const row = Array.isArray(rows)
+    ? (rows[0] as { staff_role_ids?: string[] } | undefined)
+    : undefined;
+
   return { staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [] };
 }
 
-
-export async function getTicketDepartment(guildId: string, key: TicketDepartmentKey): Promise<{ panel_channel_id: string } | null> {
+export async function getTicketDepartment(
+  guildId: string,
+  key: TicketDepartmentKey,
+): Promise<{ panel_channel_id: string } | null> {
   const rows = await ticketsDb(
-    'tickets_departments?guild_id=eq.' + encodeURIComponent(guildId) +
-    '&department_key=eq.' + encodeURIComponent(key) + '&enabled=eq.true&select=panel_channel_id',
+    'tickets_departments?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&department_key=eq.' +
+      encodeURIComponent(key) +
+      '&enabled=eq.true&select=panel_channel_id',
   );
-  return Array.isArray(rows) ? (rows[0] as { panel_channel_id: string } | undefined) ?? null : null;
+
+  return Array.isArray(rows)
+    ? ((rows[0] as { panel_channel_id: string } | undefined) ?? null)
+    : null;
 }
 
 export async function createTicketCase(input: {
-  guildId: string; department: TicketDepartmentKey; userId: string; username: string; subject: string; details: string;
+  guildId: string;
+  department: TicketDepartmentKey;
+  userId: string;
+  username: string;
+  subject: string;
+  details: string;
 }): Promise<TicketCase> {
   const rows = await ticketsDb('tickets_cases', {
     method: 'POST',
@@ -195,11 +296,23 @@ export async function createTicketCase(input: {
       details: input.details,
     }),
   });
-  if (!Array.isArray(rows) || !rows[0]) throw new Error('The ticket case could not be created.');
+
+  if (!Array.isArray(rows) || !rows[0]) {
+    throw new Error('The ticket case could not be created.');
+  }
+
   return rows[0] as TicketCase;
 }
 
-export async function updateTicketCase(id: number, changes: Partial<Pick<TicketCase, 'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason'>>) {
+export async function updateTicketCase(
+  id: number,
+  changes: Partial<
+    Pick<
+      TicketCase,
+      'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason'
+    >
+  >,
+) {
   await ticketsDb('tickets_cases?id=eq.' + id, {
     method: 'PATCH',
     headers: { Prefer: 'return=minimal' },
@@ -209,5 +322,6 @@ export async function updateTicketCase(id: number, changes: Partial<Pick<TicketC
 
 export async function getTicketCase(id: number): Promise<TicketCase | null> {
   const rows = await ticketsDb('tickets_cases?id=eq.' + id + '&select=*');
-  return Array.isArray(rows) ? (rows[0] as TicketCase | undefined) ?? null : null;
+
+  return Array.isArray(rows) ? ((rows[0] as TicketCase | undefined) ?? null) : null;
 }
