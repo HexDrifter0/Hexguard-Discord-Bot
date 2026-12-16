@@ -660,6 +660,7 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
             reason,
             approved: decision === 'approve',
             nextAppealAt,
+            appealApplicable: ticket.department_key === 'appeal',
             spanish: isSpanish(i.locale),
           });
           await target.send({ embeds: [notice], allowedMentions: { parse: [] } });
