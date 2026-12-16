@@ -188,7 +188,6 @@ describe('ticket safety guards', () => {
   });
 });
 
-
 describe('ticket PR2 public decisions and department status', () => {
   it('builds localized green approval and red denial embeds with a rendered requester mention', () => {
     const approved = buildPublicTicketDecisionEmbed({
@@ -260,4 +259,3 @@ describe('ticket PR2 public decisions and department status', () => {
     });
   });
 });
-
