@@ -87,10 +87,9 @@ export async function registerCommands(
   logger: Logger = console,
   wait: Wait = delay,
 ): Promise<number | null> {
-  const body = commands.map((command) => command.toJSON());
-  const route = Routes.applicationCommands(clientId);
-
   try {
+    const body = commands.map((command) => command.toJSON());
+    const route = Routes.applicationCommands(clientId);
     const remote = await withRateLimitRetry(
       () => rest.get(route) as Promise<unknown>,
       wait,
