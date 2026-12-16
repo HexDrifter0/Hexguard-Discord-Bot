@@ -6,28 +6,79 @@ const event = process.env.GITHUB_EVENT_PATH
   ? JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH, "utf8"))
   : {};
 const release = event.release ?? {};
-const rawTag = release.tag_name || process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || "preview";
-const tag = rawTag.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/\.\./g, "-");
+const rawTag =
+  release.tag_name ||
+  process.env.RELEASE_TAG ||
+  process.env.GITHUB_REF_NAME ||
+  "preview";
+const tag = rawTag
+  .replace(/[^a-zA-Z0-9._-]/g, "-")
+  .replace(/\.\./g, "-");
 const title = release.name || process.env.RELEASE_TITLE || tag;
-const notes = release.body || process.env.RELEASE_NOTES || "Practical Discord server security auditing with focused configuration checks and human-approved fixes.";
+const notes =
+  release.body ||
+  process.env.RELEASE_NOTES ||
+  "Practical Discord server security auditing with focused configuration checks and human-approved fixes.";
 const outDir = path.join("docs", "social", tag);
 await fs.mkdir(outDir, { recursive: true });
 
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-})[char]);
-const bullets = notes.split(/\n+/).map((line) => line.replace(/^\s*(?:[-*+] |\d+\. )/, "").trim()).filter(Boolean).slice(0, 5);
+const escapeHtml = (value) =>
+  String(value).replace(/[&<>"']/g, (char) =>
+    ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[char],
+  );
+const bullets = notes
+  .split(/\n+/)
+  .map((line) => line.replace(/^\s*(?:[-*+] |\d+\. )/, "").trim())
+  .filter(Boolean)
+  .slice(0, 5);
 const slides = [
-  { eyebrow: "RELEASE UPDATE", heading: title, body: `Hexguard ${tag} is here. A clearer view of your Discord server's security posture.`, number: "01" },
-  { eyebrow: "AUDIT WITH PURPOSE", heading: "See the risks that matter.", body: bullets.slice(0, 2).join(" · ") || "Review risky permissions, exposed staff channels and configuration issues.", number: "02" },
-  { eyebrow: "SAFER BY DESIGN", heading: "Human approval stays in control.", body: bullets.slice(2, 4).join(" · ") || "Read-only auditing. Recommendations you can inspect. No unapproved changes.", number: "03" },
-  { eyebrow: "SECURITY, WITHOUT THE NOISE", heading: "Make your next move a safer one.", body: "Explore Hexguard, review the release and help build safer Discord communities.", number: "04" }
+  {
+    eyebrow: "RELEASE UPDATE",
+    heading: title,
+    body: `Hexguard ${tag} is here. A clearer view of your Discord server's security posture.`,
+    number: "01",
+  },
+  {
+    eyebrow: "AUDIT WITH PURPOSE",
+    heading: "See the risks that matter.",
+    body:
+      bullets.slice(0, 2).join(" · ") ||
+      "Review risky permissions, exposed staff channels and configuration issues.",
+    number: "02",
+  },
+  {
+    eyebrow: "SAFER BY DESIGN",
+    heading: "Human approval stays in control.",
+    body:
+      bullets.slice(2, 4).join(" · ") ||
+      "Read-only auditing. Recommendations you can inspect. No unapproved changes.",
+    number: "03",
+  },
+  {
+    eyebrow: "SECURITY, WITHOUT THE NOISE",
+    heading: "Make your next move a safer one.",
+    body: "Explore Hexguard, review the release and help build safer Discord communities.",
+    number: "04",
+  },
 ];
 const mascot = path.resolve("docs/Centinel.png");
-const mascotData = `data:image/png;base64,${(await fs.readFile(mascot)).toString("base64")}`;
+const mascotData = `data:image/png;base64,${(
+  await fs.readFile(mascot)
+).toString("base64")}`;
 const browser = await chromium.launch({ headless: true });
+
 try {
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1350 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({
+    viewport: { width: 1080, height: 1350 },
+    deviceScaleFactor: 1,
+  });
+
   for (const slide of slides) {
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>
       *{box-sizing:border-box}html,body{margin:0;width:1080px;height:1350px;background:#07111d;color:#effaff;font-family:Inter,Arial,sans-serif}
@@ -44,7 +95,11 @@ try {
       .index{color:#43dce9}
     </style></head><body><div class="grid"></div><div class="brand"><span class="mark">H</span> HEXGUARD</div><div class="eyebrow">${escapeHtml(slide.eyebrow)}</div><h1>${escapeHtml(slide.heading)}</h1><p>${escapeHtml(slide.body)}</p><div class="rule"></div><img class="mascot" src="${mascotData}" alt="Centinel mascot"><div class="footer"><span>DISCORD SECURITY · ${escapeHtml(tag)}</span><span class="index">${slide.number} / 04</span></div></body></html>`;
     await page.setContent(html, { waitUntil: "load" });
-    await page.screenshot({ path: path.join(outDir, `slide-${slide.number}.jpg`), type: "jpeg", quality: 92 });
+    await page.screenshot({
+      path: path.join(outDir, `slide-${slide.number}.jpg`),
+      type: "jpeg",
+      quality: 92,
+    });
   }
 } finally {
   await browser.close();
