@@ -5,13 +5,11 @@ const token = process.env.IG_ACCESS_TOKEN;
 const userId = process.env.IG_USER_ID;
 const mode = process.env.MODE || 'release';
 const tag = process.env.RELEASE_TAG || 'release';
-const directory =
-  mode === 'intro' ? 'docs/social/intro' : path.join('docs', 'social', tag);
+const directory = mode === 'intro' ? 'docs/social/intro' : path.join('docs', 'social', tag);
 const captionPath = path.join(directory, 'caption.txt');
 const caption = (await fs.readFile(captionPath, 'utf8')).trim();
 const base = (
-  process.env.PUBLIC_BASE_URL ||
-  'https://hexdrifter0.github.io/Hexguard-Discord-Bot'
+  process.env.PUBLIC_BASE_URL || 'https://hexdrifter0.github.io/Hexguard-Discord-Bot'
 ).replace(/\/$/, '');
 
 if (!token || !userId) {
@@ -20,9 +18,7 @@ if (!token || !userId) {
 
 const files = (await fs.readdir(directory))
   .filter((file) =>
-    mode === 'intro'
-      ? /^intro-[1-4]\.png$/.test(file)
-      : /^slide-\d+\.jpg$/.test(file),
+    mode === 'intro' ? /^intro-[1-4]\.png$/.test(file) : /^slide-\d+\.jpg$/.test(file),
   )
   .sort();
 
@@ -60,15 +56,11 @@ async function poll(containerId) {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok || data.error) {
-      throw new Error(
-        'Instagram container status request failed; details omitted.',
-      );
+      throw new Error('Instagram container status request failed; details omitted.');
     }
     if (data.status_code === 'FINISHED') return;
     if (['ERROR', 'EXPIRED'].includes(data.status_code)) {
-      throw new Error(
-        `Instagram container processing ended with ${data.status_code}.`,
-      );
+      throw new Error(`Instagram container processing ended with ${data.status_code}.`);
     }
 
     await new Promise((resolve) => setTimeout(resolve, 5_000));
@@ -80,9 +72,7 @@ async function poll(containerId) {
 const children = [];
 
 for (const file of files) {
-  const imageUrl = `${base}/social/${
-    mode === 'intro' ? 'intro' : encodeURIComponent(tag)
-  }/${file}`;
+  const imageUrl = `${base}/social/${mode === 'intro' ? 'intro' : encodeURIComponent(tag)}/${file}`;
   const child = await post(`${userId}/media`, {
     image_url: imageUrl,
     is_carousel_item: 'true',

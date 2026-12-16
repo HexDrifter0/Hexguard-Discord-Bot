@@ -7,13 +7,8 @@ const event = process.env.GITHUB_EVENT_PATH
   : {};
 const release = event.release ?? {};
 const rawTag =
-  release.tag_name ||
-  process.env.RELEASE_TAG ||
-  process.env.GITHUB_REF_NAME ||
-  'preview';
-const tag = rawTag
-  .replace(/[^a-zA-Z0-9._-]/g, '-')
-  .replace(/\.\./g, '-');
+  release.tag_name || process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || 'preview';
+const tag = rawTag.replace(/[^a-zA-Z0-9._-]/g, '-').replace(/\.\./g, '-');
 const title = release.name || process.env.RELEASE_TITLE || tag;
 const notes =
   release.body ||
@@ -23,14 +18,16 @@ const outDir = path.join('docs', 'social', tag);
 await fs.mkdir(outDir, { recursive: true });
 
 const escapeHtml = (value) =>
-  String(value).replace(/[&<>"']/g, (char) =>
-    ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[char],
+  String(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[char],
   );
 const bullets = notes
   .split(/\n+/)
@@ -68,9 +65,7 @@ const slides = [
   },
 ];
 const mascot = path.resolve('docs/Centinel.png');
-const mascotData = `data:image/png;base64,${(
-  await fs.readFile(mascot)
-).toString('base64')}`;
+const mascotData = `data:image/png;base64,${(await fs.readFile(mascot)).toString('base64')}`;
 const browser = await chromium.launch({ headless: true });
 
 try {

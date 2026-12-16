@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const approvedV020Caption = "🛡️ Hexguard v0.2: security posture management for Discord.\nMost Discord servers are not hacked through exploits. They're compromised through misconfiguration: dangerous permissions on @everyone, admin roles handed out freely, stale invites and unmonitored webhooks.\nHexguard audits your server against 31 security checks and gives you a clear risk score, with findings ranked by severity. Every fix follows a controlled change process: preview, explicit confirmation, full audit log and one-click rollback. Nothing changes without your approval.\nNew in v0.2: a web dashboard with score history, and an AI assistant in your DMs that turns plain requests into reviewed fix plans.\nFree. Open source. Least privilege by design.\n🇪🇸 La mayoría de servidores no caen por un hackeo, sino por una mala configuración. Hexguard revisa 31 puntos de seguridad, te da una puntuación de riesgo y arregla con vista previa, confirmación y deshacer.\n🔗 Link in bio · /audit\n#discord #discordbot #cybersecurity #opensource";
+const approvedV020Caption =
+  "🛡️ Hexguard v0.2: security posture management for Discord.\nMost Discord servers are not hacked through exploits. They're compromised through misconfiguration: dangerous permissions on @everyone, admin roles handed out freely, stale invites and unmonitored webhooks.\nHexguard audits your server against 31 security checks and gives you a clear risk score, with findings ranked by severity. Every fix follows a controlled change process: preview, explicit confirmation, full audit log and one-click rollback. Nothing changes without your approval.\nNew in v0.2: a web dashboard with score history, and an AI assistant in your DMs that turns plain requests into reviewed fix plans.\nFree. Open source. Least privilege by design.\n🇪🇸 La mayoría de servidores no caen por un hackeo, sino por una mala configuración. Hexguard revisa 31 puntos de seguridad, te da una puntuación de riesgo y arregla con vista previa, confirmación y deshacer.\n🔗 Link in bio · /audit\n#discord #discordbot #cybersecurity #opensource";
 
 export function buildCaption({ title, tag, notes = '' }) {
   const version = String(tag || '').replace(/^v/, '');
@@ -21,9 +22,7 @@ export function buildCaption({ title, tag, notes = '' }) {
   const heading = clean(title) || clean(tag) || 'Latest release';
   const detail = clean(notes);
   const summary = detail
-    ? detail
-        .slice(0, 420)
-        .replace(/\s+\S*$/, (match) => (match.length > 35 ? '' : match))
+    ? detail.slice(0, 420).replace(/\s+\S*$/, (match) => (match.length > 35 ? '' : match))
     : 'A new step forward in practical Discord server security.';
 
   return [
@@ -39,9 +38,7 @@ export function buildCaption({ title, tag, notes = '' }) {
 async function releaseContext() {
   if (process.env.GITHUB_EVENT_PATH) {
     const fs = await import('node:fs/promises');
-    const event = JSON.parse(
-      await fs.readFile(process.env.GITHUB_EVENT_PATH, 'utf8'),
-    );
+    const event = JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const release = event.release ?? {};
 
     return {
@@ -58,9 +55,6 @@ async function releaseContext() {
   };
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
-) {
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   process.stdout.write(buildCaption(await releaseContext()));
 }
