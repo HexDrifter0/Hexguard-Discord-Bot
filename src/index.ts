@@ -41,13 +41,11 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
-import { isMissingTicketsSchemaError } from './tickets.js';
 import { runTicketHandlerSafely, type TicketErrorInteraction } from './ticket-safety.js';
 import {
   handleTicketButton,
   handleTicketFaqMenu,
   handleTicketModal,
-  getTicketSetupPermissionErrorMessage,
   setupTicketPanels,
   updateTicketDepartmentStatusCommand,
 } from './tickets-interactions.js';
