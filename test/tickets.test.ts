@@ -25,6 +25,7 @@ const ticket: TicketCase = {
   thread_id: 'thread-1',
   assigned_staff_id: null,
   decision_reason: null,
+  closed_at: null,
 };
 
 describe('security ticket panels', () => {
