@@ -1,0 +1,38 @@
+name: Temporary ticket formatter
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.event.pull_request.head.ref == 'feat/security-tickets-core-final'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/security-tickets-core-final
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Apply Prettier to source and scripts
+        run: npx prettier --write "src/**/*.ts" "scripts/**/*.mjs"
+      - name: Remove this temporary workflow and commit formatting
+        run: |
+          git rm .github/workflows/temporary-ticket-formatter.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src scripts
+          if git diff --cached --quiet; then
+            echo "No formatting changes were needed."
+            exit 0
+          fi
+          git commit -m "style: apply Prettier formatting to ticket branch"
+          git push origin HEAD:feat/security-tickets-core-final
