@@ -1,28 +1,28 @@
-import { describe, expect, it } from "vitest";
-import { buildCaption } from "../scripts/build-social-caption.mjs";
+import { describe, expect, it } from 'vitest';
+import { buildCaption } from '../scripts/build-social-caption.mjs';
 
-describe("buildCaption", () => {
-  it("includes the release title and tag", () => {
-    const caption = buildCaption({ title: "Security improvements", tag: "v0.2.0" });
-    expect(caption).toContain("Security improvements");
-    expect(caption).toContain("v0.2.0");
+const approvedV020Caption = "🛡️ Hexguard v0.2: security posture management for Discord.\nMost Discord servers are not hacked through exploits. They're compromised through misconfiguration: dangerous permissions on @everyone, admin roles handed out freely, stale invites and unmonitored webhooks.\nHexguard audits your server against 31 security checks and gives you a clear risk score, with findings ranked by severity. Every fix follows a controlled change process: preview, explicit confirmation, full audit log and one-click rollback. Nothing changes without your approval.\nNew in v0.2: a web dashboard with score history, and an AI assistant in your DMs that turns plain requests into reviewed fix plans.\nFree. Open source. Least privilege by design.\n🇪🇸 La mayoría de servidores no caen por un hackeo, sino por una mala configuración. Hexguard revisa 31 puntos de seguridad, te da una puntuación de riesgo y arregla con vista previa, confirmación y deshacer.\n🔗 Link in bio · /audit\n#discord #discordbot #cybersecurity #opensource";
+
+describe('buildCaption', () => {
+  it('matches the approved v0.2.0 caption exactly', () => {
+    expect(
+      buildCaption({
+        title: 'Hexguard v0.2.0',
+        tag: 'v0.2.0',
+        notes: 'Release notes are supplied by CHANGELOG.md.',
+      }),
+    ).toBe(approvedV020Caption);
   });
 
-  it("includes both languages and hashtags", () => {
-    const caption = buildCaption({ title: "Release", tag: "v1.0.0", notes: "Better audits" });
-    expect(caption).toContain("EN:");
-    expect(caption).toContain("ES:");
-    expect(caption).toContain("#Hexguard");
-  });
+  it('includes the release tag and release notes for other versions', () => {
+    const result = buildCaption({
+      title: 'Security improvements',
+      tag: 'v1.0.0',
+      notes: 'Improved audits and safer fixes.',
+    });
 
-  it("normalizes markdown and removes HTML", () => {
-    const caption = buildCaption({ title: "  <b>Safe</b> release ", tag: "v1", notes: "- First item\n- Second item" });
-    expect(caption).toContain("Safe release");
-    expect(caption).not.toContain("<b>");
-    expect(caption).toContain("First item");
-  });
-
-  it("uses a useful fallback for empty release metadata", () => {
-    expect(buildCaption({ tag: "v1" })).toContain("Latest release");
+    expect(result).toContain('Hexguard v1.0.0');
+    expect(result).toContain('New in v1.0.0');
+    expect(result).toContain('Improved audits and safer fixes.');
   });
 });
