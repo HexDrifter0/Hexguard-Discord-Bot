@@ -27,6 +27,8 @@ const sessions = new Map<
 const states = new Map<string, number>();
 const defaults = { roles: true, channels: true, settings: true, bots: true, webhooks: true };
 const DASHBOARD_FIX_TTL = 10 * 60 * 1000;
+const MODULE_DISABLED_MESSAGE =
+  'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.';
 type PendingDashboardFix = {
   sessionId: string;
   userId: string;
@@ -496,7 +498,7 @@ export function startDashboardServer(
             }
             if (!isFixActionModuleEnabled(action, await getGuildModules(id))) {
               json(res, 403, {
-                error: 'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.',
+                error: MODULE_DISABLED_MESSAGE,
               });
               return;
             }
