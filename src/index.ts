@@ -142,7 +142,8 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
         const members = await newMember.guild.members.fetch();
         const betaCount = members.filter(
           (member) =>
-            !member.user.bot && member.roles.cache.has(betaTesterRoleId),
+            !member.user.bot &&
+            member.roles.cache.has(betaTesterRoleId),
         ).size;
         if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
 
