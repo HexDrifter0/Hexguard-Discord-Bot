@@ -14,6 +14,12 @@ import {
 } from './fix-executor.js';
 import { DiscordApiError, createDiscordGuildCache } from './discord-guild-cache.js';
 import { isMissingTicketsSchemaError } from './tickets.js';
+import {
+  DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
+  getAuditHistoryCutoff,
+  isAuditHistoryRetentionDays,
+  normalizeAuditHistoryRetentionDays,
+} from './audit-history.js';
 const SESSION_TTL = 12 * 60 * 60 * 1000,
   STATE_TTL = 5 * 60 * 1000;
 const sessions = new Map<
@@ -230,6 +236,30 @@ async function authorized(
   const found = guilds.find((g) => g.id === id && canManage(g));
   return found && client.guilds.cache.has(id) ? found : null;
 }
+async function getGuildAuditHistoryRetentionDays(guildId: string) {
+  try {
+    const rows = await db(
+      'guild_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=audit_history_retention_days',
+    );
+    return normalizeAuditHistoryRetentionDays(rows[0]?.audit_history_retention_days);
+  } catch (error) {
+    console.warn('No se pudo cargar la retención del historial de auditorías; se usarán 90 días:', error);
+    return DEFAULT_AUDIT_HISTORY_RETENTION_DAYS;
+  }
+}
+
+async function pruneAuditHistory(guildId: string, retentionDays: number) {
+  const cutoff = getAuditHistoryCutoff(normalizeAuditHistoryRetentionDays(retentionDays));
+  if (!cutoff) return;
+  await db(
+    'audit_history?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&created_at=lt.' +
+      encodeURIComponent(cutoff),
+    { method: 'DELETE', headers: { Prefer: 'return=minimal' } },
+  );
+}
+
 export async function saveAuditHistory(
   guildId: string,
   guildName: string,
@@ -237,6 +267,12 @@ export async function saveAuditHistory(
   findings: unknown,
 ) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const retentionDays = await getGuildAuditHistoryRetentionDays(guildId);
+  try {
+    await pruneAuditHistory(guildId, retentionDays);
+  } catch (error) {
+    console.warn('No se pudo aplicar la retención del historial de auditorías:', error);
+  }
   try {
     await db('audit_history', {
       method: 'POST',
@@ -845,19 +881,51 @@ export function startDashboardServer(
           }
           return;
         }
+        if (req.method === 'DELETE' && section === 'history') {
+          if (
+            !validDashboardMutation(
+              req.headers.origin,
+              req.headers.host,
+              req.headers['x-csrf-token'],
+              current.value.csrf,
+            )
+          ) {
+            json(res, 403, { error: 'CSRF validation failed' });
+            return;
+          }
+          const deleted = await db('audit_history?guild_id=eq.' + encodeURIComponent(id), {
+            method: 'DELETE',
+            headers: { Prefer: 'return=representation' },
+          });
+          json(res, 200, { deletedCount: Array.isArray(deleted) ? deleted.length : 0 });
+          return;
+        }
         if (req.method === 'GET' && section === 'history') {
+          const retentionDays = await getGuildAuditHistoryRetentionDays(id);
+          try {
+            await pruneAuditHistory(id, retentionDays);
+          } catch (error) {
+            console.warn('No se pudo aplicar la retención al consultar el historial:', error);
+          }
           const rows = await db(
             'audit_history?guild_id=eq.' +
-              id +
+              encodeURIComponent(id) +
               '&select=id,score,findings,created_at&order=created_at.desc&limit=20',
           );
-          json(res, 200, { history: rows });
+          json(res, 200, { history: rows, retentionDays });
           return;
         }
         if (req.method === 'GET' && section === 'settings') {
           const rows = await db('guild_settings?guild_id=eq.' + id + '&select=*');
           json(res, 200, {
-            settings: rows[0] ?? { guild_id: id, log_channel_id: null, modules: defaults },
+            settings:
+              rows[0] ??
+              {
+                guild_id: id,
+                log_channel_id: null,
+                modules: defaults,
+                audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
+              },
           });
           return;
         }
@@ -1012,14 +1080,29 @@ export function startDashboardServer(
             return;
           }
           const previousRows = await db(
-            'guild_settings?guild_id=eq.' + id + '&select=log_channel_id,modules',
+            'guild_settings?guild_id=eq.' +
+              id +
+              '&select=log_channel_id,modules,audit_history_retention_days',
           );
-          const previous = previousRows[0] ?? { log_channel_id: null, modules: defaults };
+          const previous = previousRows[0] ?? {
+            log_channel_id: null,
+            modules: defaults,
+            audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
+          };
+          const retentionDays =
+            data.audit_history_retention_days === undefined
+              ? normalizeAuditHistoryRetentionDays(previous.audit_history_retention_days)
+              : data.audit_history_retention_days;
+          if (!isAuditHistoryRetentionDays(retentionDays)) {
+            json(res, 400, { error: 'Audit history retention must be 0, 30, 90, 180 or 365 days' });
+            return;
+          }
           const row = {
             guild_id: id,
             guild_name: guild.name,
             log_channel_id: logId,
             modules: mods,
+            audit_history_retention_days: retentionDays,
             updated_by: current.value.user.id,
           };
           const saved = await db('guild_settings?on_conflict=guild_id', {
@@ -1051,6 +1134,22 @@ export function startDashboardServer(
                 { field: key, before: previousModules[key], after: mods[key] },
               );
             }
+          }
+          const previousRetention = normalizeAuditHistoryRetentionDays(
+            previous.audit_history_retention_days,
+          );
+          if (previousRetention !== retentionDays) {
+            await recordDashboardChange(
+              id,
+              current.value.user,
+              'audit_history.retention.updated',
+              'Audit history retention changed to ' + (retentionDays || 'unlimited') + ' days',
+              {
+                field: 'audit_history_retention_days',
+                before: previousRetention,
+                after: retentionDays,
+              },
+            );
           }
           json(res, 200, { settings: saved?.[0] ?? row });
           return;
