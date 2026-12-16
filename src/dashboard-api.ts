@@ -284,7 +284,13 @@ export function validateTicketDashboardSettings(
     ) ||
     new Set(staffRoleIds).size !== staffRoleIds.length
   ) {
-    return { error: ticketError(locale, 'Select up to five existing, unique staff roles from this server.', 'Selecciona hasta cinco roles de staff existentes y únicos de este servidor.') };
+    return {
+      error: ticketError(
+        locale,
+        'Select up to five existing, unique staff roles from this server.',
+        'Selecciona hasta cinco roles de staff existentes y únicos de este servidor.',
+      ),
+    };
   }
 
   const cooldowns = data.cooldowns;
@@ -300,7 +306,13 @@ export function validateTicketDashboardSettings(
         (cooldowns as Record<string, number>)[key] > 2_592_000,
     )
   ) {
-    return { error: ticketError(locale, 'Cooldowns must be whole seconds between 0 and 30 days.', 'Los tiempos de espera deben ser segundos enteros entre 0 y 30 días.') };
+    return {
+      error: ticketError(
+        locale,
+        'Cooldowns must be whole seconds between 0 and 30 days.',
+        'Los tiempos de espera deben ser segundos enteros entre 0 y 30 días.',
+      ),
+    };
   }
 
   const departments = data.departments;
@@ -310,30 +322,66 @@ export function validateTicketDashboardSettings(
     Array.isArray(departments) ||
     Object.keys(departments).length !== departmentKeys.length
   ) {
-    return { error: ticketError(locale, 'Configure all three ticket departments.', 'Configura los tres departamentos de tickets.') };
+    return {
+      error: ticketError(
+        locale,
+        'Configure all three ticket departments.',
+        'Configura los tres departamentos de tickets.',
+      ),
+    };
   }
 
   const normalized = {} as TicketDashboardSettings['departments'];
   for (const key of departmentKeys) {
     const entry = (departments as Record<string, unknown>)[key];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      return { error: ticketError(locale, 'Invalid department configuration.', 'La configuración de un departamento no es válida.') };
+      return {
+        error: ticketError(
+          locale,
+          'Invalid department configuration.',
+          'La configuración de un departamento no es válida.',
+        ),
+      };
     }
     const value = entry as Record<string, unknown>;
     if (typeof value.enabled !== 'boolean') {
-      return { error: ticketError(locale, 'Each department must have an enabled state.', 'Cada departamento debe indicar si está activado.') };
+      return {
+        error: ticketError(
+          locale,
+          'Each department must have an enabled state.',
+          'Cada departamento debe indicar si está activado.',
+        ),
+      };
     }
     const channelId = value.channelId;
     if (channelId !== null && (typeof channelId !== 'string' || !/^\d{17,20}$/.test(channelId))) {
-      return { error: ticketError(locale, 'Choose a valid text channel for each configured department.', 'Selecciona un canal de texto válido para cada departamento configurado.') };
+      return {
+        error: ticketError(
+          locale,
+          'Choose a valid text channel for each configured department.',
+          'Selecciona un canal de texto válido para cada departamento configurado.',
+        ),
+      };
     }
     if (value.enabled && !channelId) {
-      return { error: ticketError(locale, 'An enabled department needs a panel channel.', 'Los departamentos activos necesitan un canal para el panel.') };
+      return {
+        error: ticketError(
+          locale,
+          'An enabled department needs a panel channel.',
+          'Los departamentos activos necesitan un canal para el panel.',
+        ),
+      };
     }
     if (channelId) {
       const channel = guild.channels.cache.get(channelId);
       if (!channel || channel.type !== ChannelType.GuildText) {
-        return { error: ticketError(locale, 'Panel channels must be existing text channels in this server.', 'Los canales del panel deben ser canales de texto existentes en este servidor.') };
+        return {
+          error: ticketError(
+            locale,
+            'Panel channels must be existing text channels in this server.',
+            'Los canales del panel deben ser canales de texto existentes en este servidor.',
+          ),
+        };
       }
     }
     normalized[key] = { enabled: value.enabled, channelId: channelId as string | null };
@@ -814,7 +862,9 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'GET' && section === 'tickets') {
-          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es') ? 'es' : 'en';
+          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es')
+            ? 'es'
+            : 'en';
           try {
             const [settingsRows, departmentRows] = await Promise.all([
               db('tickets_settings?guild_id=eq.' + id + '&select=staff_role_ids,cooldowns'),
@@ -859,8 +909,11 @@ export function startDashboardServer(
           } catch (error) {
             if (!isMissingTicketsSchemaError(error)) throw error;
             json(res, 409, {
-              error:
-                ticketError(locale, 'The tickets schema is not installed. Apply supabase/tickets.sql manually first.', 'El esquema de tickets no está instalado. Aplica primero supabase/tickets.sql manualmente.'),
+              error: ticketError(
+                locale,
+                'The tickets schema is not installed. Apply supabase/tickets.sql manually first.',
+                'El esquema de tickets no está instalado. Aplica primero supabase/tickets.sql manualmente.',
+              ),
             });
           }
           return;
@@ -875,7 +928,9 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'PATCH' && section === 'tickets') {
-          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es') ? 'es' : 'en';
+          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es')
+            ? 'es'
+            : 'en';
           if (
             !validDashboardMutation(
               req.headers.origin,
@@ -884,7 +939,9 @@ export function startDashboardServer(
               current.value.csrf,
             )
           ) {
-            json(res, 403, { error: ticketError(locale, 'CSRF validation failed', 'Ha fallado la validación CSRF') });
+            json(res, 403, {
+              error: ticketError(locale, 'CSRF validation failed', 'Ha fallado la validación CSRF'),
+            });
             return;
           }
           const data = await readBody(req);
