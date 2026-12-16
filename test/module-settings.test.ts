@@ -20,7 +20,7 @@ describe('dashboard audit modules', () => {
     expect(disabled.findings).toContainEqual(
       expect.objectContaining({
         severity: 'info',
-        title: 'Módulo desactivado en el panel / Module disabled in the dashboard',
+        title: 'Módulo desactivado en el panel: Roles / Module disabled in the dashboard: Roles',
       }),
     );
     expect(filterFindings(disabled.findings, 'roles')).toContainEqual(
