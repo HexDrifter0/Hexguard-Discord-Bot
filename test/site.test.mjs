@@ -4,8 +4,9 @@ import { JSDOM, VirtualConsole } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 const docs = path.resolve("docs");
-const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "roadmap.html", "community.html", "privacy.html", "terms.html", "legal.html"];
+const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "roadmap.html", "community.html", "privacy.html", "terms.html", "legal.html", "commands.html", "changelog.html"];
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
+const homeJs = await readFile(path.join(docs, "home.js"), "utf8");
 const auditDemoJs = await readFile(path.join(docs, "audit-demo.js"), "utf8");
 const storage = new Map();
 const localStorage = {
@@ -35,6 +36,7 @@ async function loadPage(page) {
     }
   });
   dom.window.eval(siteJs);
+  dom.window.eval(homeJs);
   dom.window.eval(auditDemoJs);
   return { dom, errors };
 }
@@ -81,10 +83,10 @@ describe("website client JavaScript", () => {
     expect(nextDocument.documentElement.lang).toBe("es");
     expect(nextDocument.querySelector(".page > .eyebrow [data-en][data-es]").textContent).toBe("LA AUDITORÍA · 31 COMPROBACIONES");
 
-    const menuButton = nextDocument.querySelector(".menu-toggle");
+    const menuButton = nextDocument.querySelector(".home-menu-toggle");
     menuButton.click();
     expect(menuButton.getAttribute("aria-expanded")).toBe("true");
-    expect(nextDocument.querySelector(".top").classList.contains("menu-open")).toBe(true);
+    expect(nextDocument.querySelector(".home-nav").classList.contains("menu-open")).toBe(true);
     expect(next.errors).toEqual([]);
     next.dom.window.close();
   });
