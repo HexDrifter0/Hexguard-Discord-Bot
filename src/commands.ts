@@ -276,6 +276,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addChannelOption((o) =>
         o
           .setName('decisions_channel')
+          .setNameLocalizations(names('canal_decisiones'))
           .setDescription('Optional public channel for ticket decisions')
           .setDescriptionLocalizations(
             descriptions(
@@ -289,6 +290,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addRoleOption((o) =>
         o
           .setName('staff_role_1')
+          .setNameLocalizations(names('rol_staff_1'))
           .setDescription('Ticket staff role')
           .setDescriptionLocalizations(
             descriptions('Ticket staff role', 'Rol del equipo de soporte'),
@@ -298,6 +300,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addRoleOption((o) =>
         o
           .setName('staff_role_2')
+          .setNameLocalizations(names('rol_staff_2'))
           .setDescription('Additional staff role')
           .setDescriptionLocalizations(
             descriptions('Additional staff role', 'Rol adicional del equipo'),
@@ -307,6 +310,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addRoleOption((o) =>
         o
           .setName('staff_role_3')
+          .setNameLocalizations(names('rol_staff_3'))
           .setDescription('Additional staff role')
           .setDescriptionLocalizations(
             descriptions('Additional staff role', 'Rol adicional del equipo'),
@@ -316,6 +320,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addRoleOption((o) =>
         o
           .setName('staff_role_4')
+          .setNameLocalizations(names('rol_staff_4'))
           .setDescription('Additional staff role')
           .setDescriptionLocalizations(
             descriptions('Additional staff role', 'Rol adicional del equipo'),
@@ -325,6 +330,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addRoleOption((o) =>
         o
           .setName('staff_role_5')
+          .setNameLocalizations(names('rol_staff_5'))
           .setDescription('Additional staff role')
           .setDescriptionLocalizations(
             descriptions('Additional staff role', 'Rol adicional del equipo'),
@@ -335,6 +341,7 @@ export const ticketsCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('status')
+          .setNameLocalizations(names('estado'))
       .setNameLocalizations(names('estado'))
       .setDescription('Set a department status and update its status embed')
       .setDescriptionLocalizations(
@@ -346,6 +353,7 @@ export const ticketsCommand = new SlashCommandBuilder()
       .addStringOption((o) =>
         o
           .setName('department')
+          .setNameLocalizations(names('departamento'))
           .setDescription('Ticket department')
           .setDescriptionLocalizations(descriptions('Ticket department', 'Departamento de tickets'))
           .setRequired(true)
