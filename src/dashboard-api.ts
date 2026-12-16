@@ -361,7 +361,9 @@ async function authorized(
 async function getGuildAuditHistoryRetentionDays(guildId: string) {
   try {
     const rows = await db(
-      'guild_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=audit_history_retention_days',
+      'guild_settings?guild_id=eq.' +
+        encodeURIComponent(guildId) +
+        '&select=audit_history_retention_days',
     );
     return normalizeAuditHistoryRetentionDays(rows[0]?.audit_history_retention_days);
   } catch (error) {
@@ -1126,14 +1128,12 @@ export function startDashboardServer(
         if (req.method === 'GET' && section === 'settings') {
           const rows = await db('guild_settings?guild_id=eq.' + id + '&select=*');
           json(res, 200, {
-            settings:
-              rows[0] ??
-              {
-                guild_id: id,
-                log_channel_id: null,
-                modules: defaults,
-                audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
-              },
+            settings: rows[0] ?? {
+              guild_id: id,
+              log_channel_id: null,
+              modules: defaults,
+              audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
+            },
           });
           return;
         }
@@ -1454,7 +1454,8 @@ export function startDashboardServer(
           }
           if (!retentionColumnAvailable && retentionDays !== 0) {
             json(res, 409, {
-              error: 'Apply supabase/audit-history-retention.sql before enabling automatic audit-history expiry',
+              error:
+                'Apply supabase/audit-history-retention.sql before enabling automatic audit-history expiry',
             });
             return;
           }

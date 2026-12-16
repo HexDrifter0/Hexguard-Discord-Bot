@@ -4,9 +4,7 @@ export const AUDIT_HISTORY_RETENTION_OPTIONS = [0, 30, 90, 180, 365] as const;
 
 export type AuditHistoryRetentionDays = (typeof AUDIT_HISTORY_RETENTION_OPTIONS)[number];
 
-export function isAuditHistoryRetentionDays(
-  value: unknown,
-): value is AuditHistoryRetentionDays {
+export function isAuditHistoryRetentionDays(value: unknown): value is AuditHistoryRetentionDays {
   return (
     typeof value === 'number' &&
     Number.isInteger(value) &&
@@ -23,13 +21,16 @@ export function isMissingAuditHistoryRetentionColumnError(error: unknown): boole
       : candidate && typeof candidate.message === 'string'
         ? candidate.message
         : String(error);
-  return code === 'PGRST204' || code === '42703' || message.includes('PGRST204') || message.includes('42703');
+  return (
+    code === 'PGRST204' ||
+    code === '42703' ||
+    message.includes('PGRST204') ||
+    message.includes('42703')
+  );
 }
 
 export function normalizeAuditHistoryRetentionDays(value: unknown): AuditHistoryRetentionDays {
-  return isAuditHistoryRetentionDays(value)
-    ? value
-    : DEFAULT_AUDIT_HISTORY_RETENTION_DAYS;
+  return isAuditHistoryRetentionDays(value) ? value : DEFAULT_AUDIT_HISTORY_RETENTION_DAYS;
 }
 
 export function getAuditHistoryCutoff(
