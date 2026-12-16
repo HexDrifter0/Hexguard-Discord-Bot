@@ -20,7 +20,7 @@ export async function claimEarlySupporterSlot(
     throw new Error('Early Supporter requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.');
   }
 
-  const endpoint = base.replace(/\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot';
+  const endpoint = (base.endsWith('/') ? base.slice(0, -1) : base) + '/rest/v1/rpc/claim_early_supporter_slot';
   const response = await fetcher(endpoint, {
     method: 'POST',
     headers: {

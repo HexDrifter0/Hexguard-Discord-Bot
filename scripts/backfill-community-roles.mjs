@@ -14,7 +14,7 @@ if (!token || !guildId || !roleId || !base || !serviceKey) {
 }
 
 async function claimSlot(userId) {
-  const endpoint = base.replace(/\/$/, '') + '/rest/v1/rpc/claim_early_supporter_slot';
+  const endpoint = (base.endsWith('/') ? base.slice(0, -1) : base) + '/rest/v1/rpc/claim_early_supporter_slot';
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
