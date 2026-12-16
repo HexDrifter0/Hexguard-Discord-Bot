@@ -32,32 +32,33 @@
 "use strict";
 const gate=document.getElementById("turnstile-gate"),status=document.getElementById("turnstile-status");
 let widgetId=null,turnstileReady=false,submitting=false;
+const localized=(en,es)=>document.documentElement.lang.toLowerCase().startsWith("es")?es:en;
 const renderWidget=()=>{
  if(!turnstileReady||widgetId!==null||gate.hidden)return;
  widgetId=window.turnstile.render("#turnstile-widget",{
   sitekey:"0x4AAAAAAGzNg9UN-aXFyhuZ",
   theme:"dark",action:"dashboard_login",
   callback:window.onHexguardTurnstileSuccess,
-  "error-callback":()=>{status.textContent="Verification could not load. Refresh and try again.";},
-  "expired-callback":()=>{status.textContent="The security check expired. Please try again.";submitting=false;}
+  "error-callback":()=>{status.textContent=localized("Verification could not load. Refresh and try again.","No se pudo cargar la verificación. Actualiza la página e inténtalo de nuevo.");},
+  "expired-callback":()=>{status.textContent=localized("The security check expired. Please try again.","La comprobación ha caducado. Inténtalo de nuevo.");submitting=false;}
  });
 };
 window.onHexguardTurnstileReady=()=>{turnstileReady=true;renderWidget()};
 window.onHexguardTurnstileSuccess=async token=>{
  if(submitting)return;
- submitting=true;status.textContent="Verifying…";
+ submitting=true;status.textContent=localized("Verifying…","Verificando…");
  try{
   const response=await fetch("https://hexguard-4uhp.onrender.com/auth/turnstile",{
    method:"POST",mode:"cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify({token})
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||typeof data.ticket!=="string")throw new Error(data.error||"Verification failed.");
-  status.textContent="Verified. Opening dashboard…";
+  if(!response.ok||typeof data.ticket!=="string")throw new Error(data.error||localized("Verification failed.","La verificación ha fallado."));
+  status.textContent=localized("Verified. Opening dashboard…","Verificado. Abriendo el panel…");
   const destination=new URL("https://hexguard-4uhp.onrender.com/auth/discord");
   destination.searchParams.set("turnstile_ticket",data.ticket);
   window.location.assign(destination.href);
  }catch(error){
-  status.textContent=error.message||"Verification failed. Please try again.";
+  status.textContent=error.message||localized("Verification failed. Please try again.","La verificación ha fallado. Inténtalo de nuevo.");
   submitting=false;
   if(widgetId!==null&&window.turnstile)window.turnstile.reset(widgetId);
  }
