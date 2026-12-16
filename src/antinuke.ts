@@ -223,7 +223,10 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
 export function validateAntiNukeSettings(
   input: Record<string, unknown>,
   guild: Guild,
+  locale = 'en',
 ): { value: AntiNukeSettings } | { error: string } {
+  const error = (english: string, spanish: string) =>
+    locale.toLowerCase().startsWith('es') ? spanish : english;
   const enabled = input.enabled;
   const logChannelId = input.logChannelId;
   const numericFields = [
@@ -233,23 +236,23 @@ export function validateAntiNukeSettings(
     ['windowSeconds', 10, 3600],
     ['cooldownSeconds', 10, 3600],
   ] as const;
-  if (typeof enabled !== 'boolean') return { error: 'Anti-nuke enabled must be a boolean.' };
+  if (typeof enabled !== 'boolean') return { error: error('Anti-nuke enabled must be a boolean.', 'El estado de Anti-nuke debe ser verdadero o falso.') };
   if (logChannelId !== null && typeof logChannelId !== 'string')
-    return { error: 'Select a valid text log channel.' };
-  if (enabled && !logChannelId) return { error: 'Choose a log channel before enabling Anti-nuke.' };
+    return { error: error('Select a valid text log channel.', 'Selecciona un canal de texto válido para los avisos.') };
+  if (enabled && !logChannelId) return { error: error('Choose a log channel before enabling Anti-nuke.', 'Selecciona un canal de logs antes de activar Anti-nuke.') };
   const logChannel = typeof logChannelId === 'string' ? guild.channels.cache.get(logChannelId) : null;
   if (
     typeof logChannelId === 'string' &&
     logChannel?.type !== ChannelType.GuildText &&
     logChannel?.type !== ChannelType.GuildAnnouncement
   ) {
-    return { error: 'The log channel must be a text or announcement channel in this server.' };
+    return { error: error('The log channel must be a text or announcement channel in this server.', 'El canal de logs debe ser un canal de texto o anuncios de este servidor.') };
   }
   const values: Record<string, number> = {};
   for (const [key, min, max] of numericFields) {
     const value = input[key];
     if (!Number.isSafeInteger(value) || Number(value) < min || Number(value) > max)
-      return { error: key + ' must be a whole number between ' + min + ' and ' + max + '.' };
+      const labels: Record<string, [string, string]> = { channelDeleteThreshold: ['Channel deletion threshold', 'Umbral de eliminación de canales'], roleDeleteThreshold: ['Role deletion threshold', 'Umbral de eliminación de roles'], banKickThreshold: ['Ban/kick threshold', 'Umbral de baneos/expulsiones'], windowSeconds: ['Sliding window', 'Ventana deslizante'], cooldownSeconds: ['Alert cooldown', 'Enfriamiento de alertas'] };\n      const label = labels[key] ?? [key, key];\n      return { error: error(label[0] + ' must be a whole number between ' + min + ' and ' + max + '.', label[1] + ' debe ser un número entero entre ' + min + ' y ' + max + '.') };
     values[key] = Number(value);
   }
   const trusted = input.trustedUserIds;
@@ -259,7 +262,7 @@ export function validateAntiNukeSettings(
     trusted.some((id) => typeof id !== 'string' || !/^\\d{17,20}$/.test(id)) ||
     new Set(trusted).size !== trusted.length
   ) {
-    return { error: 'Trusted users must be up to 100 unique Discord user IDs.' };
+    return { error: error('Trusted users must be up to 100 unique Discord user IDs.', 'La lista de confianza admite hasta 100 IDs de Discord únicos.') };
   }
   return {
     value: {
