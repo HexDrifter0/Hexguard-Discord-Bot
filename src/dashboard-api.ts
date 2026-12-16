@@ -720,8 +720,7 @@ export function startDashboardServer(
           const previousRows = await db(
             'guild_settings?guild_id=eq.' + id + '&select=log_channel_id,modules',
           );
-          const previous =
-            previousRows[0] ?? { log_channel_id: null, modules: defaults };
+          const previous = previousRows[0] ?? { log_channel_id: null, modules: defaults };
           const row = {
             guild_id: id,
             guild_name: guild.name,
@@ -745,11 +744,7 @@ export function startDashboardServer(
               logId
                 ? 'Audit log channel changed to #' + (channelName ?? logId)
                 : 'Audit log channel cleared',
-              {
-                field: 'log_channel_id',
-                before: previous.log_channel_id ?? null,
-                after: logId,
-              },
+              { field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId },
             );
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
