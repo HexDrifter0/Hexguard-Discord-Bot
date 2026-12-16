@@ -171,12 +171,12 @@ export async function getGuildModules(guildId: string) {
   try {
     const rows = await db('guild_settings?guild_id=eq.' + guildId + '&select=modules');
     const saved = rows[0]?.modules;
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { ...defaults };
-  return {
-    roles: typeof saved.roles === 'boolean' ? saved.roles : defaults.roles,
-    channels: typeof saved.channels === 'boolean' ? saved.channels : defaults.channels,
-    settings: typeof saved.settings === 'boolean' ? saved.settings : defaults.settings,
-    bots: typeof saved.bots === 'boolean' ? saved.bots : defaults.bots,
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { ...defaults };
+    return {
+      roles: typeof saved.roles === 'boolean' ? saved.roles : defaults.roles,
+      channels: typeof saved.channels === 'boolean' ? saved.channels : defaults.channels,
+      settings: typeof saved.settings === 'boolean' ? saved.settings : defaults.settings,
+      bots: typeof saved.bots === 'boolean' ? saved.bots : defaults.bots,
       webhooks: typeof saved.webhooks === 'boolean' ? saved.webhooks : defaults.webhooks,
     };
   } catch (error) {
