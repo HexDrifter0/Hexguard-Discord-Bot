@@ -17,6 +17,7 @@ import {
   buildTicketPanel,
   buildTicketStaffControls,
   buildTicketSummary,
+  claimTicketCase,
   createTicketCase,
   getTicketCase,
   getTicketDepartment,
@@ -133,7 +134,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   );
 }
 
-async function isTicketStaff(guild: NonNullable<ButtonInteraction['guild']>, userId: string, roleIds: string[]) {
+async function isTicketStaff(\n  guild: NonNullable<ButtonInteraction['guild']>,\n  userId: string,\n  roleIds: string[],\n) {
   const member = await guild.members.fetch(userId);
   return (
     member.permissions.has(PermissionFlagsBits.ManageGuild) ||
@@ -252,7 +253,7 @@ export async function handleTicketButton(i: ButtonInteraction) {
       return;
     }
 
-    await updateTicketCase(id, { status: 'claimed', assigned_staff_id: i.user.id });
+    if (ticket.assigned_staff_id) {\n      await updateTicketCase(id, { status: 'claimed' });\n    } else if (!(await claimTicketCase(id, i.user.id))) {\n      await i.reply({\n        content: isSpanish(i.locale)\n          ? 'Otro miembro del equipo acaba de reclamar este caso.'\n          : 'Another staff member just claimed this ticket.',\n        flags: MessageFlags.Ephemeral,\n      });\n      return;\n    }
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       const updated = {
@@ -284,7 +285,7 @@ export async function handleTicketButton(i: ButtonInteraction) {
   }
 
   if (action === 'close') {
-    await updateTicketCase(id, { status: 'closed' });
+    await updateTicketCase(id, { status: 'closed', closed_at: new Date().toISOString() });
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       await thread.send({
@@ -451,7 +452,7 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
     }
 
     const status = decision === 'approve' ? 'approved' : 'denied';
-    await updateTicketCase(id, { status, decision_reason: reason });
+    await updateTicketCase(id, {\n      status,\n      decision_reason: reason,\n      closed_at: new Date().toISOString(),\n    });
     const thread = await i.guild.channels.fetch(ticket.thread_id);
     if (thread?.isThread()) {
       await thread.send({
