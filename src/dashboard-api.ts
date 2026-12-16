@@ -410,12 +410,10 @@ export function startDashboardServer(
           return;
         }
         if (
-          (req.method === 'POST' &&
-            ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo'].includes(section)) ||
-          (req.method === 'GET' && section === 'fix/actions')
+          req.method === 'POST' &&
+          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo'].includes(section)
         ) {
           if (
-            req.method === 'POST' &&
             !validDashboardMutation(
               req.headers.origin,
               req.headers.host,
