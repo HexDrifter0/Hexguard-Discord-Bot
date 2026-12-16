@@ -46,9 +46,7 @@ export function normalizeCommands(value: unknown): CommandPayload[] {
     if (!command || typeof command !== 'object')
       throw new Error('Discord returned an invalid command');
     const source = command as Record<string, unknown>;
-    return Object.fromEntries(
-      COMMAND_FIELDS.map((field) => [field, source[field] ?? null]),
-    );
+    return Object.fromEntries(COMMAND_FIELDS.map((field) => [field, source[field] ?? null]));
   });
 }
 
@@ -79,8 +77,7 @@ async function withRateLimitRetry<T>(operation: () => Promise<T>, wait: Wait): P
   }
 }
 
-const delay: Wait = (milliseconds) =>
-  new Promise((resolve) => setTimeout(resolve, milliseconds));
+const delay: Wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export async function registerCommands(
   rest: RegistrationRest,
@@ -91,10 +88,7 @@ export async function registerCommands(
   try {
     const body = commands.map((command) => command.toJSON());
     const route = Routes.applicationCommands(clientId);
-    const remote = await withRateLimitRetry(
-      () => rest.get(route) as Promise<unknown>,
-      wait,
-    );
+    const remote = await withRateLimitRetry(() => rest.get(route) as Promise<unknown>, wait);
     const localHash = hashCommands(normalizeCommands(body));
     const remoteHash = hashCommands(normalizeCommands(remote));
 
