@@ -659,7 +659,7 @@ export function startDashboardServer(
               available: false,
               warning:
                 'Change history is not available yet. Run the dashboard-change-history SQL migration ' +
-                'and expose the public table in Supabase Data API settings.',
+                  'and expose the public table in Supabase Data API settings.',
             });
           }
           return;
