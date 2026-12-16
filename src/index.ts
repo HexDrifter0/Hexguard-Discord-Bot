@@ -131,28 +131,28 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
 
   betaRoleQueue = betaRoleQueue
     .then(async () => {
-    try {
-      const cap = parsePositiveInteger(process.env.BETA_TESTER_CAP, 100);
-      const members = await newMember.guild.members.fetch();
-      const betaCount = members.filter(
-        (member) => !member.user.bot && member.roles.cache.has(betaTesterRoleId),
-      ).size;
-      if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
-
-      await newMember.roles.remove(
-        betaTesterRoleId,
-        'Beta Tester capacity has been reached',
-      );
       try {
-        await newMember.send(
-          'Beta Tester spots are full right now. Your role has been removed, but you can try again when a spot becomes available.',
+        const cap = parsePositiveInteger(process.env.BETA_TESTER_CAP, 100);
+        const members = await newMember.guild.members.fetch();
+        const betaCount = members.filter(
+          (member) => !member.user.bot && member.roles.cache.has(betaTesterRoleId),
+        ).size;
+        if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
+
+        await newMember.roles.remove(
+          betaTesterRoleId,
+          'Beta Tester capacity has been reached',
         );
-      } catch {
-        // DMs may be closed; role removal is the only required action.
+        try {
+          await newMember.send(
+            'Beta Tester spots are full right now. Your role has been removed, but you can try again when a spot becomes available.',
+          );
+        } catch {
+          // DMs may be closed; role removal is the only required action.
+        }
+      } catch (error) {
+        console.error('Beta Tester capacity check failed:', error);
       }
-    } catch (error) {
-      console.error('Beta Tester capacity check failed:', error);
-    }
     })
     .catch((error) => console.error('Beta Tester queue failed:', error));
 });
