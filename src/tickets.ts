@@ -291,7 +291,10 @@ export async function getTicketSettings(guildId: string): Promise<{ staff_role_i
     ? (rows[0] as { staff_role_ids?: string[]; cooldowns?: Record<string, number> } | undefined)
     : undefined;
 
-  return {\n    staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [],\n    cooldowns: row?.cooldowns && typeof row.cooldowns === 'object' ? row.cooldowns : {},\n  };
+  return {
+    staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [],
+    cooldowns: row?.cooldowns && typeof row.cooldowns === 'object' ? row.cooldowns : {},
+  };
 }
 
 export async function getTicketDepartment(
