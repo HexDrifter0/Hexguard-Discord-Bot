@@ -1,0 +1,9 @@
+🛡️ HEXGUARD — Security clarity. Without the noise. (v0.2.0)
+
+A practical Discord server security audit built around focused configuration checks, clear findings and human-approved fixes.
+
+EN: Practical Discord security auditing, clearer findings and safer server administration. Review every recommendation before making changes.
+
+ES: Auditorías prácticas de seguridad para Discord, hallazgos más claros y una administración más segura. Revisa cada recomendación antes de aplicar cambios.
+
+#Hexguard #DiscordSecurity #CyberSecurity #DiscordBot #OpenSource #InfoSec
