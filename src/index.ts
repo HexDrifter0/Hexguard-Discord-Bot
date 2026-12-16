@@ -95,8 +95,9 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     if (
       !executorId ||
       isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds)
-    )
+    ) {
       return;
+    }
     const classification = classifyAntiNukeEntry(entry, guild);
     if (!classification) return;
     const alert = antiNukeWindow.record(
@@ -109,7 +110,9 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
       classification.immediate,
     );
     if (!alert) return;
-    const locale = guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en';
+    const locale = guild.preferredLocale.toLowerCase().startsWith('es')
+      ? 'es'
+      : 'en';
     const embed = buildAntiNukeEmbed(alert, locale);
     const payload = {
       embeds: [embed],
