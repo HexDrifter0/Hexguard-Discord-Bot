@@ -54,6 +54,7 @@ const dangerousPermissions = [
   PermissionFlagsBits.ManageNicknames,
   PermissionFlagsBits.ManageGuildExpressions,
   PermissionFlagsBits.ManageEvents,
+  PermissionFlagsBits.MentionEveryone,
   PermissionFlagsBits.ManageEmojisAndStickers,
 ].reduce((bits, permission) => bits | permission, 0n);
 
@@ -261,7 +262,11 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
           ]
         : []),
     )
-    .setFooter({ text: 'Hexguard · Anti-nuke alerts only' })
+    .setFooter({
+      text: spanish
+        ? 'Hexguard · Solo alertas Anti-nuke'
+        : 'Hexguard · Anti-nuke alerts only',
+    })
     .setTimestamp();
 }
 
