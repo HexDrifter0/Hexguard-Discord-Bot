@@ -1,0 +1,74 @@
+name: Temporary Centinel peek border correction
+on:
+  push:
+    branches:
+      - feat/centinel-chibi-assets
+    paths:
+      - .github/workflows/temp-fix-peek.yml
+permissions:
+  contents: write
+jobs:
+  crop-peek-border:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/centinel-chibi-assets
+          fetch-depth: 0
+      - name: Prepare image tooling and source archive
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          git fetch origin main
+          git show origin/main:docs/centinel-chibi.zip > /tmp/centinel-chibi.zip
+      - name: Detect and crop the thin bottom line
+        run: |
+          python <<'PY'
+          from zipfile import ZipFile
+          from io import BytesIO
+          from pathlib import Path
+          from PIL import Image
+          with ZipFile("/tmp/centinel-chibi.zip") as zf:
+              member = next(n for n in zf.namelist() if Path(n).name == "chibi-peek.png")
+              source = Image.open(BytesIO(zf.read(member))).convert("RGBA")
+          pixels = source.load()
+          width, height = source.size
+          candidates = []
+          # Search the lower 40% for a near-black horizontal stroke, not merely the last row.
+          for y in range(int(height * 0.60), height):
+              run = best = 0
+              dark_count = 0
+              for x in range(width):
+                  r, g, b, a = pixels[x, y]
+                  dark = a > 60 and max(r, g, b) < 75
+                  if dark:
+                      dark_count += 1
+                      run += 1
+                      best = max(best, run)
+                  else:
+                      run = 0
+              candidates.append((best, dark_count, y))
+          candidates.sort(reverse=True)
+          print("Strongest dark horizontal rows (run, dark pixels, y):", candidates[:8])
+          best, count, y = candidates[0]
+          if best < width * 0.45 or count < width * 0.25:
+              raise SystemExit("Could not confidently isolate the reported bottom line; refusing to crop.")
+          # Remove the single thin line row only; preserve the hands and all other artwork.
+          corrected = source.crop((0, 0, width, y)).convert("RGBA")
+          corrected.thumbnail((640, 640), Image.Resampling.LANCZOS)
+          canvas = Image.new("RGBA", (640, 640), (0, 0, 0, 0))
+          canvas.alpha_composite(corrected, ((640 - corrected.width) // 2, (640 - corrected.height) // 2))
+          target = Path("docs/chibi/chibi-peek.png")
+          canvas.save(target, format="PNG", optimize=True)
+          check = Image.open(target)
+          if check.size != (640, 640) or check.mode != "RGBA" or check.getchannel("A").getextrema()[0] != 0:
+              raise SystemExit("Corrected peek asset failed its 640px transparent PNG validation.")
+          print(f"Removed the isolated horizontal line at source row {y}; saved {check.size} transparent RGBA.")
+          PY
+      - name: Remove temporary workflow and commit corrected asset
+        run: |
+          rm .github/workflows/temp-fix-peek.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/chibi/chibi-peek.png .github/workflows/temp-fix-peek.yml
+          git commit -m "Trim the lower border from Centinel peek asset"
+          git push origin HEAD:feat/centinel-chibi-assets
