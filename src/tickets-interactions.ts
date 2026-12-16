@@ -12,6 +12,7 @@ import {
   type ChatInputCommandInteraction,
   type ModalSubmitInteraction,
   type TextChannel,
+  type NewsChannel,
   type ThreadChannel,
 } from 'discord.js';
 import {
@@ -65,7 +66,10 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
       channel: i.options.getChannel('support', true) as TextChannel,
     },
   ];
-  const decisionsChannel = i.options.getChannel('decisions_channel');
+  const decisionsChannel = i.options.getChannel('decisions_channel') as
+    | TextChannel
+    | NewsChannel
+    | null;
   const botMember = i.guild.members.me;
   if (!botMember) throw new Error('The bot member could not be resolved.');
 
