@@ -201,11 +201,18 @@ export async function getGuildModules(guildId: string) {
   }
 }
 
-export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
+export async function getAntiNukeSettings(
+  guildId: string,
+): Promise<AntiNukeSettings> {
   const cached = antiNukeCache.get(guildId);
   if (cached && cached.expiresAt > Date.now()) return cached.settings;
-  const fallback: AntiNukeSettings = { ...DEFAULT_ANTINUKE_SETTINGS, trustedUserIds: [] };
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return fallback;
+  const fallback: AntiNukeSettings = {
+    ...DEFAULT_ANTINUKE_SETTINGS,
+    trustedUserIds: [],
+  };
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return fallback;
+  }
   try {
     const [settingsRows, trustedRows] = await Promise.all([
       db(
@@ -218,19 +225,28 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
     const saved = settingsRows[0] ?? {};
     const settings: AntiNukeSettings = {
       enabled: saved.enabled === true,
-      logChannelId: typeof saved.log_channel_id === 'string' ? saved.log_channel_id : null,
+      logChannelId:
+        typeof saved.log_channel_id === 'string' ? saved.log_channel_id : null,
       channelDeleteThreshold: Number(saved.channel_delete_threshold ?? 3),
       roleDeleteThreshold: Number(saved.role_delete_threshold ?? 3),
       banKickThreshold: Number(saved.ban_kick_threshold ?? 5),
       windowSeconds: Number(saved.window_seconds ?? 60),
       cooldownSeconds: Number(saved.cooldown_seconds ?? 60),
-      trustedUserIds: trustedRows.map((row: { user_id: string }) => row.user_id),
+      trustedUserIds: trustedRows.map(
+        (row: { user_id: string }) => row.user_id,
+      ),
     };
     antiNukeCache.set(guildId, { settings, expiresAt: Date.now() + 15_000 });
     return settings;
   } catch (error) {
-    console.warn('Anti-nuke settings could not be loaded; alerts remain disabled:', error);
-    antiNukeCache.set(guildId, { settings: fallback, expiresAt: Date.now() + 15_000 });
+    console.warn(
+      'Anti-nuke settings could not be loaded; alerts remain disabled:',
+      error,
+    );
+    antiNukeCache.set(guildId, {
+      settings: fallback,
+      expiresAt: Date.now() + 15_000,
+    });
     return fallback;
   }
 }
@@ -926,7 +942,9 @@ export function startDashboardServer(
               banKickThreshold: Number(row.ban_kick_threshold ?? 5),
               windowSeconds: Number(row.window_seconds ?? 60),
               cooldownSeconds: Number(row.cooldown_seconds ?? 60),
-              trustedUserIds: trustedRows.map((item: { user_id: string }) => item.user_id),
+              trustedUserIds: trustedRows.map(
+                (item: { user_id: string }) => item.user_id,
+              ),
             },
             ownerId: serverGuild.ownerId,
             channels: serverGuild.channels.cache
@@ -935,7 +953,10 @@ export function startDashboardServer(
                   channel.type === ChannelType.GuildText ||
                   channel.type === ChannelType.GuildAnnouncement,
               )
-              .map((channel) => ({ id: channel.id, name: channel.name ?? channel.id })),
+              .map((channel) => ({
+                id: channel.id,
+                name: channel.name ?? channel.id,
+              })),
           });
           return;
         }
