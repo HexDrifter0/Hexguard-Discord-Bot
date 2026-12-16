@@ -97,7 +97,9 @@ const betaTesterRoleId = process.env.BETA_TESTER_ROLE_ID;
 let betaRoleQueue = Promise.resolve();
 
 client.on(Events.GuildMemberAdd, async (member) => {
-  if (member.user.bot || !communityGuildId || member.guild.id !== communityGuildId) return;
+  if (member.user.bot || !communityGuildId || member.guild.id !== communityGuildId) {
+    return;
+  }
   if (!earlySupporterRoleId) {
     console.warn('Early Supporter is disabled: EARLY_SUPPORTER_ROLE_ID is missing.');
     return;
@@ -123,9 +125,12 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
     !betaTesterRoleId ||
     oldMember.roles.cache.has(betaTesterRoleId) ||
     !newMember.roles.cache.has(betaTesterRoleId)
-  ) return;
+  ) {
+    return;
+  }
 
-  betaRoleQueue = betaRoleQueue.then(async () => {
+  betaRoleQueue = betaRoleQueue
+    .then(async () => {
     try {
       const cap = parsePositiveInteger(process.env.BETA_TESTER_CAP, 100);
       const members = await newMember.guild.members.fetch();
@@ -134,7 +139,10 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
       ).size;
       if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
 
-      await newMember.roles.remove(betaTesterRoleId, 'Beta Tester capacity has been reached');
+      await newMember.roles.remove(
+        betaTesterRoleId,
+        'Beta Tester capacity has been reached',
+      );
       try {
         await newMember.send(
           'Beta Tester spots are full right now. Your role has been removed, but you can try again when a spot becomes available.',
@@ -145,7 +153,8 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
     } catch (error) {
       console.error('Beta Tester capacity check failed:', error);
     }
-  }).catch((error) => console.error('Beta Tester queue failed:', error));
+    })
+    .catch((error) => console.error('Beta Tester queue failed:', error));
 });
 
 const antiNukeWindow = new AntiNukeWindow();
