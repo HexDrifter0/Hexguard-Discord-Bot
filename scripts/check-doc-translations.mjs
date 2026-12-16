@@ -19,7 +19,7 @@ const failures = [];
 const read = (file) => readFile(path.join(docsDir, file), 'utf8');
 const css = await read('style.css');
 const siteJs = await read('site.js');
-const navPattern = /<nav id="primary-nav"[\s\S]*?<\/nav>/;
+const navPattern = /<nav id="home-navigation"[\s\S]*?<\/nav>/;
 const homeNavPattern = /<nav id="home-navigation"[\s\S]*?<\/nav>/;
 const footerPattern = /<footer class="site-footer wrap">[\s\S]*?<\/footer>/;
 const homeFooterPattern = /<footer class="home-footer">[\s\S]*?<\/footer>/;
