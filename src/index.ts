@@ -92,7 +92,11 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const settings = await getAntiNukeSettings(guild.id);
     if (!settings.enabled) return;
     const executorId = entry.executorId;
-    if (!executorId || isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds)) return;
+    if (
+      !executorId ||
+      isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds)
+    )
+      return;
     const classification = classifyAntiNukeEntry(entry, guild);
     if (!classification) return;
     const alert = antiNukeWindow.record(
@@ -107,8 +111,13 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     if (!alert) return;
     const locale = guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en';
     const embed = buildAntiNukeEmbed(alert, locale);
-    const payload = { embeds: [embed], allowedMentions: { parse: [] as never[] } };
-    const logChannel = settings.logChannelId ? guild.channels.cache.get(settings.logChannelId) : null;
+    const payload = {
+      embeds: [embed],
+      allowedMentions: { parse: [] as never[] },
+    };
+    const logChannel = settings.logChannelId
+      ? guild.channels.cache.get(settings.logChannelId)
+      : null;
     if (logChannel?.isTextBased() && 'send' in logChannel) {
       try {
         await logChannel.send(payload);
@@ -116,13 +125,18 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         console.error('Anti-nuke log alert could not be delivered:', error);
       }
     } else {
-      console.warn('Anti-nuke alert channel is unavailable for guild ' + guild.id);
+      console.warn(
+        'Anti-nuke alert channel is unavailable for guild ' + guild.id,
+      );
     }
     try {
       const owner = await guild.fetchOwner();
       await owner.send(payload);
     } catch (error) {
-      console.warn('Anti-nuke owner DM could not be delivered for guild ' + guild.id, error);
+      console.warn(
+        'Anti-nuke owner DM could not be delivered for guild ' + guild.id,
+        error,
+      );
     }
   } catch (error) {
     console.error('Anti-nuke audit alert handler failed:', error);
