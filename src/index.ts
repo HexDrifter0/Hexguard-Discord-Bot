@@ -90,7 +90,7 @@ const antiNukeWindow = new AntiNukeWindow();
 client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
   try {
     const settings = await getAntiNukeSettings(guild.id);
-    if (!settings.enabled || !settings.logChannelId) return;
+    if (!settings.enabled) return;
     const executorId = entry.executorId;
     if (!executorId || isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds)) return;
     const classification = classifyAntiNukeEntry(entry, guild);
@@ -108,7 +108,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const locale = guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en';
     const embed = buildAntiNukeEmbed(alert, locale);
     const payload = { embeds: [embed], allowedMentions: { parse: [] as never[] } };
-    const logChannel = guild.channels.cache.get(settings.logChannelId);
+    const logChannel = settings.logChannelId ? guild.channels.cache.get(settings.logChannelId) : null;
     if (logChannel?.isTextBased() && 'send' in logChannel) {
       try {
         await logChannel.send(payload);
