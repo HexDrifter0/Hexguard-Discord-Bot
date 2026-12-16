@@ -1274,6 +1274,72 @@ client.on(Events.InteractionCreate, async (i) => {
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const commandName = normalizeCommand(i.commandName);
+    if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
+      const channels = [
+        { key: 'appeal' as const, channel: i.options.getChannel('appeals', true) },
+        { key: 'report' as const, channel: i.options.getChannel('reports', true) },
+        { key: 'support' as const, channel: i.options.getChannel('support', true) },
+      ];
+      const botMember = i.guild.members.me;
+      if (!botMember) throw new Error('The bot member could not be resolved.');
+      const required = [
+        PermissionFlagsBits.ManageChannels,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.EmbedLinks,
+        PermissionFlagsBits.ReadMessageHistory,
+        PermissionFlagsBits.CreatePrivateThreads,
+        PermissionFlagsBits.SendMessagesInThreads,
+        PermissionFlagsBits.ManageThreads,
+      ];
+      for (const item of channels) {
+        if (!item.channel.isTextBased() || !('threads' in item.channel)) {
+          await i.editReply(isTicketSpanish(i.locale) ? 'Los tres destinos deben ser canales de texto.' : 'All three destinations must be text channels.');
+          return;
+        }
+        const permissions = item.channel.permissionsFor(botMember);
+        if (!permissions?.has(required)) {
+          await i.editReply(isTicketSpanish(i.locale)
+            ? 'Faltan permisos del bot en #' + item.channel.name + ': Gestionar canales, enviar mensajes, insertar enlaces, leer historial, crear hilos privados, enviar mensajes en hilos y gestionar hilos.'
+            : 'The bot is missing permissions in #' + item.channel.name + ': Manage Channels, Send Messages, Embed Links, Read Message History, Create Private Threads, Send Messages in Threads and Manage Threads.');
+          return;
+        }
+      }
+      const staffRoleIds = [1, 2, 3, 4, 5]
+        .map((number) => i.options.getRole('staff_role_' + number)?.id)
+        .filter((id): id is string => !!id);
+      await saveTicketSetup(i.guild.id, staffRoleIds, channels.map((item) => ({ key: item.key, channelId: item.channel.id })));
+      for (const item of channels) {
+        await item.channel.permissionOverwrites.edit(i.guild.roles.everyone, {
+          SendMessages: false,
+          AddReactions: false,
+          CreatePublicThreads: false,
+          CreatePrivateThreads: false,
+        });
+        for (const roleId of staffRoleIds) {
+          await item.channel.permissionOverwrites.edit(roleId, {
+            SendMessages: false,
+            AddReactions: false,
+            CreatePublicThreads: false,
+            CreatePrivateThreads: false,
+          });
+        }
+        await item.channel.permissionOverwrites.edit(botMember.id, {
+          ViewChannel: true,
+          SendMessages: true,
+          EmbedLinks: true,
+          ReadMessageHistory: true,
+          CreatePrivateThreads: true,
+          SendMessagesInThreads: true,
+          ManageThreads: true,
+        });
+        const department = ticketDepartments.find((entry) => entry.key === item.key)!;
+        await item.channel.send(buildTicketPanel(department, isTicketSpanish(i.locale)));
+      }
+      await i.editReply(isTicketSpanish(i.locale)
+        ? 'Paneles de tickets publicados en los tres canales. Los canales se han configurado como solo lectura para @everyone y los roles de staff.'
+        : 'Ticket panels have been posted in all three channels. The channels are read-only for @everyone and the configured staff roles.');
+      return;
+    }
     if (commandName === 'help') {
       await i.editReply({
         embeds: [buildHelpEmbed(commands, i.locale.toLowerCase().startsWith('es'))],
