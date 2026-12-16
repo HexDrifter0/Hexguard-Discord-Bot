@@ -17,6 +17,7 @@ export class TicketsNotEnabledError extends Error {
 }
 
 export function isMissingTicketsSchemaError(error: unknown): boolean {
+  if (error instanceof TicketsNotEnabledError) return true;
   if (!(error instanceof Error)) return false;
   const message = error.message.toLowerCase();
   return (
@@ -33,8 +34,10 @@ export function isTicketStaffMember(roleIds: string[], memberRoleIds: Iterable<s
   return roleIds.some((roleId) => memberRoles.has(roleId));
 }
 
-export function hasManageServer(permissionFlags: { has(permission: bigint): boolean }): boolean {
-  return permissionFlags.has(32n);
+export function hasManageServer(
+  permissionFlags: { has(permission: bigint): boolean } | null | undefined,
+): boolean {
+  return !!permissionFlags?.has(32n);
 }
 
 export function getTicketCooldownRemaining(
