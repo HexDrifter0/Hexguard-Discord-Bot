@@ -400,17 +400,13 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
           '<@' +
           i.user.id +
           '> · ' +
-          (isSpanish(i.locale)
-            ? 'Tu solicitud se ha creado.'
-            : 'Your ticket has been created.'),
+          (isSpanish(i.locale) ? 'Tu solicitud se ha creado.' : 'Your ticket has been created.'),
         embeds: [buildTicketSummary(ticket, isSpanish(i.locale))],
         components: buildTicketStaffControls(ticket.id, isSpanish(i.locale)),
         allowedMentions: { users: [i.user.id] },
       });
       await i.editReply(
-        (isSpanish(i.locale) ? 'Caso creado: ' : 'Ticket created: ') +
-          ticket.case_number +
-          '.',
+        (isSpanish(i.locale) ? 'Caso creado: ' : 'Ticket created: ') + ticket.case_number + '.',
       );
     } catch (error) {
       await updateTicketCase(ticket.id, { status: 'error' });
@@ -491,7 +487,8 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
                 (isSpanish(i.locale) ? 'Responsable' : 'Staff') +
                 ':** ' +
                 i.user.username +
-                '\n**' +
+                '
+**' +
                 (isSpanish(i.locale) ? 'Motivo' : 'Reason') +
                 ':** ' +
                 reason,
