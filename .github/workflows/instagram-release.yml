@@ -33,7 +33,7 @@ jobs:
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
       MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'release' }}
-      RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+      RELEASE_TAG: ${{ github.event.release.tag_name || '' }}
       PUBLIC_BASE_URL: https://hexdrifter0.github.io/Hexguard-Discord-Bot
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -45,6 +45,17 @@ jobs:
         with:
           node-version: 20
           cache: npm
+      - name: Resolve latest release tag for manual release runs
+        if: github.event_name == 'workflow_dispatch' && env.MODE == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          if [ -z "$tag" ]; then
+            echo "No published release tag could be resolved."
+            exit 1
+          fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Install Playwright Chromium
         if: env.MODE == 'release' || env.MODE == 'intro'
