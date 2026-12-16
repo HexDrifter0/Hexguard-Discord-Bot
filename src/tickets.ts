@@ -104,19 +104,14 @@ export function isSpanish(locale: string) {
   return locale.toLowerCase().startsWith('es');
 }
 
-export function buildTicketPanel(
-  department: (typeof ticketDepartments)[number],
-  spanish: boolean,
-) {
+export function buildTicketPanel(department: (typeof ticketDepartments)[number], spanish: boolean) {
   const embed = new EmbedBuilder()
     .setColor(department.color)
     .setTitle('Hexguard · ' + department.title[spanish ? 'es' : 'en'])
     .setDescription(department.description[spanish ? 'es' : 'en'])
     .addFields({
       name: spanish ? 'Antes de abrir un caso' : 'Before opening a case',
-      value: department.requirements[spanish ? 'es' : 'en']
-        .map((item) => '• ' + item)
-        .join('\n'),
+      value: department.requirements[spanish ? 'es' : 'en'].map((item) => '• ' + item).join('\n'),
     })
     .setFooter({
       text: spanish
@@ -325,10 +320,7 @@ export async function claimTicketCase(id: number, staffId: string): Promise<bool
 export async function updateTicketCase(
   id: number,
   changes: Partial<
-    Pick<
-      TicketCase,
-      'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'
-    >
+    Pick<TicketCase, 'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'>
   >,
 ) {
   await ticketsDb('tickets_cases?id=eq.' + id, {
