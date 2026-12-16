@@ -1,7 +1,13 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { ChannelType, EmbedBuilder, PermissionFlagsBits, type Client, type Guild } from 'discord.js';
+import {
+  ChannelType,
+  EmbedBuilder,
+  PermissionFlagsBits,
+  type Client,
+  type Guild,
+} from 'discord.js';
 import { collect } from './collect.js';
 import { runAudit } from './audit.js';
 import { buildFixActions } from './fix.js';
@@ -195,7 +201,6 @@ export async function getGuildModules(guildId: string) {
   }
 }
 
-
 export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
   const cached = antiNukeCache.get(guildId);
   if (cached && cached.expiresAt > Date.now()) return cached.settings;
@@ -203,7 +208,11 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return fallback;
   try {
     const [settingsRows, trustedRows] = await Promise.all([
-      db('antinuke_settings?guild_id=eq.' + guildId + '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds'),
+      db(
+        'antinuke_settings?guild_id=eq.' +
+          guildId +
+          '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds',
+      ),
       db('antinuke_trusted_users?guild_id=eq.' + guildId + '&select=user_id'),
     ]);
     const saved = settingsRows[0] ?? {};
@@ -900,7 +909,11 @@ export function startDashboardServer(
         }
         if (req.method === 'GET' && section === 'antinuke') {
           const [saved, trustedRows] = await Promise.all([
-            db('antinuke_settings?guild_id=eq.' + id + '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds'),
+            db(
+              'antinuke_settings?guild_id=eq.' +
+                id +
+                '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds',
+            ),
             db('antinuke_trusted_users?guild_id=eq.' + id + '&select=user_id'),
           ]);
           const row = saved[0] ?? {};
@@ -917,7 +930,11 @@ export function startDashboardServer(
             },
             ownerId: serverGuild.ownerId,
             channels: serverGuild.channels.cache
-              .filter((channel) => channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement)
+              .filter(
+                (channel) =>
+                  channel.type === ChannelType.GuildText ||
+                  channel.type === ChannelType.GuildAnnouncement,
+              )
               .map((channel) => ({ id: channel.id, name: channel.name ?? channel.id })),
           });
           return;
@@ -989,7 +1006,14 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'PATCH' && section === 'antinuke') {
-          if (!validDashboardMutation(req.headers.origin, req.headers.host, req.headers['x-csrf-token'], current.value.csrf)) {
+          if (
+            !validDashboardMutation(
+              req.headers.origin,
+              req.headers.host,
+              req.headers['x-csrf-token'],
+              current.value.csrf,
+            )
+          ) {
             json(res, 403, { error: 'CSRF validation failed' });
             return;
           }
@@ -1008,23 +1032,35 @@ export function startDashboardServer(
             const botMember = serverGuild.members.me;
             if (!botMember?.permissions.has(PermissionFlagsBits.ViewAuditLog)) {
               json(res, 409, {
-                error: (req.headers['accept-language'] ?? '').toString().toLowerCase().startsWith('es')
-                  ? 'Hexguard necesita el permiso Ver registro de auditoría para detectar estos eventos.'
-                  : 'Hexguard needs the View Audit Log permission to detect these events.',
+                error:
+                  (req.headers['accept-language'] ?? '')
+                    .toString()
+                    .toLowerCase()
+                    .startsWith('es')
+                    ? 'Hexguard necesita el permiso Ver registro de auditoría para detectar estos eventos.'
+                    : 'Hexguard needs the View Audit Log permission to detect these events.',
               });
               return;
             }
-            const channel = value.logChannelId ? serverGuild.channels.cache.get(value.logChannelId) : null;
+            const channel = value.logChannelId
+              ? serverGuild.channels.cache.get(value.logChannelId)
+              : null;
             const permissions = channel?.permissionsFor(botMember) ?? null;
-            if (!permissions?.has([
-              PermissionFlagsBits.ViewChannel,
-              PermissionFlagsBits.SendMessages,
-              PermissionFlagsBits.EmbedLinks,
-            ])) {
+            if (
+              !permissions?.has([
+                PermissionFlagsBits.ViewChannel,
+                PermissionFlagsBits.SendMessages,
+                PermissionFlagsBits.EmbedLinks,
+              ])
+            ) {
               json(res, 409, {
-                error: (req.headers['accept-language'] ?? '').toString().toLowerCase().startsWith('es')
-                  ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
-                  : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
+                error:
+                  (req.headers['accept-language'] ?? '')
+                    .toString()
+                    .toLowerCase()
+                    .startsWith('es')
+                    ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
+                    : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
               });
               return;
             }
@@ -1033,26 +1069,43 @@ export function startDashboardServer(
             method: 'POST',
             headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
             body: JSON.stringify({
-              guild_id: id, enabled: value.enabled, log_channel_id: value.logChannelId,
+              guild_id: id,
+              enabled: value.enabled,
+              log_channel_id: value.logChannelId,
               channel_delete_threshold: value.channelDeleteThreshold,
               role_delete_threshold: value.roleDeleteThreshold,
               ban_kick_threshold: value.banKickThreshold,
-              window_seconds: value.windowSeconds, cooldown_seconds: value.cooldownSeconds,
-              updated_by: current.value.user.id, updated_at: new Date().toISOString(),
+              window_seconds: value.windowSeconds,
+              cooldown_seconds: value.cooldownSeconds,
+              updated_by: current.value.user.id,
+              updated_at: new Date().toISOString(),
             }),
           });
-          await db('antinuke_trusted_users?guild_id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          await db('antinuke_trusted_users?guild_id=eq.' + id, {
+            method: 'DELETE',
+            headers: { Prefer: 'return=minimal' },
+          });
           if (value.trustedUserIds.length) {
             await db('antinuke_trusted_users', {
               method: 'POST',
               headers: { Prefer: 'return=minimal' },
-              body: JSON.stringify(value.trustedUserIds.map((userId) => ({ guild_id: id, user_id: userId }))),
+              body: JSON.stringify(
+                value.trustedUserIds.map((userId) => ({ guild_id: id, user_id: userId })),
+              ),
             });
           }
           antiNukeCache.delete(id);
-          await recordDashboardChange(id, current.value.user, 'antinuke.settings.updated', 'Anti-nuke alert settings updated', {
-            enabled: value.enabled, logChannelId: value.logChannelId, trustedUserCount: value.trustedUserIds.length,
-          });
+          await recordDashboardChange(
+            id,
+            current.value.user,
+            'antinuke.settings.updated',
+            'Anti-nuke alert settings updated',
+            {
+              enabled: value.enabled,
+              logChannelId: value.logChannelId,
+              trustedUserCount: value.trustedUserIds.length,
+            },
+          );
           json(res, 200, { settings: value, ownerId: serverGuild.ownerId });
           return;
         }
