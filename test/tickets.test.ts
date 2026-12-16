@@ -97,7 +97,7 @@ describe('ticket persistence', () => {
   it('uses the service role and stores setup in the tickets tables', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
-    const fetchMock = vi.fn(async () => new Response('', { status: 204 }));
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     const { saveTicketSetup } = await import('../src/tickets.js');
     await saveTicketSetup('guild-1', ['staff-1'], [
