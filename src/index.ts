@@ -97,11 +97,17 @@ const betaTesterRoleId = process.env.BETA_TESTER_ROLE_ID;
 let betaRoleQueue = Promise.resolve();
 
 client.on(Events.GuildMemberAdd, async (member) => {
-  if (member.user.bot || !communityGuildId || member.guild.id !== communityGuildId) {
+  if (
+    member.user.bot ||
+    !communityGuildId ||
+    member.guild.id !== communityGuildId
+  ) {
     return;
   }
   if (!earlySupporterRoleId) {
-    console.warn('Early Supporter is disabled: EARLY_SUPPORTER_ROLE_ID is missing.');
+    console.warn(
+      'Early Supporter is disabled: EARLY_SUPPORTER_ROLE_ID is missing.',
+    );
     return;
   }
   try {
@@ -135,7 +141,8 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
         const cap = parsePositiveInteger(process.env.BETA_TESTER_CAP, 100);
         const members = await newMember.guild.members.fetch();
         const betaCount = members.filter(
-          (member) => !member.user.bot && member.roles.cache.has(betaTesterRoleId),
+          (member) =>
+            !member.user.bot && member.roles.cache.has(betaTesterRoleId),
         ).size;
         if (!shouldRemoveBetaTesterRole(betaCount, cap)) return;
 
