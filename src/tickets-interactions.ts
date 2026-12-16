@@ -45,6 +45,26 @@ import {
   type TicketFaqKey,
 } from './tickets.js';
 
+export function getTicketSetupPermissionErrorMessage(
+  error: unknown,
+  locale: string,
+): string | null {
+  if (!error || typeof error !== 'object') return null;
+  const details = error as { code?: unknown; channelName?: unknown };
+  if (details.code !== 50013 && details.code !== 50001) return null;
+  const channelName =
+    typeof details.channelName === 'string' && details.channelName.length > 0
+      ? details.channelName
+      : 'unknown';
+  return isSpanish(locale)
+    ? 'Hexguard no puede configurar el canal #' +
+        channelName +
+        ' porque Discord ha denegado el acceso. Comprueba que tenga Gestionar permisos y acceso al canal; sube el rol de Hexguard por encima de los demás roles para que pueda aplicar los permisos.'
+    : 'Hexguard cannot configure #' +
+        channelName +
+        ' because Discord denied access. Check that it has Manage Permissions and channel access; move the Hexguard role above the other roles so it can apply the permission overwrites.';
+}
+
 export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   if (!i.guild) return;
   if (!hasManageServer(i.memberPermissions)) {
@@ -77,6 +97,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
 
   const required = [
     PermissionFlagsBits.ManageChannels,
+    PermissionFlagsBits.ManageRoles,
     PermissionFlagsBits.SendMessages,
     PermissionFlagsBits.EmbedLinks,
     PermissionFlagsBits.ReadMessageHistory,
@@ -84,6 +105,16 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     PermissionFlagsBits.SendMessagesInThreads,
     PermissionFlagsBits.ManageThreads,
   ];
+  const permissionLabels = new Map<bigint, { es: string; en: string }>([
+    [PermissionFlagsBits.ManageChannels, { es: 'Gestionar canales', en: 'Manage Channels' }],
+    [PermissionFlagsBits.ManageRoles, { es: 'Gestionar permisos', en: 'Manage Permissions' }],
+    [PermissionFlagsBits.SendMessages, { es: 'Enviar mensajes', en: 'Send Messages' }],
+    [PermissionFlagsBits.EmbedLinks, { es: 'Insertar enlaces', en: 'Embed Links' }],
+    [PermissionFlagsBits.ReadMessageHistory, { es: 'Leer historial', en: 'Read Message History' }],
+    [PermissionFlagsBits.CreatePrivateThreads, { es: 'Crear hilos privados', en: 'Create Private Threads' }],
+    [PermissionFlagsBits.SendMessagesInThreads, { es: 'Enviar mensajes en hilos', en: 'Send Messages in Threads' }],
+    [PermissionFlagsBits.ManageThreads, { es: 'Gestionar hilos', en: 'Manage Threads' }],
+  ]);
 
   if (decisionsChannel) {
     const permissions = decisionsChannel.permissionsFor(botMember);
@@ -114,15 +145,23 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     }
 
     const permissions = item.channel.permissionsFor(botMember);
-    if (!permissions?.has(required)) {
+    const missingPermissions = required.filter((permission) => !permissions?.has(permission));
+    if (missingPermissions.length > 0) {
+      const missingLabels = missingPermissions
+        .map((permission) => permissionLabels.get(permission))
+        .filter((label): label is { es: string; en: string } => !!label);
       await i.editReply(
         isSpanish(i.locale)
           ? 'Faltan permisos del bot en #' +
               item.channel.name +
-              ': Gestionar canales, enviar mensajes, insertar enlaces, leer historial, crear hilos privados, enviar mensajes en hilos y gestionar hilos.'
+              ': ' +
+              missingLabels.map((label) => label.es).join(', ') +
+              '.'
           : 'The bot is missing permissions in #' +
               item.channel.name +
-              ': Manage Channels, Send Messages, Embed Links, Read Message History, Create Private Threads, Send Messages in Threads and Manage Threads.',
+              ': ' +
+              missingLabels.map((label) => label.en).join(', ') +
+              '.',
       );
       return;
     }
@@ -140,7 +179,8 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   );
 
   for (const item of channels) {
-    await item.channel.permissionOverwrites.edit(i.guild.roles.everyone, {
+    try {
+      await item.channel.permissionOverwrites.edit(i.guild.roles.everyone, {
       SendMessages: false,
       AddReactions: false,
       CreatePublicThreads: false,
@@ -169,7 +209,17 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
 
     const department = ticketDepartments.find((entry) => entry.key === item.key);
     if (!department) throw new Error('Ticket department definition is missing.');
-    await item.channel.send(buildTicketPanel(department, isSpanish(i.locale)));
+      await item.channel.send(buildTicketPanel(department, isSpanish(i.locale)));
+    } catch (error) {
+      const code = (error as { code?: unknown }).code;
+      if (code === 50013 || code === 50001) {
+        throw Object.assign(new Error('Ticket setup permission failure'), {
+          code,
+          channelName: item.channel.name,
+        });
+      }
+      throw error;
+    }
   }
 
   await i.editReply(
