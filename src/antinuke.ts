@@ -263,9 +263,7 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
         : []),
     )
     .setFooter({
-      text: spanish
-        ? 'Hexguard · Solo alertas Anti-nuke'
-        : 'Hexguard · Anti-nuke alerts only',
+      text: spanish ? 'Hexguard · Solo alertas Anti-nuke' : 'Hexguard · Anti-nuke alerts only',
     })
     .setTimestamp();
 }
