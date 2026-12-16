@@ -454,6 +454,15 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
       });
       return;
     }
+    if (config.status === 'paused') {
+      await i.reply({
+        content: isSpanish(i.locale)
+          ? 'Este departamento está PAUSADO y no acepta nuevas solicitudes.'
+          : 'This department is PAUSED and is not accepting new requests.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
 
     await i.deferReply({ flags: MessageFlags.Ephemeral });
     const subject = i.fields.getTextInputValue('subject').trim();
