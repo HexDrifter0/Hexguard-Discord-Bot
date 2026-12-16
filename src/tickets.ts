@@ -176,9 +176,7 @@ export function buildPublicTicketDecisionEmbed(input: {
           ? 'Caso denegado'
           : 'Ticket denied',
     )
-    .setDescription(
-      (input.spanish ? 'Solicitante: ' : 'Requester: ') + input.requesterMention,
-    )
+    .setDescription((input.spanish ? 'Solicitante: ' : 'Requester: ') + input.requesterMention)
     .addFields(
       { name: input.spanish ? 'Caso' : 'Case', value: input.caseNumber, inline: true },
       {
