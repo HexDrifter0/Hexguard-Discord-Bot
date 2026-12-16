@@ -24,9 +24,6 @@ jobs:
     timeout-minutes: 20
     env:
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
-      RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
-      RELEASE_TITLE: ${{ github.event.release.name || github.ref_name }}
-      RELEASE_NOTES: ${{ github.event.release.body || '' }}
       PUBLIC_BASE_URL: https://hexdrifter0.github.io/Hexguard-Discord-Bot
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -46,29 +43,30 @@ jobs:
       - name: Render release slides
         run: node scripts/render-release-slides.mjs
       - name: Save release artwork
+        if: github.event_name == 'release'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "docs/social/$RELEASE_TAG"
+          git add "docs/social/"
           if ! git diff --cached --quiet; then
-            git commit -m "chore(social): add release artwork for $RELEASE_TAG"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+            git commit -m "chore(social): add release artwork"
+            git push origin "HEAD:${{ github.event.repository.default_branch }}"
           fi
-        if: github.event_name == 'release'
       - name: Wait for public GitHub Pages images
         run: node scripts/wait-for-social-images.mjs
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
       - name: Build bilingual caption
-        id: caption
-        run: |
-          node scripts/build-social-caption.mjs > docs/social/$RELEASE_TAG/caption.txt
-          cat docs/social/$RELEASE_TAG/caption.txt
+        run: node scripts/build-social-caption.mjs > "docs/social/${{ github.event.release.tag_name || github.ref_name }}/caption.txt"
       - name: Publish Instagram carousel
         if: env.DRY_RUN != 'true'
         run: node scripts/publish-instagram-carousel.mjs
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
       - name: Upload rendered slides
         uses: actions/upload-artifact@v4
         with:
-          name: hexguard-instagram-${{ env.RELEASE_TAG }}
-          path: docs/social/${{ env.RELEASE_TAG }}/*.jpg
+          name: hexguard-instagram-${{ github.event.release.tag_name || github.ref_name }}
+          path: docs/social/${{ github.event.release.tag_name || github.ref_name }}/*.jpg
           if-no-files-found: error
           retention-days: 30
