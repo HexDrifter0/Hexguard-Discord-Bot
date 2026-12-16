@@ -98,6 +98,18 @@ export function classifyAntiNukeEntry(
       return { kind: 'channel-delete', immediate: false };
     case AuditLogEvent.RoleDelete:
       return { kind: 'role-delete', immediate: false };
+    case AuditLogEvent.RoleCreate: {
+      const change = entry.changes.find((item) => item.key === 'permissions');
+      const kind = change ? permissionGrant(asBigInt(change.new)) : null;
+      return kind ? { kind, immediate: true } : null;
+    }
+    case AuditLogEvent.ChannelOverwriteCreate:
+    case AuditLogEvent.ChannelOverwriteUpdate: {
+      const change = entry.changes.find((item) => item.key === 'allow');
+      const gained = change ? asBigInt(change.new) & ~asBigInt(change.old) : 0n;
+      const kind = permissionGrant(gained);
+      return kind ? { kind, immediate: true } : null;
+    }
     case AuditLogEvent.MemberBanAdd:
     case AuditLogEvent.MemberKick:
       return { kind: 'ban-kick', immediate: false };
@@ -156,9 +168,10 @@ export class AntiNukeWindow {
             ? settings.banKickThreshold
             : 1;
     if (!immediate && timestamps.length < threshold) return null;
-    const lastAlert = this.lastAlerts.get(key) ?? 0;
+    const cooldownKey = immediate ? key : guildId + ':' + executorId + ':activity';
+    const lastAlert = this.lastAlerts.get(cooldownKey) ?? 0;
     if (now - lastAlert < settings.cooldownSeconds * 1000) return null;
-    this.lastAlerts.set(key, now);
+    this.lastAlerts.set(cooldownKey, now);
     return {
       guildId,
       executorId,
