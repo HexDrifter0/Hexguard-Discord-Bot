@@ -16,6 +16,7 @@ import {
 } from 'discord.js';
 import {
   buildTicketPanel,
+  buildPublicTicketDecisionEmbed,
   buildTicketDepartmentStatusEmbed,
   buildTicketStaffControls,
   buildTicketSummary,
@@ -651,48 +652,16 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
           const cooldownSeconds = Number(settings.cooldowns.appeal ?? 0);
           const nextAppealAt =
             ticket.department_key === 'appeal' && cooldownSeconds > 0
-              ? new Date(Date.parse(closedAt) + cooldownSeconds * 1000)
+              ? new Date(Date.parse(closedAt) + cooldownSeconds * 1000).toISOString()
               : null;
-          const dateLabel = nextAppealAt
-            ? nextAppealAt.toLocaleString(isSpanish(i.locale) ? 'es-ES' : 'en-US', {
-                timeZone: 'UTC',
-              }) + ' UTC'
-            : ticket.department_key === 'appeal'
-              ? isSpanish(i.locale)
-                ? 'Disponible inmediatamente'
-                : 'Available immediately'
-              : isSpanish(i.locale)
-                ? 'No aplicable'
-                : 'Not applicable';
-          const notice = new EmbedBuilder()
-            .setColor(decision === 'approve' ? 0x2ecc71 : 0xe74c3c)
-            .setTitle(
-              decision === 'approve'
-                ? isSpanish(i.locale)
-                  ? 'Caso aprobado'
-                  : 'Ticket approved'
-                : isSpanish(i.locale)
-                  ? 'Caso denegado'
-                  : 'Ticket denied',
-            )
-            .addFields(
-              {
-                name: isSpanish(i.locale) ? 'Caso' : 'Case',
-                value: ticket.case_number,
-                inline: true,
-              },
-              {
-                name: isSpanish(i.locale) ? 'Solicitante' : 'Requester',
-                value: requester ? requester.toString() : ticket.username,
-                inline: true,
-              },
-              { name: isSpanish(i.locale) ? 'Motivo' : 'Reason', value: reason.slice(0, 1024) },
-              {
-                name: isSpanish(i.locale) ? 'Puede volver a apelar' : 'Next appeal',
-                value: dateLabel,
-              },
-            )
-            .setTimestamp(new Date(closedAt));
+          const notice = buildPublicTicketDecisionEmbed({
+            caseNumber: ticket.case_number,
+            requesterMention: requester ? requester.toString() : ticket.username,
+            reason,
+            approved: decision === 'approve',
+            nextAppealAt,
+            spanish: isSpanish(i.locale),
+          });
           await target.send({ embeds: [notice], allowedMentions: { parse: [] } });
           publicNoticeSent = true;
         }
