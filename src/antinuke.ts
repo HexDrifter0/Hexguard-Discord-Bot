@@ -231,7 +231,7 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
   const copy = alertCopy[alert.kind];
   return new EmbedBuilder()
     .setColor(alert.immediate ? 0xe74c3c : 0xf39c12)
-.setTitle(
+    .setTitle(
       spanish ? 'Hexguard · alerta Anti-nuke' : 'Hexguard · Anti-nuke alert',
     )
     .setDescription(
