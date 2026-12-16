@@ -2,9 +2,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const tag = process.env.RELEASE_TAG || "preview";
-const title = process.env.RELEASE_TITLE || tag;
-const notes = process.env.RELEASE_NOTES || "Practical Discord server security auditing with focused configuration checks and human-approved fixes.";
+const event = process.env.GITHUB_EVENT_PATH
+  ? JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH, "utf8"))
+  : {};
+const release = event.release ?? {};
+const rawTag = release.tag_name || process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || "preview";
+const tag = rawTag.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/\.\./g, "-");
+const title = release.name || process.env.RELEASE_TITLE || tag;
+const notes = release.body || process.env.RELEASE_NOTES || "Practical Discord server security auditing with focused configuration checks and human-approved fixes.";
 const outDir = path.join("docs", "social", tag);
 await fs.mkdir(outDir, { recursive: true });
 
