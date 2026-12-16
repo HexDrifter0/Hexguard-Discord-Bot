@@ -16,12 +16,14 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: feat/antinuke-alerts
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Check out the current feature branch head
+        run: |
+          git fetch origin feat/antinuke-alerts
+          git checkout -B format-work origin/feat/antinuke-alerts
       - run: npm ci
       - name: Format changed TypeScript files
         run: npx prettier --write src/antinuke.ts src/dashboard-api.ts src/index.ts
