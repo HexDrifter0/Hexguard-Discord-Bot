@@ -303,7 +303,8 @@ html{scroll-behavior:smooth;scroll-padding-top:100px}body{background:var(--home-
   transform:translateY(-2px);
 }
 .button-ghost:hover,.text-arrow:hover,.nav-panel:hover{border-color:#8b8cf5;color:#b7a5ff}
-.story-section .mockup,.mockup,.feature-card,.risk-card,.support-cards>*,.detail-grid .feature-card,.feature-grid-home article{
+.story-section .mockup,.mockup{border-radius:22px}
+.feature-card,.risk-card,.support-cards>*,.detail-grid .feature-card,.feature-grid-home article{
   border-radius:22px;
   overflow:visible;
 }
