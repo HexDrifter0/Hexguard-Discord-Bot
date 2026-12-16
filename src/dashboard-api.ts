@@ -273,7 +273,7 @@ export function validateTicketDashboardSettings(
     staffRoleIds.some(
       (id) =>
         typeof id !== 'string' ||
-        !/^\\d{17,20}$/.test(id) ||
+        !/^\d{17,20}$/.test(id) ||
         id === guild.id ||
         !guild.roles.cache.has(id),
     ) ||
@@ -319,7 +319,7 @@ export function validateTicketDashboardSettings(
       return { error: 'Each department must have an enabled state.' };
     }
     const channelId = value.channelId;
-    if (channelId !== null && (typeof channelId !== 'string' || !/^\\d{17,20}$/.test(channelId))) {
+    if (channelId !== null && (typeof channelId !== 'string' || !/^\d{17,20}$/.test(channelId))) {
       return { error: 'Choose a valid text channel for each configured department.' };
     }
     if (value.enabled && !channelId) {
