@@ -165,7 +165,9 @@ describe('dashboard ticket management', () => {
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         const url = String(input);
         if (url.endsWith('/oauth2/token')) {
-          return new Response(JSON.stringify({ access_token: 'test-access-token' }), { status: 200 });
+          return new Response(JSON.stringify({ access_token: 'test-access-token' }), {
+            status: 200,
+          });
         }
         if (url.endsWith('/users/@me')) {
           return new Response(JSON.stringify({ id: 'user-1', username: 'Tester', avatar: null }), {
@@ -213,9 +215,7 @@ describe('dashboard ticket management', () => {
         baseUrl + '/auth/discord/callback?code=test-code&state=' + state,
         { headers: { Cookie: stateCookie ?? '' }, redirect: 'manual' },
       );
-      const cookie = callback.headers
-        .get('set-cookie')
-        ?.match(/hexguard_session=[^;,]+/)?.[0];
+      const cookie = callback.headers.get('set-cookie')?.match(/hexguard_session=[^;,]+/)?.[0];
       return cookie ?? '';
     };
     try {
@@ -276,9 +276,13 @@ describe('dashboard ticket management', () => {
         write.url.includes('/tickets_departments?'),
       );
       expect(departmentWrites).toHaveLength(3);
-      expect(departmentWrites.map((write) => (write.body as { department_key: string }).department_key))
-        .toEqual(['appeal', 'report', 'support']);
-      expect(departmentWrites[1]?.body).toMatchObject({ enabled: false, panel_channel_id: channelId });
+      expect(
+        departmentWrites.map((write) => (write.body as { department_key: string }).department_key),
+      ).toEqual(['appeal', 'report', 'support']);
+      expect(departmentWrites[1]?.body).toMatchObject({
+        enabled: false,
+        panel_channel_id: channelId,
+      });
 
       discordPermissions = '0';
       const unauthorizedCookie = await login();
@@ -309,7 +313,8 @@ describe('dashboard ticket management', () => {
         support: { enabled: false, channelId: '333333333333333333' },
       },
     };
-    expect(validateTicketDashboardSettings(value, guild)).toMatchObject({ error: expect.any(String) });
+    expect(validateTicketDashboardSettings(value, guild)).toMatchObject({
+      error: expect.any(String),
+    });
   });
 });
-

@@ -291,8 +291,8 @@ export function validateTicketDashboardSettings(
     departmentKeys.some(
       (key) =>
         !Number.isSafeInteger((cooldowns as Record<string, unknown>)[key]) ||
-        ((cooldowns as Record<string, number>)[key] < 0 ||
-          (cooldowns as Record<string, number>)[key] > 2_592_000),
+        (cooldowns as Record<string, number>)[key] < 0 ||
+        (cooldowns as Record<string, number>)[key] > 2_592_000,
     )
   ) {
     return { error: 'Cooldowns must be whole seconds between 0 and 30 days.' };
@@ -319,10 +319,7 @@ export function validateTicketDashboardSettings(
       return { error: 'Each department must have an enabled state.' };
     }
     const channelId = value.channelId;
-    if (
-      channelId !== null &&
-      (typeof channelId !== 'string' || !/^\\d{17,20}$/.test(channelId))
-    ) {
+    if (channelId !== null && (typeof channelId !== 'string' || !/^\\d{17,20}$/.test(channelId))) {
       return { error: 'Choose a valid text channel for each configured department.' };
     }
     if (value.enabled && !channelId) {
@@ -913,13 +910,9 @@ export function startDashboardServer(
                 }),
               });
             } else {
-              await db(
-                'tickets_departments?guild_id=eq.' +
-                  id +
-                  '&department_key=eq.' +
-                  key,
-                { method: 'DELETE' },
-              );
+              await db('tickets_departments?guild_id=eq.' + id + '&department_key=eq.' + key, {
+                method: 'DELETE',
+              });
             }
           }
           await recordDashboardChange(
