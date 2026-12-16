@@ -350,3 +350,17 @@ html{scroll-behavior:smooth;scroll-padding-top:100px}body{background:var(--home-
 @media(prefers-reduced-motion:reduce){
   .button,.nav-panel,.text-arrow,.home-footer a{transition:none}
 }
+
+/* Shared gradient heading accent across the homepage and every interior page. */
+.page > h1,
+.page > h2,
+.page .section-intro h2,
+.page section > h2,
+.story-copy h2,
+.section-heading h2 {
+  background:var(--accent-gradient);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  -webkit-text-fill-color:transparent;
+}
