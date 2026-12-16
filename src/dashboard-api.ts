@@ -169,7 +169,7 @@ export function isMissingDashboardChangeHistoryTableError(error: unknown) {
     message.includes('Supabase request failed (404)') ||
     message.includes('PGRST205') ||
     message.includes('42P01') ||
-    message.includes('dashboard_change_history') && message.includes('not found') ||
+    (message.includes('dashboard_change_history') && message.includes('not found')) ||
     message.includes('schema cache')
   );
 }
@@ -730,7 +730,11 @@ export function startDashboardServer(
             body: JSON.stringify(row),
           });
           const previousModules = { ...defaults, ...(previous.modules ?? {}) };
-          const changedFields: Array<{ field: string; before: unknown; after: unknown }> = [];
+          const changedFields: Array<{
+            field: string;
+            before: unknown;
+            after: unknown;
+          }> = [];
           if (previous.log_channel_id !== logId) {
             changedFields.push({
               field: 'log_channel_id',
