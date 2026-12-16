@@ -186,6 +186,8 @@ for (const page of ['guide.html', 'community.html', 'privacy.html', 'terms.html'
 }
 if (!css.includes('overflow-x:clip') || !css.includes('.ambient-two'))
   failures.push('Horizontal overflow safeguards are missing');
+if (!css.includes('.page > h1') || !css.includes('.page .section-intro h2') || !css.includes('background-clip:text'))
+  failures.push('Shared gradient heading accents are missing from interior pages');
 if (!css.includes('fonts.googleapis.com/css2?family=Inter'))
   failures.push('Inter font is not loaded');
 if (!css.includes('.top.menu-open .menu-toggle span:nth-child(1)'))
