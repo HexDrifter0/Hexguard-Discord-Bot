@@ -506,7 +506,9 @@ describe('ticket staff authorization', () => {
 
   it('treats an Administrator as ticket staff without a configured staff role', async () => {
     const member = {
-      permissions: { has: (permission: bigint) => permission === PermissionFlagsBits.Administrator },
+      permissions: {
+        has: (permission: bigint) => permission === PermissionFlagsBits.Administrator,
+      },
       roles: { cache: new Map() },
     };
     const guild = {

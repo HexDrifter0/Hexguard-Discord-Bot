@@ -1006,14 +1006,18 @@ async function handleDmComponent(
 
 client.on(Events.InteractionCreate, async (i) => {
   if (i.isModalSubmit() && i.customId.startsWith('tickets:')) {
-    await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket modal failed', () =>
-      handleTicketModal(i),
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket modal failed',
+      () => handleTicketModal(i),
     );
     return;
   }
   if (i.isButton() && i.customId.startsWith('tickets:')) {
-    await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket button failed', () =>
-      handleTicketButton(i),
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket button failed',
+      () => handleTicketButton(i),
     );
     return;
   }
@@ -1092,14 +1096,18 @@ client.on(Events.InteractionCreate, async (i) => {
   try {
     const commandName = normalizeCommand(i.commandName);
     if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
-      await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket setup failed', () =>
-        setupTicketPanels(i),
+      await runTicketHandlerSafely(
+        i as unknown as TicketErrorInteraction,
+        'Ticket setup failed',
+        () => setupTicketPanels(i),
       );
       return;
     }
     if (commandName === 'tickets' && i.options.getSubcommand() === 'status') {
-      await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket status failed', () =>
-        updateTicketDepartmentStatusCommand(i),
+      await runTicketHandlerSafely(
+        i as unknown as TicketErrorInteraction,
+        'Ticket status failed',
+        () => updateTicketDepartmentStatusCommand(i),
       );
       return;
     }
