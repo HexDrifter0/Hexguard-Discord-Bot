@@ -71,7 +71,9 @@ function asBigInt(value: unknown): bigint {
   return 0n;
 }
 
-function permissionGrant(bits: bigint): 'administrator-grant' | 'dangerous-permission-grant' | null {
+function permissionGrant(
+  bits: bigint,
+): 'administrator-grant' | 'dangerous-permission-grant' | null {
   if ((bits & PermissionFlagsBits.Administrator) !== 0n) return 'administrator-grant';
   return (bits & dangerousPermissions) !== 0n ? 'dangerous-permission-grant' : null;
 }
@@ -185,7 +187,9 @@ export class AntiNukeWindow {
   }
 
   clearGuild(guildId: string) {
-    for (const key of this.events.keys()) if (key.startsWith(guildId + ':')) this.events.delete(key);
+    for (const key of this.events.keys()) {
+      if (key.startsWith(guildId + ':')) this.events.delete(key);
+    }
     for (const key of this.lastAlerts.keys())
       if (key.startsWith(guildId + ':')) this.lastAlerts.delete(key);
   }
@@ -197,8 +201,14 @@ const alertCopy: Record<AntiNukeEventKind, { en: string; es: string }> = {
   'ban-kick': { en: 'Bans or kicks', es: 'Baneos o expulsiones' },
   'bot-add': { en: 'Bot added', es: 'Bot añadido' },
   'webhook-create': { en: 'Webhook created', es: 'Webhook creado' },
-  'administrator-grant': { en: 'Administrator permission granted', es: 'Permiso Administrator concedido' },
-  'dangerous-permission-grant': { en: 'Dangerous permission granted', es: 'Permiso peligroso concedido' },
+  'administrator-grant': {
+    en: 'Administrator permission granted',
+    es: 'Permiso Administrator concedido',
+  },
+  'dangerous-permission-grant': {
+    en: 'Dangerous permission granted',
+    es: 'Permiso peligroso concedido',
+  },
 };
 
 export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
@@ -213,11 +223,25 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
         : 'Unusual administrative activity was detected. This feature only alerts: it does not punish users or revert changes.',
     )
     .addFields(
-      { name: spanish ? 'Ejecutor (ID)' : 'Executor (ID)', value: '`' + alert.executorId + '`', inline: true },
-      { name: spanish ? 'Actividad' : 'Activity', value: spanish ? copy.es : copy.en, inline: true },
+      {
+        name: spanish ? 'Ejecutor (ID)' : 'Executor (ID)',
+        value: '`' + alert.executorId + '`',
+        inline: true,
+      },
+      {
+        name: spanish ? 'Actividad' : 'Activity',
+        value: spanish ? copy.es : copy.en,
+        inline: true,
+      },
       {
         name: spanish ? 'Eventos detectados' : 'Events detected',
-        value: String(alert.count) + (alert.immediate ? (spanish ? ' · inmediato' : ' · immediate') : ' / ' + alert.threshold),
+        value:
+          String(alert.count) +
+          (alert.immediate
+            ? spanish
+              ? ' · inmediato'
+              : ' · immediate'
+            : ' / ' + alert.threshold),
         inline: true,
       },
       {
@@ -226,7 +250,13 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
         inline: true,
       },
       ...(alert.targetId
-        ? [{ name: spanish ? 'Objetivo (ID)' : 'Target (ID)', value: '`' + alert.targetId + '`', inline: true }]
+        ? [
+            {
+              name: spanish ? 'Objetivo (ID)' : 'Target (ID)',
+              value: '`' + alert.targetId + '`',
+              inline: true,
+            },
+          ]
         : []),
     )
     .setFooter({ text: 'Hexguard · Anti-nuke alerts only' })
