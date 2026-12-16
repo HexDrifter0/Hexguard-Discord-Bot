@@ -121,7 +121,7 @@ describe("dashboard change history", () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(dom.window.document.querySelector('[data-module-panel="changes"] h2')?.textContent).toBe("Historial de cambios");
     expect(dom.window.document.getElementById("changes").textContent).toContain("Moderator");
-    expect(dom.window.document.getElementById("changes").textContent).toContain("webhooks module disabled");
+    expect(dom.window.document.getElementById("changes").textContent).toContain("webhooks desactivado");
     dom.window.close();
   });
 
