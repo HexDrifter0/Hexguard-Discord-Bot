@@ -33,9 +33,30 @@ export function calculateScore(findings: Finding[]): number {
   );
   return Math.max(0, Math.min(100, Math.round(100 - total)));
 }
-export function runAudit(g: GuildSnapshot, rules: Rule[] = RULES): AuditResult {
+export type AuditModules = Record<AuditCategory, boolean>;
+export const DEFAULT_AUDIT_MODULES: AuditModules = {
+  roles: true,
+  channels: true,
+  settings: true,
+  bots: true,
+  webhooks: true,
+};
+const MODULE_LABELS: Record<AuditCategory, string> = {
+  roles: 'Roles',
+  channels: 'Channels',
+  settings: 'Settings',
+  bots: 'Bots',
+  webhooks: 'Webhooks',
+};
+export function runAudit(
+  g: GuildSnapshot,
+  rules: Rule[] = RULES,
+  modules: AuditModules = DEFAULT_AUDIT_MODULES,
+): AuditResult {
   const findings: Finding[] = [];
   for (const r of rules) {
+    const ruleCategory = CATEGORY_BY_RULE[r.id];
+    if (ruleCategory && !modules[ruleCategory]) continue;
     try {
       findings.push(
         ...r
@@ -43,6 +64,7 @@ export function runAudit(g: GuildSnapshot, rules: Rule[] = RULES): AuditResult {
           .map((f) => ({ ...f, category: f.category ?? CATEGORY_BY_RULE[f.rule] ?? 'settings' })),
       );
     } catch (e) {
+      if (ruleCategory && !modules[ruleCategory]) continue;
       findings.push({
         rule: r.id,
         severity: 'info',
@@ -55,8 +77,24 @@ export function runAudit(g: GuildSnapshot, rules: Rule[] = RULES): AuditResult {
       });
     }
   }
+  const enabledFindings = findings.filter((finding) => {
+    const category = finding.category ?? CATEGORY_BY_RULE[finding.rule] ?? 'settings';
+    return modules[category];
+  });
+  for (const category of Object.keys(modules) as AuditCategory[]) {
+    if (!modules[category]) {
+      enabledFindings.push({
+        rule: 'module-disabled-' + category,
+        severity: 'info',
+        title: 'Módulo desactivado en el panel / Module disabled in the dashboard',
+        detail:
+          MODULE_LABELS[category] +
+          ' checks were skipped because this module is disabled in the dashboard.',
+      });
+    }
+  }
   const unique = new Map<string, Finding>();
-  for (const f of findings) {
+  for (const f of enabledFindings) {
     const key = f.title.trim().toLocaleLowerCase();
     if (!unique.has(key)) unique.set(key, f);
   }
