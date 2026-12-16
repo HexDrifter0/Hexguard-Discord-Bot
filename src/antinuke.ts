@@ -249,33 +249,78 @@ export function validateAntiNukeSettings(
     ['windowSeconds', 10, 3600],
     ['cooldownSeconds', 10, 3600],
   ] as const;
-  if (typeof enabled !== 'boolean') return { error: error('Anti-nuke enabled must be a boolean.', 'El estado de Anti-nuke debe ser verdadero o falso.') };
-  if (logChannelId !== null && typeof logChannelId !== 'string')
-    return { error: error('Select a valid text log channel.', 'Selecciona un canal de texto válido para los avisos.') };
-  if (enabled && !logChannelId) return { error: error('Choose a log channel before enabling Anti-nuke.', 'Selecciona un canal de logs antes de activar Anti-nuke.') };
-  const logChannel = typeof logChannelId === 'string' ? guild.channels.cache.get(logChannelId) : null;
+  if (typeof enabled !== 'boolean') {
+    return {
+      error: error(
+        'Anti-nuke enabled must be a boolean.',
+        'El estado de Anti-nuke debe ser verdadero o falso.',
+      ),
+    };
+  }
+  if (logChannelId !== null && typeof logChannelId !== 'string') {
+    return {
+      error: error(
+        'Select a valid text log channel.',
+        'Selecciona un canal de texto válido para los avisos.',
+      ),
+    };
+  }
+  if (enabled && !logChannelId) {
+    return {
+      error: error(
+        'Choose a log channel before enabling Anti-nuke.',
+        'Selecciona un canal de logs antes de activar Anti-nuke.',
+      ),
+    };
+  }
+  const logChannel =
+    typeof logChannelId === 'string' ? guild.channels.cache.get(logChannelId) : null;
   if (
     typeof logChannelId === 'string' &&
     logChannel?.type !== ChannelType.GuildText &&
     logChannel?.type !== ChannelType.GuildAnnouncement
   ) {
-    return { error: error('The log channel must be a text or announcement channel in this server.', 'El canal de logs debe ser un canal de texto o anuncios de este servidor.') };
+    return {
+      error: error(
+        'The log channel must be a text or announcement channel in this server.',
+        'El canal de logs debe ser un canal de texto o anuncios de este servidor.',
+      ),
+    };
   }
+  const fieldLabels: Record<string, [string, string]> = {
+    channelDeleteThreshold: ['Channel deletion threshold', 'Umbral de eliminación de canales'],
+    roleDeleteThreshold: ['Role deletion threshold', 'Umbral de eliminación de roles'],
+    banKickThreshold: ['Ban/kick threshold', 'Umbral de baneos/expulsiones'],
+    windowSeconds: ['Sliding window', 'Ventana deslizante'],
+    cooldownSeconds: ['Alert cooldown', 'Enfriamiento de alertas'],
+  };
   const values: Record<string, number> = {};
   for (const [key, min, max] of numericFields) {
     const value = input[key];
-    if (!Number.isSafeInteger(value) || Number(value) < min || Number(value) > max)
-      const labels: Record<string, [string, string]> = { channelDeleteThreshold: ['Channel deletion threshold', 'Umbral de eliminación de canales'], roleDeleteThreshold: ['Role deletion threshold', 'Umbral de eliminación de roles'], banKickThreshold: ['Ban/kick threshold', 'Umbral de baneos/expulsiones'], windowSeconds: ['Sliding window', 'Ventana deslizante'], cooldownSeconds: ['Alert cooldown', 'Enfriamiento de alertas'] };\n      const label = labels[key] ?? [key, key];\n      return { error: error(label[0] + ' must be a whole number between ' + min + ' and ' + max + '.', label[1] + ' debe ser un número entero entre ' + min + ' y ' + max + '.') };
-    values[key] = Number(value);
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
+      const label = fieldLabels[key] ?? [key, key];
+      return {
+        error: error(
+          label[0] + ' must be a whole number between ' + min + ' and ' + max + '.',
+          label[1] + ' debe ser un número entero entre ' + min + ' y ' + max + '.',
+        ),
+      };
+    }
+    values[key] = value;
   }
   const trusted = input.trustedUserIds;
   if (
     !Array.isArray(trusted) ||
     trusted.length > 100 ||
-    trusted.some((id) => typeof id !== 'string' || !/^\\d{17,20}$/.test(id)) ||
+    trusted.some((id) => typeof id !== 'string' || !/^\d{17,20}$/.test(id)) ||
     new Set(trusted).size !== trusted.length
   ) {
-    return { error: error('Trusted users must be up to 100 unique Discord user IDs.', 'La lista de confianza admite hasta 100 IDs de Discord únicos.') };
+    return {
+      error: error(
+        'Trusted users must be up to 100 unique Discord user IDs.',
+        'La lista de confianza admite hasta 100 IDs de Discord únicos.',
+      ),
+    };
   }
   return {
     value: {
