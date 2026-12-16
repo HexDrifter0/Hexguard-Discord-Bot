@@ -47,7 +47,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Install Playwright Chromium
-        if: env.MODE == 'release'
+        if: env.MODE == 'release' || env.MODE == 'intro'
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
@@ -56,11 +56,7 @@ jobs:
         run: node scripts/render-release-slides.mjs
       - name: Prepare introduction carousel
         if: env.MODE == 'intro'
-        run: |
-          test -f docs/social/intro/caption.txt
-          for image in intro-1.png intro-2.png intro-3.png intro-4.png; do
-            test -f "docs/social/intro/$image"
-          done
+        run: node scripts/render-intro-slides.mjs
       - name: Build release caption
         if: env.MODE == 'release'
         run: node scripts/build-social-caption.mjs > "docs/social/$RELEASE_TAG/caption.txt"
