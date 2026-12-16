@@ -770,7 +770,7 @@ export function startDashboardServer(
         });
         return;
       }
-      json(res, 500, { error: error instanceof Error ? error.message : 'Internal server error' });
+      json(res, 500, { error: 'Internal server error' });
     }
   });
   server.listen(port, '0.0.0.0', () =>
