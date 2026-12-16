@@ -1,8 +1,5 @@
 const TURNSTILE_SITEVERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const ALLOWED_TURNSTILE_HOSTNAMES = new Set([
-  'hexdrifter0.github.io',
-  'hexguard.pages.dev',
-]);
+const ALLOWED_TURNSTILE_HOSTNAMES = new Set(['hexdrifter0.github.io', 'hexguard.pages.dev']);
 
 export function isAllowedTurnstileHostname(hostname: unknown): hostname is string {
   if (typeof hostname !== 'string') return false;
