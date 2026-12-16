@@ -1,3 +1,6 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
 export function buildCaption({ title, tag, notes = "" }) {
   const clean = (value) => String(value ?? "")
     .replace(/<[^>]*>/g, " ")
@@ -9,7 +12,9 @@ export function buildCaption({ title, tag, notes = "" }) {
 
   const heading = clean(title) || clean(tag) || "Latest release";
   const detail = clean(notes);
-  const summary = detail ? detail.slice(0, 420).replace(/\s+\S*$/, (match) => match.length > 35 ? "" : match) : "A new step forward in practical Discord server security.";
+  const summary = detail
+    ? detail.slice(0, 420).replace(/\s+\S*$/, (match) => match.length > 35 ? "" : match)
+    : "A new step forward in practical Discord server security.";
   return [
     `🛡️ HEXGUARD — ${heading} (${tag})`,
     "",
@@ -23,12 +28,24 @@ export function buildCaption({ title, tag, notes = "" }) {
   ].join("\n");
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const fs = await import("node:fs");
-  const caption = buildCaption({
+async function releaseContext() {
+  if (process.env.GITHUB_EVENT_PATH) {
+    const fs = await import("node:fs/promises");
+    const event = JSON.parse(await fs.readFile(process.env.GITHUB_EVENT_PATH, "utf8"));
+    const release = event.release ?? {};
+    return {
+      title: release.name || release.tag_name || process.env.GITHUB_REF_NAME,
+      tag: release.tag_name || process.env.GITHUB_REF_NAME,
+      notes: release.body || ""
+    };
+  }
+  return {
     title: process.env.RELEASE_TITLE,
     tag: process.env.RELEASE_TAG,
     notes: process.env.RELEASE_NOTES
-  });
-  fs.writeFileSync(1, caption);
+  };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  process.stdout.write(buildCaption(await releaseContext()));
 }
