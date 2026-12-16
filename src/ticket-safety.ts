@@ -23,9 +23,7 @@ export function getTicketSchemaErrorMessage(
     ? 'El módulo de tickets aún no está activado. Un administrador debe aplicar ' +
         migrationFile +
         '.'
-    : 'The tickets module is not enabled yet. An administrator must apply ' +
-        migrationFile +
-        '.';
+    : 'The tickets module is not enabled yet. An administrator must apply ' + migrationFile + '.';
 }
 
 export function getTicketSetupErrorMessage(error: unknown, locale: string): string | null {
