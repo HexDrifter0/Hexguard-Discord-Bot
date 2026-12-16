@@ -1,7 +1,8 @@
 import { setTimeout as delay } from "node:timers/promises";
 import fs from "node:fs/promises";
 
-const tag = process.env.RELEASE_TAG || "preview";
+const rawTag = process.env.RELEASE_TAG || process.env.GITHUB_REF_NAME || "preview";
+const tag = rawTag.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/\.\./g, "-");
 const base = (process.env.PUBLIC_BASE_URL || "https://hexdrifter0.github.io/Hexguard-Discord-Bot").replace(/\/$/, "");
 const dir = `docs/social/${tag}`;
 const files = (await fs.readdir(dir)).filter((file) => /^slide-\d+\.jpg$/.test(file)).sort();
