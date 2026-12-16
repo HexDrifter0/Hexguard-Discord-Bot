@@ -3,7 +3,7 @@ import { REST, Routes } from 'discord.js';
 import { commands } from './commands.js';
 
 type CommandPayload = Record<string, unknown>;
-type RegistrationRest = Pick<REST, 'get' | 'put'>;
+export type RegistrationRest = Pick<REST, 'get' | 'put'>;
 type Logger = Pick<Console, 'log' | 'error'>;
 type Wait = (milliseconds: number) => Promise<void>;
 
