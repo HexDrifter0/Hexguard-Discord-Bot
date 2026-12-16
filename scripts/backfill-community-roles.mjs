@@ -15,8 +15,7 @@ if (!token || !guildId || !roleId || !base || !serviceKey) {
 
 async function claimSlot(userId) {
   const endpoint =
-    (base.endsWith('/') ? base.slice(0, -1) : base) +
-    '/rest/v1/rpc/claim_early_supporter_slot';
+    (base.endsWith('/') ? base.slice(0, -1) : base) + '/rest/v1/rpc/claim_early_supporter_slot';
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -28,10 +27,7 @@ async function claimSlot(userId) {
   });
   if (!response.ok) {
     throw new Error(
-      'Slot claim failed (' +
-        response.status +
-        '): ' +
-        (await response.text()).slice(0, 300),
+      'Slot claim failed (' + response.status + '): ' + (await response.text()).slice(0, 300),
     );
   }
   const result = await response.json();
@@ -51,16 +47,12 @@ client.once('ready', async () => {
     const guild = await client.guilds.fetch(guildId);
     const role = await guild.roles.fetch(roleId);
     if (!role) {
-      throw new Error(
-        'EARLY_SUPPORTER_ROLE_ID does not exist in COMMUNITY_GUILD_ID.',
-      );
+      throw new Error('EARLY_SUPPORTER_ROLE_ID does not exist in COMMUNITY_GUILD_ID.');
     }
     const members = await guild.members.fetch();
     const humans = [...members.values()]
       .filter((member) => !member.user.bot)
-      .sort(
-        (a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0),
-      );
+      .sort((a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0));
 
     let assigned = 0;
     let skipped = 0;
