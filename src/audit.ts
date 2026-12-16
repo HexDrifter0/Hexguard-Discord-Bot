@@ -41,6 +41,7 @@ export const DEFAULT_AUDIT_MODULES: AuditModules = {
   bots: true,
   webhooks: true,
 };
+const MODULE_CATEGORIES: AuditCategory[] = ['roles', 'channels', 'settings', 'bots', 'webhooks'];
 const MODULE_LABELS: Record<AuditCategory, string> = {
   roles: 'Roles',
   channels: 'Channels',
@@ -81,7 +82,7 @@ export function runAudit(
     const category = finding.category ?? CATEGORY_BY_RULE[finding.rule] ?? 'settings';
     return modules[category];
   });
-  for (const category of Object.keys(modules) as AuditCategory[]) {
+  for (const category of MODULE_CATEGORIES) {
     if (!modules[category]) {
       enabledFindings.push({
         rule: 'module-disabled-' + category,
