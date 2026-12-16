@@ -297,7 +297,7 @@ export function startDashboardServer(
       if (match) {
         const id = match[1]!,
           section = match[2] ?? 'overview',
-          guild = await authorized(client, current.value, id);
+          guild = await authorized(client, { ...current.value, id: current.id }, id);
         if (!guild) {
           json(res, 403, { error: 'Manage Server required and Hexguard must be in the server' });
           return;
