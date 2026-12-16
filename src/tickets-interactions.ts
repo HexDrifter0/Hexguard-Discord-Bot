@@ -67,9 +67,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     },
   ];
   const decisionsChannel = i.options.getChannel('decisions_channel') as
-    | TextChannel
-    | NewsChannel
-    | null;
+    TextChannel | NewsChannel | null;
   const botMember = i.guild.members.me;
   if (!botMember) throw new Error('The bot member could not be resolved.');
 
@@ -85,7 +83,13 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
 
   if (decisionsChannel) {
     const permissions = decisionsChannel.permissionsFor(botMember);
-    if (!permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
+    if (
+      !permissions?.has([
+        PermissionFlagsBits.ViewChannel,
+        PermissionFlagsBits.SendMessages,
+        PermissionFlagsBits.EmbedLinks,
+      ])
+    ) {
       await i.editReply(
         isSpanish(i.locale)
           ? 'El bot necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal público de decisiones.'
@@ -180,7 +184,6 @@ async function isTicketStaff(
   return isTicketStaffMember(roleIds, member.roles.cache.keys());
 }
 
-
 async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
   const collected = [];
   let before: string | undefined;
@@ -192,9 +195,7 @@ async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
     if (batch.size < 100 || collected.length >= 1000) break;
   }
 
-  const ordered = collected
-    .sort((a, b) => a.createdTimestamp - b.createdTimestamp)
-    .slice(0, 1000);
+  const ordered = collected.sort((a, b) => a.createdTimestamp - b.createdTimestamp).slice(0, 1000);
   const content = ordered
     .map((message) => {
       const attachments = [...message.attachments.values()].map((file) => file.url);
@@ -212,7 +213,11 @@ async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
     })
     .join('\\n\\n')
     .slice(0, 200000);
-  await createTicketTranscript(caseId, content || 'No messages were available in this thread.', ordered.length);
+  await createTicketTranscript(
+    caseId,
+    content || 'No messages were available in this thread.',
+    ordered.length,
+  );
 }
 
 export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInteraction) {
@@ -231,7 +236,9 @@ export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInt
   const channel = await i.guild.channels.fetch(config.panel_channel_id);
   if (!channel || channel.type !== ChannelType.GuildText) {
     await i.editReply(
-      isSpanish(i.locale) ? 'No se encuentra el canal del departamento.' : 'Department channel not found.',
+      isSpanish(i.locale)
+        ? 'No se encuentra el canal del departamento.'
+        : 'Department channel not found.',
     );
     return;
   }
@@ -423,7 +430,9 @@ export async function handleTicketButton(i: ButtonInteraction) {
     }
     await updateTicketCase(id, { status: 'closed', closed_at: new Date().toISOString() });
     await i.reply({
-      content: isSpanish(i.locale) ? 'Caso cerrado. Transcript guardado.' : 'Ticket closed. Transcript saved.',
+      content: isSpanish(i.locale)
+        ? 'Caso cerrado. Transcript guardado.'
+        : 'Ticket closed. Transcript saved.',
       flags: MessageFlags.Ephemeral,
     });
   }
@@ -651,7 +660,10 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
     if (settings.decisions_channel_id) {
       try {
         const target = await i.guild.channels.fetch(settings.decisions_channel_id);
-        if (target && (target.type === ChannelType.GuildText || target.type === ChannelType.GuildAnnouncement)) {
+        if (
+          target &&
+          (target.type === ChannelType.GuildText || target.type === ChannelType.GuildAnnouncement)
+        ) {
           const requester = await i.guild.members.fetch(ticket.user_id).catch(() => null);
           const cooldownSeconds = Number(settings.cooldowns.appeal ?? 0);
           const nextAppealAt =

@@ -370,14 +370,24 @@ export async function saveTicketSetup(
 
 export async function getTicketSettings(
   guildId: string,
-): Promise<{ staff_role_ids: string[]; cooldowns: Record<string, number>; decisions_channel_id: string | null }> {
+): Promise<{
+  staff_role_ids: string[];
+  cooldowns: Record<string, number>;
+  decisions_channel_id: string | null;
+}> {
   const rows = await ticketsDb(
     'tickets_settings?guild_id=eq.' +
       encodeURIComponent(guildId) +
       '&select=staff_role_ids,cooldowns,decisions_channel_id',
   );
   const row = Array.isArray(rows)
-    ? (rows[0] as { staff_role_ids?: string[]; cooldowns?: Record<string, number>; decisions_channel_id?: string | null } | undefined)
+    ? (rows[0] as
+        | {
+            staff_role_ids?: string[];
+            cooldowns?: Record<string, number>;
+            decisions_channel_id?: string | null;
+          }
+        | undefined)
     : undefined;
 
   return {
@@ -390,7 +400,11 @@ export async function getTicketSettings(
 export async function getTicketDepartment(
   guildId: string,
   key: TicketDepartmentKey,
-): Promise<{ panel_channel_id: string; status: TicketDepartmentStatus; status_message_id: string | null } | null> {
+): Promise<{
+  panel_channel_id: string;
+  status: TicketDepartmentStatus;
+  status_message_id: string | null;
+} | null> {
   const rows = await ticketsDb(
     'tickets_departments?guild_id=eq.' +
       encodeURIComponent(guildId) +
@@ -400,7 +414,13 @@ export async function getTicketDepartment(
   );
 
   return Array.isArray(rows)
-    ? ((rows[0] as { panel_channel_id: string; status: TicketDepartmentStatus; status_message_id: string | null } | undefined) ?? null)
+    ? ((rows[0] as
+        | {
+            panel_channel_id: string;
+            status: TicketDepartmentStatus;
+            status_message_id: string | null;
+          }
+        | undefined) ?? null)
     : null;
 }
 
@@ -504,7 +524,6 @@ export async function getTicketCase(id: number): Promise<TicketCase | null> {
   return Array.isArray(rows) ? ((rows[0] as TicketCase | undefined) ?? null) : null;
 }
 
-
 export async function updateTicketDepartmentStatus(
   guildId: string,
   key: TicketDepartmentKey,
@@ -519,12 +538,20 @@ export async function updateTicketDepartmentStatus(
     {
       method: 'PATCH',
       headers: { Prefer: 'return=minimal' },
-      body: JSON.stringify({ status, status_message_id: statusMessageId, updated_at: new Date().toISOString() }),
+      body: JSON.stringify({
+        status,
+        status_message_id: statusMessageId,
+        updated_at: new Date().toISOString(),
+      }),
     },
   );
 }
 
-export async function createTicketTranscript(caseId: number, content: string, messageCount: number) {
+export async function createTicketTranscript(
+  caseId: number,
+  content: string,
+  messageCount: number,
+) {
   await ticketsDb('tickets_transcripts', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },

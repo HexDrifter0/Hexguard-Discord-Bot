@@ -277,7 +277,10 @@ export const ticketsCommand = new SlashCommandBuilder()
           .setName('decisions_channel')
           .setDescription('Optional public channel for ticket decisions')
           .setDescriptionLocalizations(
-            descriptions('Optional public channel for ticket decisions', 'Canal público opcional para decisiones'),
+            descriptions(
+              'Optional public channel for ticket decisions',
+              'Canal público opcional para decisiones',
+            ),
           )
           .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setRequired(false),
@@ -334,7 +337,10 @@ export const ticketsCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('estado'))
       .setDescription('Set a department status and update its status embed')
       .setDescriptionLocalizations(
-        descriptions('Set a department status and update its status embed', 'Cambia el estado de un departamento y actualiza su embed'),
+        descriptions(
+          'Set a department status and update its status embed',
+          'Cambia el estado de un departamento y actualiza su embed',
+        ),
       )
       .addStringOption((o) =>
         o
@@ -352,12 +358,11 @@ export const ticketsCommand = new SlashCommandBuilder()
         o
           .setName('status')
           .setDescription('Department availability')
-          .setDescriptionLocalizations(descriptions('Department availability', 'Disponibilidad del departamento'))
+          .setDescriptionLocalizations(
+            descriptions('Department availability', 'Disponibilidad del departamento'),
+          )
           .setRequired(true)
-          .addChoices(
-            { name: 'Open', value: 'open' },
-            { name: 'Paused', value: 'paused' },
-          ),
+          .addChoices({ name: 'Open', value: 'open' }, { name: 'Paused', value: 'paused' }),
       ),
   );
 export const commands = [
