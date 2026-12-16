@@ -9,7 +9,7 @@ afterEach(() => {
 });
 
 describe('dashboard audit modules', () => {
-  it('skips disabled category checks, excludes their penalties, and reports the disabled module', () => {
+  it('skips disabled checks, excludes their penalties, and reports the disabled module', () => {
     const guild = messyGuild();
     const enabled = runAudit(guild);
     const disabled = runAudit(guild, undefined, { ...DEFAULT_AUDIT_MODULES, roles: false });
