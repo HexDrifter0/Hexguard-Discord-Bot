@@ -29,7 +29,7 @@ const escapeHtml = (value) =>
       '<': '&lt;',
       '>': '&gt;',
       '"': '&quot;',
-      "'': '&#39;",
+      "'": '&#39;',
     })[char],
   );
 const bullets = notes
