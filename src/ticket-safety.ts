@@ -20,12 +20,12 @@ export function getTicketSchemaErrorMessage(
 ): string | null {
   if (!isMissingTicketsSchemaError(error)) return null;
   return locale.toLowerCase().startsWith('es')
-    ? 'Faltan las tablas del módulo de tickets en Supabase. Aplica la migración ' +
+    ? 'El módulo de tickets aún no está activado. Un administrador debe aplicar ' +
         migrationFile +
-        ' y vuelve a intentarlo.'
-    : 'The ticket tables are missing in Supabase. Apply the ' +
+        '.'
+    : 'The tickets module is not enabled yet. An administrator must apply ' +
         migrationFile +
-        ' migration and try again.';
+        '.';
 }
 
 export function getTicketSetupErrorMessage(error: unknown, locale: string): string | null {
