@@ -23,15 +23,20 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Apply repository Prettier configuration
-        run: npx prettier --write scripts/build-social-caption.mjs scripts/publish-instagram-carousel.mjs scripts/render-release-slides.mjs scripts/wait-for-social-images.mjs
-      - name: Commit formatted scripts
+        run: npx prettier --write "scripts/**/*.mjs" "tests/**/*.mjs"
+      - name: Commit formatted files
         run: |
-          if git diff --quiet -- scripts/*.mjs; then
-            echo "No formatting changes."
-            exit 0
+          if ! git diff --quiet -- scripts tests; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -- scripts tests
+            git commit -m "style(social): apply repository Prettier formatting"
+            git push origin HEAD:feat/instagram-release-carousel
           fi
+      - name: Remove temporary formatter workflow
+        run: |
+          git rm .github/workflows/format-social-once.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- scripts/build-social-caption.mjs scripts/publish-instagram-carousel.mjs scripts/render-release-slides.mjs scripts/wait-for-social-images.mjs
-          git commit -m "style(social): apply repository Prettier formatting"
+          git commit -m "chore(ci): remove temporary social formatter"
           git push origin HEAD:feat/instagram-release-carousel
