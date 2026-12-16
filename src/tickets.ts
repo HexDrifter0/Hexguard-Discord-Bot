@@ -368,9 +368,7 @@ export async function saveTicketSetup(
   }
 }
 
-export async function getTicketSettings(
-  guildId: string,
-): Promise<{
+export async function getTicketSettings(guildId: string): Promise<{
   staff_role_ids: string[];
   cooldowns: Record<string, number>;
   decisions_channel_id: string | null;
