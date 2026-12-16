@@ -29,7 +29,7 @@ const sessions = new Map<
 const states = new Map<string, number>();
 const turnstileProofs = new Map<string, number>();
 const TURNSTILE_PROOF_TTL = 5 * 60 * 1000;
-const TURNSTILE_LOGIN_URL = 'https://hexguard.pages.dev/dashboard.html?turnstile=required';
+const TURNSTILE_LOGIN_URL = 'https://hexdrifter0.github.io/Hexguard-Discord-Bot/dashboard.html?turnstile=required';
 const defaults = { roles: true, channels: true, settings: true, bots: true, webhooks: true };
 const DASHBOARD_FIX_TTL = 10 * 60 * 1000;
 const MODULE_DISABLED_MESSAGE =
