@@ -1,7 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { INVITE_LINKS } from './invites.js';
 import 'dotenv/config';
-import { startDashboardServer, saveAuditHistory, consumeDmAiQuota } from './dashboard-api.js';
+import {
+  startDashboardServer,
+  saveAuditHistory,
+  consumeDmAiQuota,
+  getGuildModules,
+} from './dashboard-api.js';
 import {
   ActionRowBuilder,
   AttachmentBuilder,
@@ -28,6 +33,7 @@ import { buildHelpEmbed } from './commandHelp.js';
 import { commands } from './commands.js';
 import { registerCommands } from './registerCommands.js';
 import { buildFixActions, type FixAction } from './fix.js';
+import { isFixActionModuleEnabled } from './fix-modules.js';
 import {
   applyFixAction,
   undoFixAction,
@@ -35,6 +41,20 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
+import {
+  getTicketSchemaErrorMessage,
+  getTicketSetupErrorMessage,
+  getTicketStatusErrorMessage,
+  runTicketHandlerSafely,
+  type TicketErrorInteraction,
+} from './ticket-safety.js';
+import {
+  handleTicketButton,
+  handleTicketFaqMenu,
+  handleTicketModal,
+  setupTicketPanels,
+  updateTicketDepartmentStatusCommand,
+} from './tickets-interactions.js';
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
@@ -52,6 +72,10 @@ const intents = [
 ];
 if (presences) intents.push(GatewayIntentBits.GuildPresences);
 const client = new Client({ intents, partials: [Partials.Channel] });
+process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
+process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
+client.on('error', (error) => console.error('Discord client error:', error));
+client.on('shardError', (error) => console.error('Discord shard error:', error));
 client.once(Events.ClientReady, (c) => console.log('Conectado como ' + c.user.tag));
 const commandAliases: Record<string, string> = {
   auditoria: 'audit',
@@ -457,10 +481,8 @@ async function handleFixButton(i: ButtonInteraction) {
 async function dmEligibleGuilds(userId: string) {
   const eligible: Guild[] = [];
   for (const guild of client.guilds.cache.values()) {
-    try {
-      const member = await guild.members.fetch(userId);
-      if (member.permissions.has(PermissionFlagsBits.ManageGuild)) eligible.push(guild);
-    } catch {}
+    const member = await guild.members.fetch(userId).catch(() => null);
+    if (member?.permissions.has(PermissionFlagsBits.ManageGuild)) eligible.push(guild);
   }
   return eligible;
 }
@@ -474,7 +496,10 @@ function dmSession(userId: string) {
 }
 async function dmBuildActions(guild: Guild) {
   const snapshot = await collect(guild, presences);
-  return buildFixActions(snapshot, 'en');
+  const modules = await getGuildModules(guild.id);
+  return buildFixActions(snapshot, 'en').filter((action) =>
+    isFixActionModuleEnabled(action, modules),
+  );
 }
 async function dmGeneratePlan(
   userId: string,
@@ -495,7 +520,11 @@ async function dmGeneratePlan(
     session.stage = 'prompt';
     session.createdAt = Date.now();
     dmSessions.set(userId, session);
-    const audit = runAudit(await collect(guild, presences));
+    const audit = runAudit(
+      await collect(guild, presences),
+      undefined,
+      await getGuildModules(guild.id),
+    );
     const spanish = isSpanishRequest(request);
     await channel.send(noFixesReply(audit.score, spanish));
     return;
@@ -982,6 +1011,33 @@ async function handleDmComponent(
 }
 
 client.on(Events.InteractionCreate, async (i) => {
+  if (i.isModalSubmit() && i.customId.startsWith('tickets:')) {
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket modal failed',
+      () => handleTicketModal(i),
+      getTicketSchemaErrorMessage,
+    );
+    return;
+  }
+  if (i.isButton() && i.customId.startsWith('tickets:')) {
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket button failed',
+      () => handleTicketButton(i),
+      getTicketSchemaErrorMessage,
+    );
+    return;
+  }
+  if (i.isStringSelectMenu() && i.customId.startsWith('tickets:faq:')) {
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket FAQ failed',
+      () => handleTicketFaqMenu(i),
+      getTicketSchemaErrorMessage,
+    );
+    return;
+  }
   if (i.isButton() && i.customId.startsWith('dm:')) {
     await handleDmComponent(i);
     return;
@@ -1050,6 +1106,24 @@ client.on(Events.InteractionCreate, async (i) => {
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     const commandName = normalizeCommand(i.commandName);
+    if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
+      await runTicketHandlerSafely(
+        i as unknown as TicketErrorInteraction,
+        'Ticket setup failed',
+        () => setupTicketPanels(i),
+        getTicketSetupErrorMessage,
+      );
+      return;
+    }
+    if (commandName === 'tickets' && i.options.getSubcommand() === 'status') {
+      await runTicketHandlerSafely(
+        i as unknown as TicketErrorInteraction,
+        'Ticket status failed',
+        () => updateTicketDepartmentStatusCommand(i),
+        getTicketStatusErrorMessage,
+      );
+      return;
+    }
     if (commandName === 'help') {
       await i.editReply({
         embeds: [buildHelpEmbed(commands, i.locale.toLowerCase().startsWith('es'))],
@@ -1103,7 +1177,7 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     const snap = await collect(i.guild, presences);
-    const result = runAudit(snap);
+    const result = runAudit(snap, undefined, await getGuildModules(i.guild.id));
     if (commandName === 'audit') {
       const sub = normalizeSubcommand(i.options.getSubcommand());
       const category = sub === 'full' ? null : sub;

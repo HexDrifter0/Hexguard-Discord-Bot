@@ -1,10 +1,11 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { EmbedBuilder, type Client } from 'discord.js';
+import { ChannelType, EmbedBuilder, type Client, type Guild } from 'discord.js';
 import { collect } from './collect.js';
 import { runAudit } from './audit.js';
 import { buildFixActions } from './fix.js';
+import { isFixActionModuleEnabled } from './fix-modules.js';
 import {
   applyFixAction,
   undoFixAction,
@@ -12,6 +13,7 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { DiscordApiError, createDiscordGuildCache } from './discord-guild-cache.js';
+import { isMissingTicketsSchemaError } from './tickets.js';
 const SESSION_TTL = 12 * 60 * 60 * 1000,
   STATE_TTL = 5 * 60 * 1000;
 const sessions = new Map<
@@ -26,6 +28,8 @@ const sessions = new Map<
 const states = new Map<string, number>();
 const defaults = { roles: true, channels: true, settings: true, bots: true, webhooks: true };
 const DASHBOARD_FIX_TTL = 10 * 60 * 1000;
+const MODULE_DISABLED_MESSAGE =
+  'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.';
 type PendingDashboardFix = {
   sessionId: string;
   userId: string;
@@ -164,6 +168,27 @@ async function db(path: string, init: RequestInit = {}) {
   return t ? JSON.parse(t) : null;
 }
 
+export async function getGuildModules(guildId: string) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ...defaults };
+  }
+  try {
+    const rows = await db('guild_settings?guild_id=eq.' + guildId + '&select=modules');
+    const saved = rows[0]?.modules;
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { ...defaults };
+    return {
+      roles: typeof saved.roles === 'boolean' ? saved.roles : defaults.roles,
+      channels: typeof saved.channels === 'boolean' ? saved.channels : defaults.channels,
+      settings: typeof saved.settings === 'boolean' ? saved.settings : defaults.settings,
+      bots: typeof saved.bots === 'boolean' ? saved.bots : defaults.bots,
+      webhooks: typeof saved.webhooks === 'boolean' ? saved.webhooks : defaults.webhooks,
+    };
+  } catch (error) {
+    console.warn('No se pudieron cargar los módulos del panel; se usarán todos activados:', error);
+    return { ...defaults };
+  }
+}
+
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const markers = ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'];
@@ -227,6 +252,154 @@ export const DASHBOARD_SECURITY = {
   oauthScopes: ['identify', 'guilds'],
   sameOrigin: true,
 };
+function ticketError(locale: string, english: string, spanish: string) {
+  return locale.toLowerCase().startsWith('es') ? spanish : english;
+}
+
+type TicketDashboardSettings = {
+  staffRoleIds: string[];
+  cooldowns: { appeal: number; report: number; support: number };
+  departments: Record<
+    'appeal' | 'report' | 'support',
+    { enabled: boolean; channelId: string | null }
+  >;
+};
+
+export function validateTicketDashboardSettings(
+  data: Record<string, unknown>,
+  guild: Guild,
+  locale = 'en',
+): { value: TicketDashboardSettings } | { error: string } {
+  const departmentKeys = ['appeal', 'report', 'support'] as const;
+  const staffRoleIds = data.staffRoleIds;
+  if (
+    !Array.isArray(staffRoleIds) ||
+    staffRoleIds.length > 5 ||
+    staffRoleIds.some(
+      (id) =>
+        typeof id !== 'string' ||
+        !/^\d{17,20}$/.test(id) ||
+        id === guild.id ||
+        !guild.roles.cache.has(id),
+    ) ||
+    new Set(staffRoleIds).size !== staffRoleIds.length
+  ) {
+    return {
+      error: ticketError(
+        locale,
+        'Select up to five existing, unique staff roles from this server.',
+        'Selecciona hasta cinco roles de staff existentes y únicos de este servidor.',
+      ),
+    };
+  }
+
+  const cooldowns = data.cooldowns;
+  if (
+    !cooldowns ||
+    typeof cooldowns !== 'object' ||
+    Array.isArray(cooldowns) ||
+    Object.keys(cooldowns).length !== departmentKeys.length ||
+    departmentKeys.some(
+      (key) =>
+        !Number.isSafeInteger((cooldowns as Record<string, unknown>)[key]) ||
+        (cooldowns as Record<string, number>)[key] < 0 ||
+        (cooldowns as Record<string, number>)[key] > 2_592_000,
+    )
+  ) {
+    return {
+      error: ticketError(
+        locale,
+        'Cooldowns must be whole seconds between 0 and 30 days.',
+        'Los tiempos de espera deben ser segundos enteros entre 0 y 30 días.',
+      ),
+    };
+  }
+
+  const departments = data.departments;
+  if (
+    !departments ||
+    typeof departments !== 'object' ||
+    Array.isArray(departments) ||
+    Object.keys(departments).length !== departmentKeys.length
+  ) {
+    return {
+      error: ticketError(
+        locale,
+        'Configure all three ticket departments.',
+        'Configura los tres departamentos de tickets.',
+      ),
+    };
+  }
+
+  const normalized = {} as TicketDashboardSettings['departments'];
+  for (const key of departmentKeys) {
+    const entry = (departments as Record<string, unknown>)[key];
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      return {
+        error: ticketError(
+          locale,
+          'Invalid department configuration.',
+          'La configuración de un departamento no es válida.',
+        ),
+      };
+    }
+    const value = entry as Record<string, unknown>;
+    if (typeof value.enabled !== 'boolean') {
+      return {
+        error: ticketError(
+          locale,
+          'Each department must have an enabled state.',
+          'Cada departamento debe indicar si está activado.',
+        ),
+      };
+    }
+    const channelId = value.channelId;
+    if (channelId !== null && (typeof channelId !== 'string' || !/^\d{17,20}$/.test(channelId))) {
+      return {
+        error: ticketError(
+          locale,
+          'Choose a valid text channel for each configured department.',
+          'Selecciona un canal de texto válido para cada departamento configurado.',
+        ),
+      };
+    }
+    if (value.enabled && !channelId) {
+      return {
+        error: ticketError(
+          locale,
+          'An enabled department needs a panel channel.',
+          'Los departamentos activos necesitan un canal para el panel.',
+        ),
+      };
+    }
+    if (channelId) {
+      const channel = guild.channels.cache.get(channelId);
+      if (!channel || channel.type !== ChannelType.GuildText) {
+        return {
+          error: ticketError(
+            locale,
+            'Panel channels must be existing text channels in this server.',
+            'Los canales del panel deben ser canales de texto existentes en este servidor.',
+          ),
+        };
+      }
+    }
+    normalized[key] = { enabled: value.enabled, channelId: channelId as string | null };
+  }
+
+  return {
+    value: {
+      staffRoleIds: [...staffRoleIds] as string[],
+      cooldowns: {
+        appeal: (cooldowns as Record<string, number>).appeal,
+        report: (cooldowns as Record<string, number>).report,
+        support: (cooldowns as Record<string, number>).support,
+      },
+      departments: normalized,
+    },
+  };
+}
+
 export function startDashboardServer(
   client: Client,
   port = Number(process.env.PORT ?? 3000),
@@ -370,7 +543,7 @@ export function startDashboardServer(
         return;
       }
       const match = url.pathname.match(
-        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
+        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|tickets|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
       );
       if (match) {
         const id = match[1]!,
@@ -402,7 +575,7 @@ export function startDashboardServer(
           }
           if (section === 'audit') {
             const snapshot = await collect(serverGuild, process.env.ENABLE_PRESENCES === 'true');
-            const audit = runAudit(snapshot);
+            const audit = runAudit(snapshot, undefined, await getGuildModules(id));
             await saveAuditHistory(id, serverGuild.name, audit.score, audit.findings);
             json(res, 200, {
               audit: {
@@ -421,7 +594,10 @@ export function startDashboardServer(
               .startsWith('es')
               ? 'es'
               : 'en';
-            const actions = buildFixActions(snapshot, locale);
+            const modules = await getGuildModules(id);
+            const actions = buildFixActions(snapshot, locale).filter((action) =>
+              isFixActionModuleEnabled(action, modules),
+            );
             const settingsRows = await db(
               'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
             );
@@ -464,6 +640,12 @@ export function startDashboardServer(
             if (!action) {
               json(res, 409, {
                 error: 'This fix is no longer available. Refresh the action list.',
+              });
+              return;
+            }
+            if (!isFixActionModuleEnabled(action, await getGuildModules(id))) {
+              json(res, 403, {
+                error: MODULE_DISABLED_MESSAGE,
               });
               return;
             }
@@ -517,6 +699,12 @@ export function startDashboardServer(
             ) {
               pendingDashboardFixes.delete(token);
               json(res, 410, { error: 'Fix preview expired. Request a new preview.' });
+              return;
+            }
+            if (!isFixActionModuleEnabled(pending.action, await getGuildModules(id))) {
+              json(res, 403, {
+                error: MODULE_DISABLED_MESSAGE,
+              });
               return;
             }
             if (pending.action.kind === 'role-permissions' && !canManageRoles(guild)) {
@@ -673,6 +861,63 @@ export function startDashboardServer(
           });
           return;
         }
+        if (req.method === 'GET' && section === 'tickets') {
+          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es')
+            ? 'es'
+            : 'en';
+          try {
+            const [settingsRows, departmentRows] = await Promise.all([
+              db('tickets_settings?guild_id=eq.' + id + '&select=staff_role_ids,cooldowns'),
+              db(
+                'tickets_departments?guild_id=eq.' +
+                  id +
+                  '&select=department_key,panel_channel_id,enabled,status,status_message_id',
+              ),
+            ]);
+            const saved = settingsRows[0] ?? {};
+            const departments = Object.fromEntries(
+              ['appeal', 'report', 'support'].map((key) => {
+                const row = departmentRows.find(
+                  (item: { department_key?: string }) => item.department_key === key,
+                );
+                return [
+                  key,
+                  {
+                    enabled: row?.enabled === true,
+                    channelId: row?.panel_channel_id ?? null,
+                  },
+                ];
+              }),
+            );
+            json(res, 200, {
+              tickets: {
+                staffRoleIds: Array.isArray(saved.staff_role_ids) ? saved.staff_role_ids : [],
+                cooldowns: {
+                  appeal: Number(saved.cooldowns?.appeal ?? 0),
+                  report: Number(saved.cooldowns?.report ?? 0),
+                  support: Number(saved.cooldowns?.support ?? 0),
+                },
+                departments,
+              },
+              roles: serverGuild.roles.cache
+                .filter((role) => role.id !== id && !role.managed)
+                .map((role) => ({ id: role.id, name: role.name })),
+              channels: serverGuild.channels.cache
+                .filter((channel) => channel.type === ChannelType.GuildText)
+                .map((channel) => ({ id: channel.id, name: channel.name ?? channel.id })),
+            });
+          } catch (error) {
+            if (!isMissingTicketsSchemaError(error)) throw error;
+            json(res, 409, {
+              error: ticketError(
+                locale,
+                'The tickets schema is not installed. Apply supabase/tickets.sql manually first.',
+                'El esquema de tickets no está instalado. Aplica primero supabase/tickets.sql manualmente.',
+              ),
+            });
+          }
+          return;
+        }
         if (req.method === 'GET' && section === 'channels') {
           const cached = client.guilds.cache.get(id);
           const channels =
@@ -680,6 +925,62 @@ export function startDashboardServer(
               .filter((ch) => ch.isTextBased() && !ch.isDMBased())
               .map((ch) => ({ id: ch.id, name: ch.name ?? ch.id })) ?? [];
           json(res, 200, { channels });
+          return;
+        }
+        if (req.method === 'PATCH' && section === 'tickets') {
+          const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es')
+            ? 'es'
+            : 'en';
+          if (
+            !validDashboardMutation(
+              req.headers.origin,
+              req.headers.host,
+              req.headers['x-csrf-token'],
+              current.value.csrf,
+            )
+          ) {
+            json(res, 403, {
+              error: ticketError(locale, 'CSRF validation failed', 'Ha fallado la validación CSRF'),
+            });
+            return;
+          }
+          const data = await readBody(req);
+          const validation = validateTicketDashboardSettings(data, serverGuild, locale);
+          if ('error' in validation) {
+            json(res, 400, { error: validation.error });
+            return;
+          }
+          const value = validation.value;
+          await db('tickets_settings?on_conflict=guild_id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({
+              guild_id: id,
+              staff_role_ids: value.staffRoleIds,
+              cooldowns: value.cooldowns,
+            }),
+          });
+          for (const key of ['appeal', 'report', 'support'] as const) {
+            const department = value.departments[key];
+            await db('tickets_departments?on_conflict=guild_id,department_key', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify({
+                guild_id: id,
+                department_key: key,
+                panel_channel_id: department.channelId,
+                enabled: department.enabled && department.channelId !== null,
+              }),
+            });
+          }
+          await recordDashboardChange(
+            id,
+            current.value.user,
+            'tickets.settings.updated',
+            'Ticket departments and staff settings updated',
+            value as unknown as Record<string, unknown>,
+          );
+          json(res, 200, { tickets: value });
           return;
         }
         if (req.method === 'PATCH' && section === 'settings') {
