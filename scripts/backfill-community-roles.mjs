@@ -58,7 +58,9 @@ client.once('ready', async () => {
     const members = await guild.members.fetch();
     const humans = [...members.values()]
       .filter((member) => !member.user.bot)
-      .sort((a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0));
+      .sort(
+        (a, b) => (a.joinedTimestamp ?? 0) - (b.joinedTimestamp ?? 0),
+      );
 
     let assigned = 0;
     let skipped = 0;
