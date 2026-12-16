@@ -652,20 +652,23 @@ describe('ticket interaction error boundary', () => {
       followUp: vi.fn().mockResolvedValue(undefined),
       editReply: vi.fn().mockResolvedValue(undefined),
     };
+    const error = new Error('simulated modal failure');
+    const mapError = vi.fn((_caught: unknown, locale: string) =>
+      locale === 'en-US' ? 'Mapped deferred error.' : null,
+    );
     await expect(
       runTicketHandlerSafely(
         interaction,
         'Ticket modal failed',
         async () => {
-          throw new Error('simulated modal failure');
+          throw error;
         },
-        getTicketSchemaErrorMessage,
+        mapError,
       ),
     ).resolves.toBeUndefined();
+    expect(mapError).toHaveBeenCalledWith(error, 'en-US');
     expect(interaction.reply).not.toHaveBeenCalled();
-    expect(interaction.editReply).toHaveBeenCalledWith(
-      'The ticket action could not be completed. Please try again later.',
-    );
+    expect(interaction.editReply).toHaveBeenCalledWith('Mapped deferred error.');
     expect(interaction.followUp).not.toHaveBeenCalled();
   });
 });
