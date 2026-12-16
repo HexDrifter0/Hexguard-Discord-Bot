@@ -333,7 +333,7 @@ describe('server data deletion', () => {
     const realFetch = globalThis.fetch;
     const client = new Client({ intents: [] });
     const guildId = '123';
-    client.guilds.cache.set(guildId, {} as never);
+    client.guilds.cache.set(guildId, { id: guildId, name: 'Test server' } as never);
     vi.stubEnv('SESSION_SECRET', 'test-session-secret');
     vi.stubEnv('CLIENT_ID', 'test-client');
     vi.stubEnv('DISCORD_CLIENT_SECRET', 'test-discord-secret');
@@ -398,6 +398,8 @@ describe('server data deletion', () => {
 
       const missingCsrf = await request({ Origin: origin });
       expect(missingCsrf.status).toBe(403);
+      const missingOrigin = await request({ 'X-CSRF-Token': me.csrfToken });
+      expect(missingOrigin.status).toBe(403);
       const wrongOrigin = await request({ Origin: 'https://attacker.example', 'X-CSRF-Token': me.csrfToken });
       expect(wrongOrigin.status).toBe(403);
       const wrongName = await request({ Origin: origin, 'X-CSRF-Token': me.csrfToken }, 'Test Server');
