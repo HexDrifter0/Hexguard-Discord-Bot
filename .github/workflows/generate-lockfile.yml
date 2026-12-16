@@ -2,11 +2,10 @@ name: Generate lockfile and format
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 permissions:
   contents: write
-pull_request:
-  types: [opened, synchronize, reopened]
 jobs:
   generate:
     runs-on: ubuntu-latest
