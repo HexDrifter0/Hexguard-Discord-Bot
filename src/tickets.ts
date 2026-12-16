@@ -249,9 +249,11 @@ async function ticketsDb(path: string, init: RequestInit = {}) {
 
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(
+    const databaseError = new Error(
       'Tickets database request failed (' + response.status + '): ' + detail.slice(0, 300),
     );
+    if (isMissingTicketsSchemaError(databaseError)) throw new TicketsNotEnabledError();
+    throw databaseError;
   }
 
   const body = await response.text();
