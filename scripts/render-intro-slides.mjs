@@ -75,7 +75,7 @@ try {
           p{position:relative;max-width:790px;color:#a9c3d2;font-size:31px;line-height:1.42}
           .rule{position:relative;margin-top:62px;width:180px;height:7px;background:linear-gradient(90deg,#20d5e5,#087f9b);border-radius:8px}
           .detail{position:relative;margin-top:30px;color:#8beeff;font-size:17px;font-weight:700;letter-spacing:4px}
-          .mascot{position:absolute;right:65px;bottom:145px;width:290px;height:290px;object-fit:contain;border-radius:48px;clip-path:inset(0 round 48px);mask-image:radial-gradient(ellipse at center,#fff 68%,rgba(255,255,255,.72) 88%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse at center,#fff 68%,rgba(255,255,255,.72) 88%,transparent 100%);filter:drop-shadow(0 0 35px #12bfd455) drop-shadow(0 0 60px #20d5e555)}
+          .mascot{position:absolute;right:65px;bottom:145px;width:290px;height:290px;object-fit:contain;border-radius:48px;clip-path:inset(0 round 48px);mask-image:linear-gradient(to bottom,#fff 0%,#fff 75%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#fff 0%,#fff 75%,transparent 100%);filter:drop-shadow(0 0 35px #12bfd455) drop-shadow(0 0 60px #20d5e555)}
           .footer{position:absolute;left:84px;right:84px;bottom:70px;display:flex;justify-content:space-between;color:#608294;font-size:16px;letter-spacing:3px}
           .index{color:#43dce9}
         </style>
