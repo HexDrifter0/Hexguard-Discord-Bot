@@ -1,4 +1,9 @@
-export type DiscordGuild = { id: string; name: string; icon: string | null; permissions: string };
+export type DiscordGuild = {
+  id: string;
+  name: string;
+  icon: string | null;
+  permissions: string;
+};
 
 export class DiscordApiError extends Error {
   constructor(
@@ -10,7 +15,12 @@ export class DiscordApiError extends Error {
   }
 }
 
-type DiscordResponse = { ok: boolean; status: number; headers: Headers; json(): Promise<unknown> };
+type DiscordResponse = {
+  ok: boolean;
+  status: number;
+  headers: Headers;
+  json(): Promise<unknown>;
+};
 type Fetcher = (input: string, init?: RequestInit) => Promise<DiscordResponse>;
 type Sleeper = (milliseconds: number) => Promise<void>;
 
