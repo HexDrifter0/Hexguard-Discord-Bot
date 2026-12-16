@@ -54,7 +54,7 @@ const slides = [
     heading: 'Human approval stays in control.',
     body:
       bullets.slice(2, 4).join(' · ') ||
-      'Read-only auditing. Recommendations you can inspect. No unapproved changes.',
+      'Every fix is previewed, confirmed and reversible. Nothing changes without your approval.',
     number: '03',
   },
   {
@@ -78,9 +78,6 @@ try {
 }
 
 const mascotData = `data:image/png;base64,${(await fs.readFile(mascot)).toString('base64')}`;
-const mascotFallbackStyle = useMascotFallback
-  ? 'clip-path:inset(0 round 52px);-webkit-mask-image:radial-gradient(ellipse at center,#fff 68%,rgba(255,255,255,.72) 88%,transparent 100%);mask-image:radial-gradient(ellipse at center,#fff 68%,rgba(255,255,255,.72) 88%,transparent 100%);'
-  : '';
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -100,10 +97,10 @@ try {
       h1{position:relative;max-width:880px;margin:35px 0 28px;font-size:88px;line-height:1.02;letter-spacing:-4px}
       p{position:relative;max-width:800px;color:#a9c3d2;font-size:34px;line-height:1.42}
       .rule{position:relative;margin-top:74px;width:180px;height:7px;background:linear-gradient(90deg,#20d5e5,#087f9b);border-radius:8px}
-      .mascot{position:absolute;right:64px;bottom:130px;width:310px;height:310px;object-fit:contain;opacity:.96;filter:drop-shadow(0 0 35px #12bfd455) drop-shadow(0 0 60px #20d5e555)}
+      .mascot{position:absolute;right:64px;bottom:130px;width:310px;height:310px;object-fit:contain;opacity:.96;-webkit-mask-image:linear-gradient(to bottom,#fff 0%,#fff 75%,transparent 100%);mask-image:linear-gradient(to bottom,#fff 0%,#fff 75%,transparent 100%);filter:drop-shadow(0 0 35px #12bfd455) drop-shadow(0 0 60px #20d5e555)}
       .footer{position:absolute;left:86px;right:86px;bottom:72px;display:flex;justify-content:space-between;color:#608294;font-size:17px;letter-spacing:3px}
       .index{color:#43dce9}
-    </style></head><body><div class="grid"></div><div class="brand"><span class="mark">H</span> HEXGUARD</div><div class="eyebrow">${escapeHtml(slide.eyebrow)}</div><h1>${escapeHtml(slide.heading)}</h1><p>${escapeHtml(slide.body)}</p><div class="rule"></div><img class="mascot" style="${mascotFallbackStyle}" src="${mascotData}" alt="Centinel mascot"><div class="footer"><span>DISCORD SECURITY · ${escapeHtml(tag)}</span><span class="index">${slide.number} / 04</span></div></body></html>`;
+    </style></head><body><div class="grid"></div><div class="brand"><span class="mark">H</span> HEXGUARD</div><div class="eyebrow">${escapeHtml(slide.eyebrow)}</div><h1>${escapeHtml(slide.heading)}</h1><p>${escapeHtml(slide.body)}</p><div class="rule"></div><img class="mascot" src="${mascotData}" alt="Centinel mascot"><div class="footer"><span>DISCORD SECURITY · ${escapeHtml(tag)}</span><span class="index">${slide.number} / 04</span></div></body></html>`;
     await page.setContent(html, { waitUntil: 'load' });
     await page.screenshot({
       path: path.join(outDir, `slide-${slide.number}.jpg`),
