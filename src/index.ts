@@ -1030,8 +1030,10 @@ client.on(Events.InteractionCreate, async (i) => {
     return;
   }
   if (i.isStringSelectMenu() && i.customId.startsWith('tickets:faq:')) {
-    await runTicketHandlerSafely(i as unknown as TicketErrorInteraction, 'Ticket FAQ failed', () =>
-      handleTicketFaqMenu(i),
+    await runTicketHandlerSafely(
+      i as unknown as TicketErrorInteraction,
+      'Ticket FAQ failed',
+      () => handleTicketFaqMenu(i),
       getTicketSchemaErrorMessage,
     );
     return;

@@ -23,7 +23,9 @@ export function getTicketSchemaErrorMessage(
     ? 'Faltan las tablas del módulo de tickets en Supabase. Aplica la migración ' +
         migrationFile +
         ' y vuelve a intentarlo.'
-    : 'The ticket tables are missing in Supabase. Apply the ' + migrationFile + ' migration and try again.';
+    : 'The ticket tables are missing in Supabase. Apply the ' +
+        migrationFile +
+        ' migration and try again.';
 }
 
 export function getTicketSetupErrorMessage(error: unknown, locale: string): string | null {

@@ -568,8 +568,6 @@ describe('ticket interaction error boundary', () => {
     expect(interaction.followUp).not.toHaveBeenCalled();
   });
 
-
-
   it('maps setup permission error 50013 to the channel-specific permissions guidance', async () => {
     const interaction = {
       locale: 'es-ES',
@@ -583,9 +581,14 @@ describe('ticket interaction error boundary', () => {
       code: 50013,
       channelName: 'appeals',
     });
-    await runTicketHandlerSafely(interaction, 'Ticket setup failed', async () => {
-      throw error;
-    }, getTicketSetupErrorMessage);
+    await runTicketHandlerSafely(
+      interaction,
+      'Ticket setup failed',
+      async () => {
+        throw error;
+      },
+      getTicketSetupErrorMessage,
+    );
     expect(interaction.reply).toHaveBeenCalledWith({
       content: expect.stringContaining('#appeals'),
       flags: 64,
@@ -602,14 +605,21 @@ describe('ticket interaction error boundary', () => {
       followUp: vi.fn().mockResolvedValue(undefined),
       editReply: vi.fn().mockResolvedValue(undefined),
     };
-    await runTicketHandlerSafely(interaction, 'Ticket setup failed', async () => {
-      throw new Error('PGRST205: Could not find the table tickets_settings');
-    }, getTicketSetupErrorMessage);
+    await runTicketHandlerSafely(
+      interaction,
+      'Ticket setup failed',
+      async () => {
+        throw new Error('PGRST205: Could not find the table tickets_settings');
+      },
+      getTicketSetupErrorMessage,
+    );
     expect(interaction.reply.mock.calls[0][0].content).toContain('supabase/tickets.sql');
-    expect(getTicketStatusErrorMessage(
-      new Error('PGRST205: Could not find the table tickets_departments'),
-      'en-US',
-    )).toContain('supabase/tickets-pr2.sql');
+    expect(
+      getTicketStatusErrorMessage(
+        new Error('PGRST205: Could not find the table tickets_departments'),
+        'en-US',
+      ),
+    ).toContain('supabase/tickets-pr2.sql');
     expect(getTicketSchemaErrorMessage(new Error('Network timeout'), 'en-US')).toBeNull();
   });
 
