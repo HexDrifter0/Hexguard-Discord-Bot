@@ -38,7 +38,7 @@ describe('dashboard API error responses', () => {
     vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
     const internalDetail = 'SUPABASE_INTERNAL_SCHEMA_AND_QUERY_DETAILS';
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
       if (url.endsWith('/oauth2/token')) {
@@ -69,7 +69,9 @@ describe('dashboard API error responses', () => {
       }
       return realFetch(input, init);
     }));
-    const server = startDashboardServer(client, 0);
+    vi.resetModules();
+    const { startDashboardServer: startTestDashboardServer } = await import('../src/dashboard-api.js');
+    const server = startTestDashboardServer(client, 0);
     await new Promise<void>((resolve) => server.once('listening', resolve));
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Dashboard server did not bind a TCP port');
@@ -90,6 +92,10 @@ describe('dashboard API error responses', () => {
       expect(response.status).toBe(500);
       expect(body.error).toBe('Internal server error');
       expect(JSON.stringify(body)).not.toContain(internalDetail);
+      expect(errorLog).toHaveBeenCalledWith(
+        'Dashboard API error:',
+        expect.objectContaining({ message: expect.stringContaining(internalDetail) }),
+      );
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => error ? reject(error) : resolve());
