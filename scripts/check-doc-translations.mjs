@@ -13,6 +13,7 @@ const requiredPages = [
   'privacy.html',
   'terms.html',
   'legal.html',
+  'changelog.html',
 ];
 const failures = [];
 const read = (file) => readFile(path.join(docsDir, file), 'utf8');
@@ -23,17 +24,15 @@ const homeNavPattern = /<nav id="home-navigation"[\s\S]*?<\/nav>/;
 const footerPattern = /<footer class="site-footer wrap">[\s\S]*?<\/footer>/;
 const homeFooterPattern = /<footer class="home-footer">[\s\S]*?<\/footer>/;
 const expectedOrder = [
-  'index.html',
-  'features.html',
+  'index.html#inicio',
+  'index.html#funciones',
   'guide.html',
-  'commands.html',
-  '#dashboard',
+  'dashboard.html',
   'roadmap.html',
   'community.html',
   'privacy.html',
   'terms.html',
   'legal.html',
-  'changelog.html',
 ];
 
 let expectedNav;
@@ -41,7 +40,7 @@ let expectedFooter;
 for (const page of requiredPages) {
   const source = await read(page);
   const isHome = page === 'index.html';
-  const nav = source.match(isHome ? homeNavPattern : navPattern)?.[0];
+  const nav = source.match(navPattern)?.[0];
   const footer = source.match(isHome ? homeFooterPattern : footerPattern)?.[0];
   if (!nav || !footer) {
     failures.push(page + ': page navigation or footer is missing');
@@ -49,11 +48,12 @@ for (const page of requiredPages) {
   }
   if (isHome) {
     const requiredHomeLinks = [
-      '#inicio',
-      '#funciones',
+      'index.html#inicio',
+      'index.html#funciones',
       'guide.html',
-      '#panel',
+      'dashboard.html',
       'roadmap.html',
+      'community.html',
       'privacy.html',
       'terms.html',
       'legal.html',
@@ -71,6 +71,7 @@ for (const page of requiredPages) {
       'legal.html',
       'changelog.html',
       'dashboard.html',
+      'commands.html',
     ];
     for (const href of requiredFooterLinks) {
       if (!footer.includes('href="' + href + '"'))
@@ -91,9 +92,9 @@ for (const page of requiredPages) {
       if (footer !== expectedFooter)
         failures.push(page + ': footer markup differs from the shared version');
     }
-    const navLinks = [...nav.matchAll(/href="([^"]+)"/g)]
+    const navLinks = [...nav.matchAll(/<a href="([^"]+)" data-en=/g)]
       .map((match) => match[1])
-      .filter((href) => href.endsWith('.html') || href === '#dashboard');
+      .slice(0, expectedOrder.length);
     if (JSON.stringify(navLinks) !== JSON.stringify(expectedOrder))
       failures.push(page + ': navigation order is incorrect');
   }
@@ -228,5 +229,5 @@ if (failures.length) {
   console.error('Site consistency checks failed:\n' + failures.join('\n'));
   process.exitCode = 1;
 } else {
-  console.log('Site consistency checks passed across all ten canonical pages.');
+  console.log('Site consistency checks passed across all eleven canonical pages.');
 }
