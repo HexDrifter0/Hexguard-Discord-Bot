@@ -19,9 +19,14 @@ import {
   buildTicketSummary,
   claimTicketCase,
   createTicketCase,
+  getActiveTicketCase,
+  getLastClosedTicketCase,
   getTicketCase,
+  getTicketCooldownRemaining,
   getTicketDepartment,
   getTicketSettings,
+  hasManageServer,
+  isTicketStaffMember,
   isSpanish,
   saveTicketSetup,
   ticketDepartments,
@@ -31,6 +36,14 @@ import {
 
 export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   if (!i.guild) return;
+  if (!hasManageServer(i.memberPermissions)) {
+    await i.editReply(
+      isSpanish(i.locale)
+        ? 'Necesitas el permiso Gestionar servidor para configurar los tickets.'
+        : 'You need the Manage Server permission to configure tickets.',
+    );
+    return;
+  }
 
   const channels = [
     {
@@ -140,10 +153,7 @@ async function isTicketStaff(
   roleIds: string[],
 ) {
   const member = await guild.members.fetch(userId);
-  return (
-    member.permissions.has(PermissionFlagsBits.ManageGuild) ||
-    roleIds.some((roleId) => member.roles.cache.has(roleId))
-  );
+  return isTicketStaffMember(roleIds, member.roles.cache.keys());
 }
 
 export async function handleTicketButton(i: ButtonInteraction) {
@@ -352,14 +362,53 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
       return;
     }
 
-    const ticket = await createTicketCase({
-      guildId: i.guild.id,
-      department,
-      userId: i.user.id,
-      username: i.user.username,
-      subject,
-      details,
-    });
+    const settings = await getTicketSettings(i.guild.id);
+    const activeTicket = await getActiveTicketCase(i.guild.id, i.user.id, department);
+    if (activeTicket) {
+      await i.editReply(
+        isSpanish(i.locale)
+          ? 'Ya tienes un caso abierto o reclamado en este departamento. Espera a que el equipo lo cierre antes de abrir otro.'
+          : 'You already have an open or claimed ticket in this department. Wait until staff closes it before opening another.',
+      );
+      return;
+    }
+
+    const cooldownSeconds = Number(settings.cooldowns[department] ?? 0);
+    const lastClosed = await getLastClosedTicketCase(i.guild.id, i.user.id, department);
+    const remaining = getTicketCooldownRemaining(
+      lastClosed?.closed_at ?? null,
+      cooldownSeconds,
+    );
+    if (remaining > 0) {
+      await i.editReply(
+        isSpanish(i.locale)
+          ? 'Debes esperar ' + remaining + ' s antes de volver a abrir un caso en este departamento.'
+          : 'You must wait ' + remaining + ' s before opening another ticket in this department.',
+      );
+      return;
+    }
+
+    let ticket;
+    try {
+      ticket = await createTicketCase({
+        guildId: i.guild.id,
+        department,
+        userId: i.user.id,
+        username: i.user.username,
+        subject,
+        details,
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('23505')) {
+        await i.editReply(
+          isSpanish(i.locale)
+            ? 'Ya tienes un caso abierto o reclamado en este departamento.'
+            : 'You already have an open or claimed ticket in this department.',
+        );
+        return;
+      }
+      throw error;
+    }
     const parent = await i.guild.channels.fetch(config.panel_channel_id);
     if (!parent || parent.type !== ChannelType.GuildText) {
       await updateTicketCase(ticket.id, { status: 'error' });
@@ -382,16 +431,18 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
       await thread.members.add(i.user.id);
 
       const settings = await getTicketSettings(i.guild.id);
-      const members = await i.guild.members.fetch();
-      const staff = members.filter(
-        (member) =>
-          member.permissions.has(PermissionFlagsBits.ManageGuild) ||
-          settings.staff_role_ids.some((roleId) => member.roles.cache.has(roleId)),
-      );
-      for (const member of staff.values()) {
-        if (member.id !== i.user.id) {
-          await thread.members.add(member.id).catch(() => undefined);
+      const staffMembers = new Map<string, string>();
+      for (const roleId of settings.staff_role_ids) {
+        const role = i.guild.roles.cache.get(roleId);
+        if (!role) continue;
+        for (const member of role.members.values()) {
+          if (member.id !== i.user.id) staffMembers.set(member.id, member.id);
+          if (staffMembers.size >= 25) break;
         }
+        if (staffMembers.size >= 25) break;
+      }
+      for (const memberId of staffMembers.values()) {
+        await thread.members.add(memberId).catch(() => undefined);
       }
 
       await updateTicketCase(ticket.id, { thread_id: thread.id });
