@@ -1,10 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { commands } from './commands.js';
-import {
-  normalizeCommands,
-  registerCommands,
-  type RegistrationRest,
-} from './registerCommands.js';
+import { normalizeCommands, registerCommands, type RegistrationRest } from './registerCommands.js';
 
 function setup(remoteCommands: unknown) {
   const get = vi.fn().mockResolvedValue(remoteCommands);
