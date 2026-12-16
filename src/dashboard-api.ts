@@ -165,9 +165,12 @@ async function db(path: string, init: RequestInit = {}) {
 }
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'].some((marker) =>
-    message.includes(marker),
-  );
+  return [
+    'Supabase request failed (404)',
+    'PGRST205',
+    '42P01',
+    'schema cache',
+  ].some((marker) => message.includes(marker));
 }
 async function recordDashboardChange(
   guildId: string,
