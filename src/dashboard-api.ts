@@ -165,8 +165,9 @@ async function db(path: string, init: RequestInit = {}) {
 }
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return /Supabase request failed \\(404\\)|PGRST205|42P01|dashboard_change_history.*(?:not found|does not exist)|schema cache/i.test(
-    message,
+  return (
+    message.includes('Supabase request failed (404)') ||
+    /PGRST205|42P01|dashboard_change_history.*(?:not found|does not exist)|schema cache/i.test(message)
   );
 }
 async function recordDashboardChange(
@@ -368,7 +369,7 @@ export function startDashboardServer(
         return;
       }
       const match = url.pathname.match(
-        /^\/api\/guilds\/(\d+)(?:\/(settings|history|channels|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
+        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
       );
       if (match) {
         const id = match[1]!,

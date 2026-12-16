@@ -215,6 +215,15 @@ function renderChangeHistory(data){
   const item=node("article","row change-entry"),copy=node("div","change-entry-copy");
   copy.append(node("b","",entry.summary||entry.action||t("Dashboard change","Cambio del panel")));
   const actor=entry.actor_username||entry.actor_id||t("Unknown user","Usuario desconocido");
+  let summary=entry.summary||entry.action||t("Dashboard change","Cambio del panel");
+  if(language==="es"){
+   if(entry.action==="module.toggled")summary=(entry.details?.field||"Módulo")+" "+(entry.details?.after?"activado":"desactivado");
+   else if(entry.action==="log_channel.updated")summary=entry.details?.after?"Canal de registros actualizado":"Canal de registros eliminado";
+   else if(entry.action==="settings.updated")summary="Ajustes del panel actualizados";
+   else if(entry.action==="fix.applied")summary="Arreglo aplicado: "+summary;
+   else if(entry.action==="fix.undone")summary="Arreglo deshecho: "+summary;
+  }
+  copy.querySelector("b").textContent=summary;
   copy.append(node("small","muted",actor+" · "+new Date(entry.created_at).toLocaleString(language==="es"?"es-ES":"en-US")));
   item.append(copy);root.append(item);
  }
