@@ -224,7 +224,12 @@ export function isSpanish(locale: string) {
   return locale.toLowerCase().startsWith('es');
 }
 
-export type TicketFaqKey = 'response_time' | 'evidence' | 'appeal_cooldown' | 'compromised_account';
+export type TicketFaqKey =
+  | 'response_time'
+  | 'evidence'
+  | 'appeal_cooldown'
+  | 'after_submit'
+  | 'compromised_account';
 
 const ticketFaqs: Record<
   TicketDepartmentKey,
@@ -240,8 +245,11 @@ const ticketFaqs: Record<
       label: { en: 'What evidence should I provide?', es: '¿Qué pruebas debo aportar?' },
     },
     {
-      value: 'appeal_cooldown',
-      label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+      value: 'after_submit',
+      label: {
+        en: 'What happens after I submit my case?',
+        es: '¿Qué pasa después de enviar mi caso?',
+      },
     },
     {
       value: 'compromised_account',
@@ -260,6 +268,13 @@ const ticketFaqs: Record<
     {
       value: 'appeal_cooldown',
       label: { en: 'When can I appeal again?', es: '¿Cuándo puedo volver a apelar?' },
+    },
+    {
+      value: 'after_submit',
+      label: {
+        en: 'What happens after I submit my case?',
+        es: '¿Qué pasa después de enviar mi caso?',
+      },
     },
     {
       value: 'compromised_account',
@@ -353,6 +368,10 @@ export function buildTicketFaqAnswer(
     evidence: {
       en: 'Include a clear timeline, relevant usernames, message links, screenshots and any steps already taken. Share only information relevant to the case; never send passwords, tokens or recovery codes.',
       es: 'Incluye una cronología clara, nombres de usuario, enlaces a mensajes, capturas y las medidas que ya hayas tomado. Comparte solo información relevante; nunca envíes contraseñas, tokens ni códigos de recuperación.',
+    },
+    after_submit: {
+      en: 'After you submit your case, the team reviews the information and may ask for additional details. You can follow updates in your ticket thread; please avoid opening duplicate cases.',
+      es: 'Después de enviar tu caso, el equipo revisará la información y puede pedirte más detalles. Puedes seguir las novedades en el hilo de tu ticket; evita abrir casos duplicados.',
     },
     compromised_account: {
       en: 'If your account is compromised, secure the email account first, change your Discord password, enable MFA, review active sessions and revoke suspicious authorized apps. Tell the team what happened, but never share passwords, tokens or recovery codes.',

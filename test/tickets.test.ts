@@ -82,10 +82,17 @@ describe('security ticket panels', () => {
       custom_id: 'tickets:faq:appeal',
       placeholder: 'Frequently asked questions',
     });
-    expect(buildTicketFaqMenu('report', true).toJSON().components[0].options).toHaveLength(4);
+    const appealOptions = buildTicketFaqMenu('appeal', true).toJSON().components[0].options;
+    const reportOptions = buildTicketFaqMenu('report', true).toJSON().components[0].options;
+    const supportOptions = buildTicketFaqMenu('support', true).toJSON().components[0].options;
+    expect(appealOptions.map((option) => option.value)).toContain('appeal_cooldown');
+    expect(reportOptions.map((option) => option.value)).not.toContain('appeal_cooldown');
+    expect(supportOptions.map((option) => option.value)).not.toContain('appeal_cooldown');
+    expect(reportOptions.map((option) => option.value)).toContain('after_submit');
+    expect(supportOptions.map((option) => option.value)).toContain('after_submit');
   });
 
-  it('reads the real appeal cooldown from tickets_settings even when the FAQ is selected on another panel', async () => {
+  it('reads the real appeal cooldown from tickets_settings when selected on the appeal panel', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
     const fetchMock = vi.fn(
@@ -95,7 +102,7 @@ describe('security ticket panels', () => {
     const reply = vi.fn();
     const interaction = {
       guild: { id: 'guild-1' },
-      customId: 'tickets:faq:support',
+      customId: 'tickets:faq:appeal',
       values: ['appeal_cooldown'],
       locale: 'es-ES',
       reply,
@@ -106,6 +113,31 @@ describe('security ticket panels', () => {
       expect.objectContaining({
         content: expect.stringContaining('1 día 1 hora'),
       }),
+    );
+  });
+
+
+  it('answers the after-submit FAQ in Spanish and English without mentions', () => {
+    const spanish = buildTicketFaqAnswer('report', 'after_submit', 0, true);
+    const english = buildTicketFaqAnswer('support', 'after_submit', 0, false);
+    expect(spanish).toContain('Después de enviar tu caso');
+    expect(english).toContain('After you submit your case');
+    expect(spanish).not.toContain('<@');
+    expect(english).not.toContain('<@');
+  });
+
+  it('rejects appeal cooldown selections outside the appeal department', async () => {
+    const reply = vi.fn();
+    const interaction = {
+      guild: { id: 'guild-1' },
+      customId: 'tickets:faq:report',
+      values: ['appeal_cooldown'],
+      locale: 'en-US',
+      reply,
+    } as never;
+    await handleTicketFaqMenu(interaction);
+    expect(reply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'This FAQ selection is invalid.' }),
     );
   });
 

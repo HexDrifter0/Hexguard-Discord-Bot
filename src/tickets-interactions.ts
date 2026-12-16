@@ -292,7 +292,7 @@ export async function handleTicketFaqMenu(i: StringSelectMenuInteraction) {
   const faq = i.values[0] as
     'response_time' | 'evidence' | 'appeal_cooldown' | 'compromised_account';
   const validFaqs = ['response_time', 'evidence', 'appeal_cooldown', 'compromised_account'];
-  if (!validFaqs.includes(faq)) {
+  if (!validFaqs.includes(faq) || (faq === 'appeal_cooldown' && department !== 'appeal')) {
     await i.reply({
       content: isSpanish(i.locale)
         ? 'Esta pregunta frecuente no es válida.'
