@@ -64,6 +64,7 @@ const slides = [
     number: '04',
   },
 ];
+// Prefer the transparent mascot; retain the legacy masked asset until it is available on this branch.
 const transparentMascot = path.resolve('docs/centinel-transparent.png');
 const fallbackMascot = path.resolve('docs/Centinel.png');
 let mascot = transparentMascot;
