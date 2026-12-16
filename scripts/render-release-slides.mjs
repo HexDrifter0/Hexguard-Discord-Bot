@@ -68,13 +68,11 @@ const slides = [
 const transparentMascot = path.resolve('docs/centinel-transparent.png');
 const fallbackMascot = path.resolve('docs/Centinel.png');
 let mascot = transparentMascot;
-let useMascotFallback = false;
 
 try {
   await fs.access(transparentMascot);
 } catch {
   mascot = fallbackMascot;
-  useMascotFallback = true;
 }
 
 const mascotData = `data:image/png;base64,${(await fs.readFile(mascot)).toString('base64')}`;
