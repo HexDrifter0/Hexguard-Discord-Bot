@@ -202,6 +202,7 @@ describe('ticket PR2 public decisions and department status', () => {
     }).toJSON();
     const denied = buildPublicTicketDecisionEmbed({
       caseNumber: 'HG-00008',
+      requesterUsername: 'ExampleUser',
       requesterMention: '<@123456789012345678>',
       reason: 'Insufficient evidence',
       approved: false,
@@ -216,6 +217,8 @@ describe('ticket PR2 public decisions and department status', () => {
     );
     expect(approved.fields?.every((field) => !field.value.includes('<@'))).toBe(true);
     expect(approved.description).toContain('<@123456789012345678>');
+    expect(denied.fields?.every((field) => !field.value.includes('<@'))).toBe(true);
+    expect(denied.description).toContain('<@123456789012345678>');
     expect(denied.color).toBe(0xe74c3c);
     expect(JSON.stringify(denied)).toContain('Available');
   });
@@ -271,8 +274,8 @@ describe('ticket PR2 public decisions and department status', () => {
     await persistThreadTranscript(thread, 7);
     const saved = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(saved.content).toContain('First line');
-    expect(saved.content).toContain('\\n');
-    expect(saved.content).not.toContain('\\\\n');
+    expect(saved.content).toContain('\n');
+    expect(saved.content).not.toContain('\\n');
   });
 
   it('blocks /tickets status without Manage Server in Spanish and English', async () => {

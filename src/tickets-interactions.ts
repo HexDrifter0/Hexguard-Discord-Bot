@@ -200,7 +200,7 @@ export async function persistThreadTranscript(thread: ThreadChannel, caseId: num
     .map((message) => {
       const attachments = [...message.attachments.values()].map((file) => file.url);
       const embedText = message.embeds
-        .map((embed) => [embed.title, embed.description].filter(Boolean).join('\\n'))
+        .map((embed) => [embed.title, embed.description].filter(Boolean).join('\n'))
         .filter(Boolean);
       return [
         '[' + message.createdAt.toISOString() + '] ' + message.author.tag,
@@ -209,9 +209,9 @@ export async function persistThreadTranscript(thread: ThreadChannel, caseId: num
         ...embedText,
       ]
         .filter(Boolean)
-        .join('\\n');
+        .join('\n');
     })
-    .join('\\n\\n')
+    .join('\n\n')
     .slice(0, 200000);
   await createTicketTranscript(
     caseId,
