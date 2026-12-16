@@ -165,14 +165,8 @@ async function db(path: string, init: RequestInit = {}) {
 }
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  const missingByName =
-    message.includes('dashboard_change_history') && message.includes('not found');
-  return (
-    message.includes('Supabase request failed (404)') ||
-    message.includes('PGRST205') ||
-    message.includes('42P01') ||
-    missingByName ||
-    message.includes('schema cache')
+  return ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'].some((marker) =>
+    message.includes(marker),
   );
 }
 async function recordDashboardChange(
@@ -732,27 +726,25 @@ export function startDashboardServer(
             body: JSON.stringify(row),
           });
           const previousModules = { ...defaults, ...(previous.modules ?? {}) };
-          const changedFields: Array<{ field: string; before: unknown; after: unknown }> = [];
           if (previous.log_channel_id !== logId) {
-            changedFields.push({
-              field: 'log_channel_id',
-              before: previous.log_channel_id ?? null,
-              after: logId,
-            });
+            const channelName =
+              logId && client.guilds.cache.get(id)?.channels.cache.get(logId)?.name;
             await recordDashboardChange(
               id,
               current.value.user,
               'log_channel.updated',
               logId
-                ? 'Audit log channel changed to #' +
-                  (client.guilds.cache.get(id)?.channels.cache.get(logId)?.name ?? logId)
+                ? 'Audit log channel changed to #' + (channelName ?? logId)
                 : 'Audit log channel cleared',
-              { field: 'log_channel_id', before: previous.log_channel_id ?? null, after: logId },
+              {
+                field: 'log_channel_id',
+                before: previous.log_channel_id ?? null,
+                after: logId,
+              },
             );
           }
           for (const key of Object.keys(defaults) as Array<keyof typeof defaults>) {
             if (previousModules[key] !== mods[key]) {
-              changedFields.push({ field: key, before: previousModules[key], after: mods[key] });
               await recordDashboardChange(
                 id,
                 current.value.user,
@@ -761,15 +753,6 @@ export function startDashboardServer(
                 { field: key, before: previousModules[key], after: mods[key] },
               );
             }
-          }
-          if (changedFields.length) {
-            await recordDashboardChange(
-              id,
-              current.value.user,
-              'settings.updated',
-              'Dashboard settings updated',
-              { changes: changedFields },
-            );
           }
           json(res, 200, { settings: saved?.[0] ?? row });
           return;

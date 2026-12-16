@@ -7,7 +7,6 @@ create table if not exists public.dashboard_change_history (
   actor_username text not null,
   action text not null check (
     action in (
-      'settings.updated',
       'log_channel.updated',
       'module.toggled',
       'fix.applied',
