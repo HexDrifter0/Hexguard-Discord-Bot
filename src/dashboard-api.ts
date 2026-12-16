@@ -167,9 +167,10 @@ export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return (
     message.includes('Supabase request failed (404)') ||
-    /PGRST205|42P01|dashboard_change_history.*(?:not found|does not exist)|schema cache/i.test(
-      message,
-    )
+    message.includes('PGRST205') ||
+    message.includes('42P01') ||
+    message.includes('dashboard_change_history') && message.includes('not found') ||
+    message.includes('schema cache')
   );
 }
 async function recordDashboardChange(
