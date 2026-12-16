@@ -104,7 +104,6 @@ export function runAudit(
 }
 export function filterFindings(findings: Finding[], category: AuditCategory) {
   return findings.filter(
-    (finding) =>
-      finding.category === category || finding.rule === 'module-disabled-' + category,
+    (finding) => finding.category === category || finding.rule === 'module-disabled-' + category,
   );
 }
