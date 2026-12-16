@@ -487,8 +487,7 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
                 (isSpanish(i.locale) ? 'Responsable' : 'Staff') +
                 ':** ' +
                 i.user.username +
-                '
-**' +
+                '\n**' +
                 (isSpanish(i.locale) ? 'Motivo' : 'Reason') +
                 ':** ' +
                 reason,
