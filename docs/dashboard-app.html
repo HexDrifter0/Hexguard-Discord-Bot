@@ -39,7 +39,7 @@ function showFindings(parent,findings){
  const summary=node("div","severity-summary");
  for(const severity of severities){const count=findings.filter(f=>f.severity===severity).length,card=node("div","severity-count severity-"+severity);card.append(node("strong","",String(count)),node("span","",labels[severity]));summary.append(card)}
  parent.append(summary);
- for(const f of findings.slice(0,12)){const severity=severities.includes(f.severity)?f.severity:"info",item=node("article","finding severity-"+severity),head=node("div","finding-head"),title=node("b","",f.title||t("Finding","Hallazgo")),badge=node("span","severity-label",labels[severity]),detail=node("p","",f.detail||"");head.append(title,badge);item.append(head,detail);parent.append(item)}
+ for(const f of findings.slice(0,12)){const severity=severities.includes(f.severity)?f.severity:"info",item=node("article","finding severity-"+severity),head=node("div","finding-head"),title=node("b","",f.title||t("Finding","Hallazgo")),badge=node("span","severity-label severity-"+severity,labels[severity]),detail=node("p","",f.detail||"");head.append(title,badge);item.append(head,detail);parent.append(item)}
  if(findings.length>12)parent.append(node("small","muted",t("Showing 12 of ","Mostrando 12 de ")+findings.length+t(" stored findings."," hallazgos guardados.")))
 }
 function renderScoreChart(parent,history){
