@@ -1184,7 +1184,11 @@ async function handleTicketModal(i: ModalSubmitInteraction) {
       await i.reply({ content: isTicketSpanish(i.locale) ? 'Solo el equipo de soporte puede decidir este caso.' : 'Only ticket staff can decide this ticket.', flags: MessageFlags.Ephemeral });
       return;
     }
-    if (!['open', 'claimed'].includes(ticket.status)) {\n      await i.reply({ content: isTicketSpanish(i.locale) ? 'Este caso ya no admite decisiones.' : 'This ticket can no longer be decided.', flags: MessageFlags.Ephemeral });\n      return;\n    }\n    const reason = i.fields.getTextInputValue('reason').trim();
+    if (!['open', 'claimed'].includes(ticket.status)) {
+      await i.reply({ content: isTicketSpanish(i.locale) ? 'Este caso ya no admite decisiones.' : 'This ticket can no longer be decided.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+    const reason = i.fields.getTextInputValue('reason').trim();
     if (!reason) {
       await i.reply({ content: isTicketSpanish(i.locale) ? 'El motivo es obligatorio.' : 'A reason is required.', flags: MessageFlags.Ephemeral });
       return;
