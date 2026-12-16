@@ -201,9 +201,7 @@ export async function getGuildModules(guildId: string) {
   }
 }
 
-export async function getAntiNukeSettings(
-  guildId: string,
-): Promise<AntiNukeSettings> {
+export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
   const cached = antiNukeCache.get(guildId);
   if (cached && cached.expiresAt > Date.now()) return cached.settings;
   const fallback: AntiNukeSettings = {
@@ -225,24 +223,18 @@ export async function getAntiNukeSettings(
     const saved = settingsRows[0] ?? {};
     const settings: AntiNukeSettings = {
       enabled: saved.enabled === true,
-      logChannelId:
-        typeof saved.log_channel_id === 'string' ? saved.log_channel_id : null,
+      logChannelId: typeof saved.log_channel_id === 'string' ? saved.log_channel_id : null,
       channelDeleteThreshold: Number(saved.channel_delete_threshold ?? 3),
       roleDeleteThreshold: Number(saved.role_delete_threshold ?? 3),
       banKickThreshold: Number(saved.ban_kick_threshold ?? 5),
       windowSeconds: Number(saved.window_seconds ?? 60),
       cooldownSeconds: Number(saved.cooldown_seconds ?? 60),
-      trustedUserIds: trustedRows.map(
-        (row: { user_id: string }) => row.user_id,
-      ),
+      trustedUserIds: trustedRows.map((row: { user_id: string }) => row.user_id),
     };
     antiNukeCache.set(guildId, { settings, expiresAt: Date.now() + 15_000 });
     return settings;
   } catch (error) {
-    console.warn(
-      'Anti-nuke settings could not be loaded; alerts remain disabled:',
-      error,
-    );
+    console.warn('Anti-nuke settings could not be loaded; alerts remain disabled:', error);
     antiNukeCache.set(guildId, {
       settings: fallback,
       expiresAt: Date.now() + 15_000,
@@ -942,9 +934,7 @@ export function startDashboardServer(
               banKickThreshold: Number(row.ban_kick_threshold ?? 5),
               windowSeconds: Number(row.window_seconds ?? 60),
               cooldownSeconds: Number(row.cooldown_seconds ?? 60),
-              trustedUserIds: trustedRows.map(
-                (item: { user_id: string }) => item.user_id,
-              ),
+              trustedUserIds: trustedRows.map((item: { user_id: string }) => item.user_id),
             },
             ownerId: serverGuild.ownerId,
             channels: serverGuild.channels.cache
@@ -1053,13 +1043,12 @@ export function startDashboardServer(
             const botMember = serverGuild.members.me;
             if (!botMember?.permissions.has(PermissionFlagsBits.ViewAuditLog)) {
               json(res, 409, {
-                error:
-                  (req.headers['accept-language'] ?? '')
-                    .toString()
-                    .toLowerCase()
-                    .startsWith('es')
-                    ? 'Hexguard necesita el permiso Ver registro de auditoría para detectar estos eventos.'
-                    : 'Hexguard needs the View Audit Log permission to detect these events.',
+                error: (req.headers['accept-language'] ?? '')
+                  .toString()
+                  .toLowerCase()
+                  .startsWith('es')
+                  ? 'Hexguard necesita el permiso Ver registro de auditoría para detectar estos eventos.'
+                  : 'Hexguard needs the View Audit Log permission to detect these events.',
               });
               return;
             }
@@ -1075,13 +1064,12 @@ export function startDashboardServer(
               ])
             ) {
               json(res, 409, {
-                error:
-                  (req.headers['accept-language'] ?? '')
-                    .toString()
-                    .toLowerCase()
-                    .startsWith('es')
-                    ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
-                    : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
+                error: (req.headers['accept-language'] ?? '')
+                  .toString()
+                  .toLowerCase()
+                  .startsWith('es')
+                  ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
+                  : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
               });
               return;
             }

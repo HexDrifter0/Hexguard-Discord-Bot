@@ -79,9 +79,7 @@ function permissionGrant(
   if ((bits & PermissionFlagsBits.Administrator) !== 0n) {
     return 'administrator-grant';
   }
-  return (bits & dangerousPermissions) !== 0n
-    ? 'dangerous-permission-grant'
-    : null;
+  return (bits & dangerousPermissions) !== 0n ? 'dangerous-permission-grant' : null;
 }
 
 function addedRolePermission(entry: GuildAuditLogsEntry, guild: Guild) {
@@ -164,9 +162,7 @@ export class AntiNukeWindow {
   ): AntiNukeAlert | null {
     const key = guildId + ':' + executorId + ':' + kind;
     const windowMs = settings.windowSeconds * 1000;
-    const timestamps = (this.events.get(key) ?? []).filter(
-      (time) => now - time < windowMs,
-    );
+    const timestamps = (this.events.get(key) ?? []).filter((time) => now - time < windowMs);
     timestamps.push(now);
     this.events.set(key, timestamps);
     const threshold =
@@ -178,14 +174,9 @@ export class AntiNukeWindow {
             ? settings.banKickThreshold
             : 1;
     if (!immediate && timestamps.length < threshold) return null;
-    const cooldownKey = immediate
-      ? key
-      : guildId + ':' + executorId + ':activity';
+    const cooldownKey = immediate ? key : guildId + ':' + executorId + ':activity';
     const lastAlert = this.lastAlerts.get(cooldownKey);
-    if (
-      lastAlert !== undefined &&
-      now - lastAlert < settings.cooldownSeconds * 1000
-    ) {
+    if (lastAlert !== undefined && now - lastAlert < settings.cooldownSeconds * 1000) {
       return null;
     }
     this.lastAlerts.set(cooldownKey, now);
@@ -231,9 +222,7 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
   const copy = alertCopy[alert.kind];
   return new EmbedBuilder()
     .setColor(alert.immediate ? 0xe74c3c : 0xf39c12)
-    .setTitle(
-      spanish ? 'Hexguard · alerta Anti-nuke' : 'Hexguard · Anti-nuke alert',
-    )
+    .setTitle(spanish ? 'Hexguard · alerta Anti-nuke' : 'Hexguard · Anti-nuke alert')
     .setDescription(
       spanish
         ? 'Se ha detectado una actividad administrativa inusual. Esta función solo avisa: no aplica castigos ni revierte cambios.'
@@ -254,11 +243,7 @@ export function buildAntiNukeEmbed(alert: AntiNukeAlert, locale: 'en' | 'es') {
         name: spanish ? 'Eventos detectados' : 'Events detected',
         value:
           String(alert.count) +
-          (alert.immediate
-            ? spanish
-              ? ' · inmediato'
-              : ' · immediate'
-            : ' / ' + alert.threshold),
+          (alert.immediate ? (spanish ? ' · inmediato' : ' · immediate') : ' / ' + alert.threshold),
         inline: true,
       },
       {
@@ -321,9 +306,7 @@ export function validateAntiNukeSettings(
     };
   }
   const logChannel =
-    typeof logChannelId === 'string'
-      ? guild.channels.cache.get(logChannelId)
-      : null;
+    typeof logChannelId === 'string' ? guild.channels.cache.get(logChannelId) : null;
   if (
     typeof logChannelId === 'string' &&
     logChannel?.type !== ChannelType.GuildText &&
@@ -337,14 +320,8 @@ export function validateAntiNukeSettings(
     };
   }
   const fieldLabels: Record<string, [string, string]> = {
-    channelDeleteThreshold: [
-      'Channel deletion threshold',
-      'Umbral de eliminación de canales',
-    ],
-    roleDeleteThreshold: [
-      'Role deletion threshold',
-      'Umbral de eliminación de roles',
-    ],
+    channelDeleteThreshold: ['Channel deletion threshold', 'Umbral de eliminación de canales'],
+    roleDeleteThreshold: ['Role deletion threshold', 'Umbral de eliminación de roles'],
     banKickThreshold: ['Ban/kick threshold', 'Umbral de baneos/expulsiones'],
     windowSeconds: ['Sliding window', 'Ventana deslizante'],
     cooldownSeconds: ['Alert cooldown', 'Enfriamiento de alertas'],
@@ -352,27 +329,12 @@ export function validateAntiNukeSettings(
   const values: Record<string, number> = {};
   for (const [key, min, max] of numericFields) {
     const value = input[key];
-    if (
-      typeof value !== 'number' ||
-      !Number.isSafeInteger(value) ||
-      value < min ||
-      value > max
-    ) {
+    if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) {
       const label = fieldLabels[key] ?? [key, key];
       return {
         error: error(
-          label[0] +
-            ' must be a whole number between ' +
-            min +
-            ' and ' +
-            max +
-            '.',
-          label[1] +
-            ' debe ser un número entero entre ' +
-            min +
-            ' y ' +
-            max +
-            '.',
+          label[0] + ' must be a whole number between ' + min + ' and ' + max + '.',
+          label[1] + ' debe ser un número entero entre ' + min + ' y ' + max + '.',
         ),
       };
     }
@@ -401,9 +363,7 @@ export function validateAntiNukeSettings(
       banKickThreshold: values.banKickThreshold!,
       windowSeconds: values.windowSeconds!,
       cooldownSeconds: values.cooldownSeconds!,
-      trustedUserIds: (trusted as string[]).filter(
-        (id) => id !== guild.ownerId,
-      ),
+      trustedUserIds: (trusted as string[]).filter((id) => id !== guild.ownerId),
     },
   };
 }
