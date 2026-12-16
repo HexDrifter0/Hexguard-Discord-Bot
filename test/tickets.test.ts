@@ -116,7 +116,6 @@ describe('security ticket panels', () => {
     );
   });
 
-
   it('answers the after-submit FAQ in Spanish and English without mentions', () => {
     const spanish = buildTicketFaqAnswer('report', 'after_submit', 0, true);
     const english = buildTicketFaqAnswer('support', 'after_submit', 0, false);
