@@ -225,7 +225,8 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
     return fallback;
   }
 }
-\nexport function isMissingDashboardChangeHistoryTableError(error: unknown) {
+
+export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const markers = ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'];
   return markers.some((marker) => message.includes(marker));
