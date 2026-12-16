@@ -102,5 +102,8 @@ export function runAudit(
   return { score: calculateScore(result), findings: result };
 }
 export function filterFindings(findings: Finding[], category: AuditCategory) {
-  return findings.filter((f) => f.category === category);
+  return findings.filter(
+    (finding) =>
+      finding.category === category || finding.rule === 'module-disabled-' + category,
+  );
 }
