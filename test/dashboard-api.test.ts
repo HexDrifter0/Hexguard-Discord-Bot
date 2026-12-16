@@ -160,6 +160,9 @@ describe('dashboard ticket management', () => {
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
     let discordPermissions = '32';
     const databaseWrites: Array<{ url: string; method: string; body: unknown }> = [];
+    const savedDepartments = new Map<string, Record<string, unknown>>([
+      ['report', { status: 'open', status_message_id: '444444444444444444' }],
+    ]);
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -185,11 +188,12 @@ describe('dashboard ticket management', () => {
         if (url.startsWith('https://supabase.example/')) {
           const method = init?.method ?? 'GET';
           if (method !== 'GET') {
-            databaseWrites.push({
-              url,
-              method,
-              body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
-            });
+            const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+            databaseWrites.push({ url, method, body });
+            if (url.includes('/tickets_departments?') && method === 'POST' && body) {
+              const key = String((body as { department_key: string }).department_key);
+              savedDepartments.set(key, { ...(savedDepartments.get(key) ?? {}), ...body });
+            }
           }
           return new Response('[]', { status: 200 });
         }
@@ -230,16 +234,17 @@ describe('dashboard ticket management', () => {
         cooldowns: { appeal: 3600, report: 600, support: 0 },
         departments: {
           appeal: { enabled: true, channelId },
-          report: { enabled: false, channelId },
+          report: { enabled: false, channelId: null },
           support: { enabled: true, channelId },
         },
       };
-      const request = (payload: unknown, csrf = me.csrfToken) =>
+      const request = (payload: unknown, csrf = me.csrfToken, acceptLanguage = 'en-US') =>
         realFetch(endpoint, {
           method: 'PATCH',
           headers: {
             Cookie: sessionCookie,
             'Content-Type': 'application/json',
+            'Accept-Language': acceptLanguage,
             ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
           },
           body: JSON.stringify(payload),
@@ -261,11 +266,13 @@ describe('dashboard ticket management', () => {
       });
       expect(invalidChannel.status).toBe(400);
 
-      const invalidCooldown = await request({
-        ...basePayload,
-        cooldowns: { ...basePayload.cooldowns, report: 2_592_001 },
-      });
+      const invalidCooldown = await request(
+        { ...basePayload, cooldowns: { ...basePayload.cooldowns, report: 2_592_001 } },
+        me.csrfToken,
+        'es-ES,es;q=0.9',
+      );
       expect(invalidCooldown.status).toBe(400);
+      expect((await invalidCooldown.json()).error).toContain('segundos enteros');
       expect(databaseWrites).toHaveLength(0);
 
       const saved = await request(basePayload);
@@ -279,9 +286,11 @@ describe('dashboard ticket management', () => {
       expect(
         departmentWrites.map((write) => (write.body as { department_key: string }).department_key),
       ).toEqual(['appeal', 'report', 'support']);
-      expect(departmentWrites[1]?.body).toMatchObject({
-        enabled: false,
-        panel_channel_id: channelId,
+      expect(departmentWrites[1]?.body).toMatchObject({ enabled: false, panel_channel_id: null });
+      expect(departmentWrites.every((write) => write.method === 'POST')).toBe(true);
+      expect(databaseWrites.some((write) => write.method === 'DELETE')).toBe(false);
+      expect(savedDepartments.get('report')).toMatchObject({
+        enabled: false, panel_channel_id: null, status: 'open', status_message_id: '444444444444444444',
       });
 
       discordPermissions = '0';
