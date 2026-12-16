@@ -165,7 +165,9 @@ async function db(path: string, init: RequestInit = {}) {
 }
 
 export async function getGuildModules(guildId: string) {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ...defaults };
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { ...defaults };
+  }
   const rows = await db('guild_settings?guild_id=eq.' + guildId + '&select=modules');
   const saved = rows[0]?.modules;
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return { ...defaults };
