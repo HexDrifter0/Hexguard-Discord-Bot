@@ -97,8 +97,10 @@ describe('ticket setup permissions', () => {
 
   it('keeps unrelated setup errors on the generic fallback path', () => {
     expect(
-      getTicketSetupPermissionErrorMessage(Object.assign(new Error('other'), { code: 500 }),
-        'en-US'),
+      getTicketSetupPermissionErrorMessage(
+        Object.assign(new Error('other'), { code: 500 }),
+        'en-US',
+      ),
     ).toBeNull();
   });
 });

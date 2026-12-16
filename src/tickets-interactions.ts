@@ -111,8 +111,14 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
     [PermissionFlagsBits.SendMessages, { es: 'Enviar mensajes', en: 'Send Messages' }],
     [PermissionFlagsBits.EmbedLinks, { es: 'Insertar enlaces', en: 'Embed Links' }],
     [PermissionFlagsBits.ReadMessageHistory, { es: 'Leer historial', en: 'Read Message History' }],
-    [PermissionFlagsBits.CreatePrivateThreads, { es: 'Crear hilos privados', en: 'Create Private Threads' }],
-    [PermissionFlagsBits.SendMessagesInThreads, { es: 'Enviar mensajes en hilos', en: 'Send Messages in Threads' }],
+    [
+      PermissionFlagsBits.CreatePrivateThreads,
+      { es: 'Crear hilos privados', en: 'Create Private Threads' },
+    ],
+    [
+      PermissionFlagsBits.SendMessagesInThreads,
+      { es: 'Enviar mensajes en hilos', en: 'Send Messages in Threads' },
+    ],
     [PermissionFlagsBits.ManageThreads, { es: 'Gestionar hilos', en: 'Manage Threads' }],
   ]);
 
@@ -181,34 +187,34 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
   for (const item of channels) {
     try {
       await item.channel.permissionOverwrites.edit(i.guild.roles.everyone, {
-      SendMessages: false,
-      AddReactions: false,
-      CreatePublicThreads: false,
-      CreatePrivateThreads: false,
-    });
-
-    for (const overwrite of item.channel.permissionOverwrites.cache.values()) {
-      if (overwrite.id === botMember.id) continue;
-      await item.channel.permissionOverwrites.edit(overwrite.id, {
         SendMessages: false,
         AddReactions: false,
         CreatePublicThreads: false,
         CreatePrivateThreads: false,
       });
-    }
 
-    await item.channel.permissionOverwrites.edit(botMember.id, {
-      ViewChannel: true,
-      SendMessages: true,
-      EmbedLinks: true,
-      ReadMessageHistory: true,
-      CreatePrivateThreads: true,
-      SendMessagesInThreads: true,
-      ManageThreads: true,
-    });
+      for (const overwrite of item.channel.permissionOverwrites.cache.values()) {
+        if (overwrite.id === botMember.id) continue;
+        await item.channel.permissionOverwrites.edit(overwrite.id, {
+          SendMessages: false,
+          AddReactions: false,
+          CreatePublicThreads: false,
+          CreatePrivateThreads: false,
+        });
+      }
 
-    const department = ticketDepartments.find((entry) => entry.key === item.key);
-    if (!department) throw new Error('Ticket department definition is missing.');
+      await item.channel.permissionOverwrites.edit(botMember.id, {
+        ViewChannel: true,
+        SendMessages: true,
+        EmbedLinks: true,
+        ReadMessageHistory: true,
+        CreatePrivateThreads: true,
+        SendMessagesInThreads: true,
+        ManageThreads: true,
+      });
+
+      const department = ticketDepartments.find((entry) => entry.key === item.key);
+      if (!department) throw new Error('Ticket department definition is missing.');
       await item.channel.send(buildTicketPanel(department, isSpanish(i.locale)));
     } catch (error) {
       const code = (error as { code?: unknown }).code;
