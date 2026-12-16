@@ -20,7 +20,7 @@ const permissionName = (value) =>
       : 'No explicit command permission';
 const toOption = (option) => ({
   name: option.name,
-  nameEs: local(option.name_localizations, 'es-ES', option.name),
+  nameEs: option.name_localizations?.['es-ES'],
   description: {
     en: local(option.description_localizations, 'en-US', option.description),
     es: local(option.description_localizations, 'es-ES', option.description),
