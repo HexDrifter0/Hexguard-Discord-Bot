@@ -72,14 +72,14 @@ describe("website client JavaScript", () => {
     expect(toggle).not.toBeNull();
     toggle.click();
     expect(document.documentElement.lang).toBe("es");
-    expect(document.querySelector("[data-en][data-es]").textContent).toBe("AUDITORÍA DE SEGURIDAD");
+    expect(document.querySelector(".hero .eyebrow [data-en][data-es]").textContent).toBe("SEGURIDAD EN DISCORD · PARA ADMINISTRADORES");
     expect(storage.get("hexguard-language")).toBe("es");
 
     first.dom.window.close();
     const next = await loadPage("features.html");
     const nextDocument = next.dom.window.document;
     expect(nextDocument.documentElement.lang).toBe("es");
-    expect(nextDocument.querySelector("[data-en][data-es]").textContent).toBe("AUDITORÍA DE SEGURIDAD");
+    expect(nextDocument.querySelector(".page > .eyebrow [data-en][data-es]").textContent).toBe("LA AUDITORÍA · 31 COMPROBACIONES");
 
     const menuButton = nextDocument.querySelector(".menu-toggle");
     menuButton.click();
