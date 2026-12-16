@@ -119,7 +119,7 @@ describe('security ticket panels', () => {
     );
     expect(buildTicketFaqAnswer('report', 'evidence', 0, false)).toContain('message links');
     expect(buildTicketFaqAnswer('support', 'compromised_account', 0, true)).toContain(
-      'Nunca compartas',
+      'nunca compartas',
     );
     for (const answer of [spanish, english, buildTicketFaqAnswer('report', 'evidence', 0, true)]) {
       expect(answer).not.toContain('<@');
