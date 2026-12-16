@@ -60,12 +60,28 @@ for (const page of requiredPages) {
       'legal.html',
     ];
     const homeLinks = [...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
-    for (const href of requiredHomeLinks)
-      if (!homeLinks.includes(href)) failures.push('index.html: homepage navigation is missing ' + href);
-    for (const href of ['guide.html', 'roadmap.html', 'community.html', 'privacy.html', 'terms.html', 'legal.html', 'changelog.html', 'dashboard.html'])
+    for (const href of requiredHomeLinks) {
+      if (!homeLinks.includes(href))
+        failures.push('index.html: homepage navigation is missing ' + href);
+    }
+    const requiredFooterLinks = [
+      'guide.html',
+      'roadmap.html',
+      'community.html',
+      'privacy.html',
+      'terms.html',
+      'legal.html',
+      'changelog.html',
+      'dashboard.html',
+    ];
+    for (const href of requiredFooterLinks) {
       if (!footer.includes('href="' + href + '"'))
         failures.push('index.html: homepage footer is missing ' + href);
-    if (!footer.includes('https://discord.gg/MTAwtMN7Fz') || !footer.includes('mailto:hexguard.bot@gmail.com'))
+    }
+    if (
+      !footer.includes('https://discord.gg/MTAwtMN7Fz') ||
+      !footer.includes('mailto:hexguard.bot@gmail.com')
+    )
       failures.push('index.html: homepage footer is missing community or support links');
   } else {
     if (expectedNav === undefined) {
@@ -186,7 +202,11 @@ for (const page of ['guide.html', 'community.html', 'privacy.html', 'terms.html'
 }
 if (!css.includes('overflow-x:clip') || !css.includes('.ambient-two'))
   failures.push('Horizontal overflow safeguards are missing');
-if (!css.includes('.page > h1') || !css.includes('.page .section-intro h2') || !css.includes('background-clip:text'))
+if (
+  !css.includes('.page > h1') ||
+  !css.includes('.page .section-intro h2') ||
+  !css.includes('background-clip:text')
+)
   failures.push('Shared gradient heading accents are missing from interior pages');
 if (!css.includes('fonts.googleapis.com/css2?family=Inter'))
   failures.push('Inter font is not loaded');
