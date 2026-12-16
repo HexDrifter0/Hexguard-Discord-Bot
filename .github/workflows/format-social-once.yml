@@ -1,4 +1,4 @@
-name: Format social scripts once
+name: Format and render social assets once
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 jobs:
-  format:
+  prepare:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -22,21 +22,24 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Regenerate introduction slides and previews
+        run: |
+          node scripts/render-intro-slides.mjs
+          node scripts/render-preview-pngs.mjs
       - name: Apply repository Prettier configuration
-        run: npx prettier --write "scripts/**/*.mjs" "tests/**/*.mjs"
-      - name: Commit formatted files
+        run: npx prettier --write scripts/build-social-caption.mjs scripts/publish-instagram-carousel.mjs scripts/render-release-slides.mjs scripts/wait-for-social-images.mjs scripts/render-intro-slides.mjs scripts/render-preview-pngs.mjs
+      - name: Commit formatted scripts and generated images
         run: |
-          if ! git diff --quiet -- scripts tests; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- scripts tests
-            git commit -m "style(social): apply repository Prettier formatting"
-            git push origin HEAD:feat/instagram-release-carousel
-          fi
-      - name: Remove temporary formatter workflow
-        run: |
-          git rm .github/workflows/format-social-once.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(ci): remove temporary social formatter"
+          git add -- scripts/build-social-caption.mjs scripts/publish-instagram-carousel.mjs scripts/render-release-slides.mjs scripts/wait-for-social-images.mjs scripts/render-intro-slides.mjs scripts/render-preview-pngs.mjs docs/social/intro/intro-*.png docs/social/preview/slide-*.png
+          if git diff --cached --quiet; then
+            echo "No generated or formatting changes."
+            exit 0
+          fi
+          git commit -m "chore(social): format scripts and regenerate PNG assets"
           git push origin HEAD:feat/instagram-release-carousel
