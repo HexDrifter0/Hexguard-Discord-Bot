@@ -5,6 +5,7 @@ import { EmbedBuilder, type Client } from 'discord.js';
 import { collect } from './collect.js';
 import { runAudit } from './audit.js';
 import { buildFixActions } from './fix.js';
+import { isFixActionModuleEnabled } from './fix-modules.js';
 import {
   applyFixAction,
   undoFixAction,
@@ -407,10 +408,12 @@ export function startDashboardServer(
           return;
         }
         if (
-          req.method === 'POST' &&
-          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo'].includes(section)
+          (req.method === 'POST' &&
+            ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo'].includes(section)) ||
+          (req.method === 'GET' && section === 'fix/actions')
         ) {
           if (
+            req.method === 'POST' &&
             !validDashboardMutation(
               req.headers.origin,
               req.headers.host,
@@ -442,7 +445,10 @@ export function startDashboardServer(
               .startsWith('es')
               ? 'es'
               : 'en';
-            const actions = buildFixActions(snapshot, locale);
+            const modules = await getGuildModules(id);
+            const actions = buildFixActions(snapshot, locale).filter((action) =>
+              isFixActionModuleEnabled(action, modules),
+            );
             const settingsRows = await db(
               'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
             );
@@ -485,6 +491,12 @@ export function startDashboardServer(
             if (!action) {
               json(res, 409, {
                 error: 'This fix is no longer available. Refresh the action list.',
+              });
+              return;
+            }
+            if (!isFixActionModuleEnabled(action, await getGuildModules(id))) {
+              json(res, 403, {
+                error: 'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.',
               });
               return;
             }
@@ -538,6 +550,12 @@ export function startDashboardServer(
             ) {
               pendingDashboardFixes.delete(token);
               json(res, 410, { error: 'Fix preview expired. Request a new preview.' });
+              return;
+            }
+            if (!isFixActionModuleEnabled(pending.action, await getGuildModules(id))) {
+              json(res, 403, {
+                error: 'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.',
+              });
               return;
             }
             if (pending.action.kind === 'role-permissions' && !canManageRoles(guild)) {
