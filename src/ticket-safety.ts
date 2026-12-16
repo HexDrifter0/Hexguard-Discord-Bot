@@ -21,7 +21,10 @@ export async function runTicketHandlerSafely(
       ? 'No se pudo completar la acción de tickets. Inténtalo de nuevo más tarde.'
       : 'The ticket action could not be completed. Please try again later.';
     try {
-      const payload = { content, flags: MessageFlags.Ephemeral };
+      const payload: { content: string; flags: MessageFlags.Ephemeral } = {
+        content,
+        flags: MessageFlags.Ephemeral,
+      };
       if (interaction.deferred || interaction.replied) await interaction.followUp(payload);
       else await interaction.reply(payload);
     } catch {
