@@ -116,7 +116,7 @@ async function startApi() {
   const meBody = await me.json() as { csrfToken: string };
   const headers = {
     Cookie: sessionCookie,
-    Origin: base,
+    Origin: 'https://' + new URL(base).host,
     'x-csrf-token': meBody.csrfToken,
     'Content-Type': 'application/json',
   };
