@@ -140,6 +140,24 @@ describe('security ticket panels', () => {
     );
   });
 
+  it('answers the report after-submit FAQ through the ephemeral menu handler', async () => {
+    const reply = vi.fn();
+    const interaction = {
+      guild: { id: 'guild-1' },
+      customId: 'tickets:faq:report',
+      values: ['after_submit'],
+      locale: 'en-US',
+      reply,
+    } as never;
+    await handleTicketFaqMenu(interaction);
+    expect(reply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.stringContaining('After you submit your case'),
+        flags: 64,
+      }),
+    );
+  });
+
   it('answers FAQs in Spanish and English and uses the configured appeal cooldown', () => {
     const spanish = buildTicketFaqAnswer('appeal', 'appeal_cooldown', 90000, true);
     const english = buildTicketFaqAnswer('appeal', 'appeal_cooldown', 90000, false);

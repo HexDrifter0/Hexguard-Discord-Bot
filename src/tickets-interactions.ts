@@ -37,10 +37,12 @@ import {
   isSpanish,
   saveTicketSetup,
   ticketDepartments,
+  ticketFaqs,
   updateTicketCase,
   updateTicketDepartmentStatus,
   type TicketDepartmentKey,
   type TicketDepartmentStatus,
+  type TicketFaqKey,
 } from './tickets.js';
 
 export async function setupTicketPanels(i: ChatInputCommandInteraction) {
@@ -289,10 +291,8 @@ export async function handleTicketFaqMenu(i: StringSelectMenuInteraction) {
     });
     return;
   }
-  const faq = i.values[0] as
-    'response_time' | 'evidence' | 'appeal_cooldown' | 'compromised_account';
-  const validFaqs = ['response_time', 'evidence', 'appeal_cooldown', 'compromised_account'];
-  if (!validFaqs.includes(faq) || (faq === 'appeal_cooldown' && department !== 'appeal')) {
+  const faq = i.values[0] as TicketFaqKey;
+  if (!ticketFaqs[department].some((option) => option.value === faq)) {
     await i.reply({
       content: isSpanish(i.locale)
         ? 'Esta pregunta frecuente no es válida.'
