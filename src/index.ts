@@ -84,7 +84,8 @@ process.on('unhandledRejection', (reason) => console.error('Unhandled promise re
 process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
 client.on('error', (error) => console.error('Discord client error:', error));
 client.on('shardError', (error) => console.error('Discord shard error:', error));
-client.once(Events.ClientReady, (c) => console.log('Conectado como ' + c.user.tag));\n
+client.once(Events.ClientReady, (c) => console.log('Conectado como ' + c.user.tag));
+
 const antiNukeWindow = new AntiNukeWindow();
 client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
   try {
