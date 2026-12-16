@@ -14,6 +14,11 @@ import {
 } from './fix-executor.js';
 import { DiscordApiError, createDiscordGuildCache } from './discord-guild-cache.js';
 import { isMissingTicketsSchemaError } from './tickets.js';
+import {
+  DEFAULT_ANTINUKE_SETTINGS,
+  validateAntiNukeSettings,
+  type AntiNukeSettings,
+} from './antinuke.js';
 const SESSION_TTL = 12 * 60 * 60 * 1000,
   STATE_TTL = 5 * 60 * 1000;
 const sessions = new Map<
@@ -28,6 +33,7 @@ const sessions = new Map<
 const states = new Map<string, number>();
 const defaults = { roles: true, channels: true, settings: true, bots: true, webhooks: true };
 const DASHBOARD_FIX_TTL = 10 * 60 * 1000;
+const antiNukeCache = new Map<string, { settings: AntiNukeSettings; expiresAt: number }>();
 const MODULE_DISABLED_MESSAGE =
   'Este módulo está desactivado en el panel. / This module is disabled in the dashboard.';
 type PendingDashboardFix = {
@@ -189,7 +195,37 @@ export async function getGuildModules(guildId: string) {
   }
 }
 
-export function isMissingDashboardChangeHistoryTableError(error: unknown) {
+
+export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
+  const cached = antiNukeCache.get(guildId);
+  if (cached && cached.expiresAt > Date.now()) return cached.settings;
+  const fallback: AntiNukeSettings = { ...DEFAULT_ANTINUKE_SETTINGS, trustedUserIds: [] };
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return fallback;
+  try {
+    const [settingsRows, trustedRows] = await Promise.all([
+      db('antinuke_settings?guild_id=eq.' + guildId + '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds'),
+      db('antinuke_trusted_users?guild_id=eq.' + guildId + '&select=user_id'),
+    ]);
+    const saved = settingsRows[0] ?? {};
+    const settings: AntiNukeSettings = {
+      enabled: saved.enabled === true,
+      logChannelId: typeof saved.log_channel_id === 'string' ? saved.log_channel_id : null,
+      channelDeleteThreshold: Number(saved.channel_delete_threshold ?? 3),
+      roleDeleteThreshold: Number(saved.role_delete_threshold ?? 3),
+      banKickThreshold: Number(saved.ban_kick_threshold ?? 5),
+      windowSeconds: Number(saved.window_seconds ?? 60),
+      cooldownSeconds: Number(saved.cooldown_seconds ?? 60),
+      trustedUserIds: trustedRows.map((row: { user_id: string }) => row.user_id),
+    };
+    antiNukeCache.set(guildId, { settings, expiresAt: Date.now() + 15_000 });
+    return settings;
+  } catch (error) {
+    console.warn('Anti-nuke settings could not be loaded; alerts remain disabled:', error);
+    antiNukeCache.set(guildId, { settings: fallback, expiresAt: Date.now() + 15_000 });
+    return fallback;
+  }
+}
+\nexport function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   const markers = ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'];
   return markers.some((marker) => message.includes(marker));
@@ -543,7 +579,7 @@ export function startDashboardServer(
         return;
       }
       const match = url.pathname.match(
-        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|tickets|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
+        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|tickets|antinuke|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
       );
       if (match) {
         const id = match[1]!,
@@ -861,6 +897,30 @@ export function startDashboardServer(
           });
           return;
         }
+        if (req.method === 'GET' && section === 'antinuke') {
+          const [saved, trustedRows] = await Promise.all([
+            db('antinuke_settings?guild_id=eq.' + id + '&select=enabled,log_channel_id,channel_delete_threshold,role_delete_threshold,ban_kick_threshold,window_seconds,cooldown_seconds'),
+            db('antinuke_trusted_users?guild_id=eq.' + id + '&select=user_id'),
+          ]);
+          const row = saved[0] ?? {};
+          json(res, 200, {
+            settings: {
+              enabled: row.enabled === true,
+              logChannelId: row.log_channel_id ?? null,
+              channelDeleteThreshold: Number(row.channel_delete_threshold ?? 3),
+              roleDeleteThreshold: Number(row.role_delete_threshold ?? 3),
+              banKickThreshold: Number(row.ban_kick_threshold ?? 5),
+              windowSeconds: Number(row.window_seconds ?? 60),
+              cooldownSeconds: Number(row.cooldown_seconds ?? 60),
+              trustedUserIds: trustedRows.map((item: { user_id: string }) => item.user_id),
+            },
+            ownerId: serverGuild.ownerId,
+            channels: serverGuild.channels.cache
+              .filter((channel) => channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement)
+              .map((channel) => ({ id: channel.id, name: channel.name ?? channel.id })),
+          });
+          return;
+        }
         if (req.method === 'GET' && section === 'tickets') {
           const locale = (req.headers['accept-language'] ?? '').toLowerCase().startsWith('es')
             ? 'es'
@@ -925,6 +985,45 @@ export function startDashboardServer(
               .filter((ch) => ch.isTextBased() && !ch.isDMBased())
               .map((ch) => ({ id: ch.id, name: ch.name ?? ch.id })) ?? [];
           json(res, 200, { channels });
+          return;
+        }
+        if (req.method === 'PATCH' && section === 'antinuke') {
+          if (!validDashboardMutation(req.headers.origin, req.headers.host, req.headers['x-csrf-token'], current.value.csrf)) {
+            json(res, 403, { error: 'CSRF validation failed' });
+            return;
+          }
+          const data = await readBody(req);
+          const validation = validateAntiNukeSettings(data, serverGuild);
+          if ('error' in validation) {
+            json(res, 400, { error: validation.error });
+            return;
+          }
+          const value = validation.value;
+          await db('antinuke_settings?on_conflict=guild_id', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify({
+              guild_id: id, enabled: value.enabled, log_channel_id: value.logChannelId,
+              channel_delete_threshold: value.channelDeleteThreshold,
+              role_delete_threshold: value.roleDeleteThreshold,
+              ban_kick_threshold: value.banKickThreshold,
+              window_seconds: value.windowSeconds, cooldown_seconds: value.cooldownSeconds,
+              updated_by: current.value.user.id,
+            }),
+          });
+          await db('antinuke_trusted_users?guild_id=eq.' + id, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+          if (value.trustedUserIds.length) {
+            await db('antinuke_trusted_users', {
+              method: 'POST',
+              headers: { Prefer: 'return=minimal' },
+              body: JSON.stringify(value.trustedUserIds.map((userId) => ({ guild_id: id, user_id: userId }))),
+            });
+          }
+          antiNukeCache.delete(id);
+          await recordDashboardChange(id, current.value.user, 'antinuke.settings.updated', 'Anti-nuke alert settings updated', {
+            enabled: value.enabled, logChannelId: value.logChannelId, trustedUserCount: value.trustedUserIds.length,
+          });
+          json(res, 200, { settings: value, ownerId: serverGuild.ownerId });
           return;
         }
         if (req.method === 'PATCH' && section === 'tickets') {
