@@ -1,7 +1,15 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+const approvedV020Caption = "🛡️ Hexguard v0.2: security posture management for Discord.\nMost Discord servers are not hacked through exploits. They're compromised through misconfiguration: dangerous permissions on @everyone, admin roles handed out freely, stale invites and unmonitored webhooks.\nHexguard audits your server against 31 security checks and gives you a clear risk score, with findings ranked by severity. Every fix follows a controlled change process: preview, explicit confirmation, full audit log and one-click rollback. Nothing changes without your approval.\nNew in v0.2: a web dashboard with score history, and an AI assistant in your DMs that turns plain requests into reviewed fix plans.\nFree. Open source. Least privilege by design.\n🇪🇸 La mayoría de servidores no caen por un hackeo, sino por una mala configuración. Hexguard revisa 31 puntos de seguridad, te da una puntuación de riesgo y arregla con vista previa, confirmación y deshacer.\n🔗 Link in bio · /audit\n#discord #discordbot #cybersecurity #opensource";
+
 export function buildCaption({ title, tag, notes = '' }) {
+  const version = String(tag || '').replace(/^v/, '');
+
+  if (version === '0.2.0') {
+    return approvedV020Caption;
+  }
+
   const clean = (value) =>
     String(value ?? '')
       .replace(/<[^>]*>/g, ' ')
@@ -10,7 +18,6 @@ export function buildCaption({ title, tag, notes = '' }) {
       .replace(/^\s*[-*+]\s+/gm, '• ')
       .replace(/\s+/g, ' ')
       .trim();
-
   const heading = clean(title) || clean(tag) || 'Latest release';
   const detail = clean(notes);
   const summary = detail
@@ -20,15 +27,12 @@ export function buildCaption({ title, tag, notes = '' }) {
     : 'A new step forward in practical Discord server security.';
 
   return [
-    `🛡️ HEXGUARD — ${heading} (${tag})`,
-    '',
+    `🛡️ Hexguard ${tag}: security posture management for Discord.`,
     summary,
-    '',
-    'EN: Practical Discord security auditing, clearer findings and safer server administration. Review every recommendation before making changes.',
-    '',
-    'ES: Auditorías prácticas de seguridad para Discord, hallazgos más claros y una administración más segura. Revisa cada recomendación antes de aplicar cambios.',
-    '',
-    '#Hexguard #DiscordSecurity #CyberSecurity #DiscordBot #OpenSource #InfoSec',
+    `New in ${tag}: ${detail || heading}`,
+    'Free. Open source. Least privilege by design.',
+    '🔗 Link in bio · /audit',
+    '#discord #discordbot #cybersecurity #opensource',
   ].join('\n');
 }
 
