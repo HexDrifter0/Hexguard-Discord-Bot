@@ -18,8 +18,10 @@ const failures = [];
 const read = (file) => readFile(path.join(docsDir, file), 'utf8');
 const css = await read('style.css');
 const siteJs = await read('site.js');
-const navPattern = /<nav id="primary-nav"[\s\S]*?<\/nav>/;
-const footerPattern = /<footer class="site-footer wrap">[\s\S]*?<\/footer>/;
+const navPattern = /<nav id="primary-nav"[\\s\\S]*?<\\/nav>/;
+const homeNavPattern = /<nav id="home-navigation"[\\s\\S]*?<\\/nav>/;
+const footerPattern = /<footer class="site-footer wrap">[\\s\\S]*?<\\/footer>/;
+const homeFooterPattern = /<footer class="home-footer">[\\s\\S]*?<\\/footer>/;
 const expectedOrder = [
   'index.html',
   'features.html',
@@ -38,26 +40,49 @@ let expectedNav;
 let expectedFooter;
 for (const page of requiredPages) {
   const source = await read(page);
-  const nav = source.match(navPattern)?.[0];
-  const footer = source.match(footerPattern)?.[0];
+  const isHome = page === 'index.html';
+  const nav = source.match(isHome ? homeNavPattern : navPattern)?.[0];
+  const footer = source.match(isHome ? homeFooterPattern : footerPattern)?.[0];
   if (!nav || !footer) {
-    failures.push(page + ': shared navigation or footer is missing');
+    failures.push(page + ': page navigation or footer is missing');
     continue;
   }
-  if (expectedNav === undefined) {
-    expectedNav = nav;
-    expectedFooter = footer;
+  if (isHome) {
+    const requiredHomeLinks = [
+      '#inicio',
+      '#funciones',
+      'guide.html',
+      '#panel',
+      'roadmap.html',
+      'community.html',
+      'privacy.html',
+      'terms.html',
+      'legal.html',
+    ];
+    const homeLinks = [...nav.matchAll(/href="([^"]+)"/g)].map((match) => match[1]);
+    for (const href of requiredHomeLinks)
+      if (!homeLinks.includes(href)) failures.push('index.html: homepage navigation is missing ' + href);
+    for (const href of ['guide.html', 'roadmap.html', 'community.html', 'privacy.html', 'terms.html', 'legal.html', 'changelog.html', 'dashboard.html'])
+      if (!footer.includes('href="' + href + '"'))
+        failures.push('index.html: homepage footer is missing ' + href);
+    if (!footer.includes('https://discord.gg/MTAwtMN7Fz') || !footer.includes('mailto:hexguard.bot@gmail.com'))
+      failures.push('index.html: homepage footer is missing community or support links');
   } else {
-    if (nav !== expectedNav)
-      failures.push(page + ': navigation markup differs from the shared version');
-    if (footer !== expectedFooter)
-      failures.push(page + ': footer markup differs from the shared version');
+    if (expectedNav === undefined) {
+      expectedNav = nav;
+      expectedFooter = footer;
+    } else {
+      if (nav !== expectedNav)
+        failures.push(page + ': navigation markup differs from the shared version');
+      if (footer !== expectedFooter)
+        failures.push(page + ': footer markup differs from the shared version');
+    }
+    const navLinks = [...nav.matchAll(/href="([^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((href) => href.endsWith('.html') || href === '#dashboard');
+    if (JSON.stringify(navLinks) !== JSON.stringify(expectedOrder))
+      failures.push(page + ': navigation order is incorrect');
   }
-  const navLinks = [...nav.matchAll(/href="([^"]+)"/g)]
-    .map((match) => match[1])
-    .filter((href) => href.endsWith('.html') || href === '#dashboard');
-  if (JSON.stringify(navLinks) !== JSON.stringify(expectedOrder))
-    failures.push(page + ': navigation order is incorrect');
   if (!source.includes('<meta name="viewport"'))
     failures.push(page + ': responsive viewport metadata is missing');
   if (!source.includes('data-title-en=') || !source.includes('data-title-es='))
