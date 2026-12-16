@@ -165,11 +165,13 @@ async function db(path: string, init: RequestInit = {}) {
 }
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
+  const missingByName =
+    message.includes('dashboard_change_history') && message.includes('not found');
   return (
     message.includes('Supabase request failed (404)') ||
     message.includes('PGRST205') ||
     message.includes('42P01') ||
-    (message.includes('dashboard_change_history') && message.includes('not found')) ||
+    missingByName ||
     message.includes('schema cache')
   );
 }
