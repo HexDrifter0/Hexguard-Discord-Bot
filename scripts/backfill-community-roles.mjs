@@ -51,7 +51,9 @@ client.once('ready', async () => {
     const guild = await client.guilds.fetch(guildId);
     const role = await guild.roles.fetch(roleId);
     if (!role) {
-      throw new Error('EARLY_SUPPORTER_ROLE_ID does not exist in COMMUNITY_GUILD_ID.');
+      throw new Error(
+        'EARLY_SUPPORTER_ROLE_ID does not exist in COMMUNITY_GUILD_ID.',
+      );
     }
     const members = await guild.members.fetch();
     const humans = [...members.values()]
