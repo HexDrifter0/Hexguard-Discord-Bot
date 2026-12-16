@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { commands, auditCommand } from '../src/commands.js';
+import { commands, auditCommand, ticketsCommand } from '../src/commands.js';
 import { buildHelpEmbed } from '../src/commandHelp.js';
 import { InteractionContextType } from 'discord.js';
 describe('slash command registry', () => {
@@ -13,6 +13,15 @@ describe('slash command registry', () => {
       expect(json.name_localizations?.['es-ES']).toBeTruthy();
       expect(json.description_localizations?.['es-ES']).toBeTruthy();
     }
+  });
+  it('registers bilingual tickets setup and status subcommands', () => {
+    const json = ticketsCommand.toJSON();
+    expect(json.name_localizations?.['es-ES']).toBe('tickets');
+    expect(json.options?.map((option) => option.name)).toEqual(['setup', 'status']);
+    expect(json.options?.[1].options?.map((option) => option.name)).toEqual([
+      'department',
+      'status',
+    ]);
   });
   it('generates /help from the registered command builders', () => {
     const help = buildHelpEmbed(commands, true);
