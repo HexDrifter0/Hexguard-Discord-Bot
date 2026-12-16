@@ -87,8 +87,22 @@ export function runAudit(
       enabledFindings.push({
         rule: 'module-disabled-' + category,
         severity: 'info',
-        title: 'Módulo desactivado en el panel / Module disabled in the dashboard',
+        title:
+          'Módulo desactivado en el panel: ' +
+          MODULE_LABELS[category] +
+          ' / Module disabled in the dashboard: ' +
+          MODULE_LABELS[category],
         detail:
+          (category === 'roles'
+            ? 'Se han omitido las comprobaciones de Roles porque el módulo está desactivado en el panel.'
+            : category === 'channels'
+              ? 'Se han omitido las comprobaciones de Channels porque el módulo está desactivado en el panel.'
+              : category === 'settings'
+                ? 'Se han omitido las comprobaciones de Settings porque el módulo está desactivado en el panel.'
+                : category === 'bots'
+                  ? 'Se han omitido las comprobaciones de Bots porque el módulo está desactivado en el panel.'
+                  : 'Se han omitido las comprobaciones de Webhooks porque el módulo está desactivado en el panel.') +
+          ' / ' +
           MODULE_LABELS[category] +
           ' checks were skipped because this module is disabled in the dashboard.',
       });
