@@ -22,6 +22,7 @@ export type TicketCase = {
   thread_id: string | null;
   assigned_staff_id: string | null;
   decision_reason: string | null;
+  closed_at: string | null;
 };
 
 export const ticketDepartments: Array<{
@@ -304,12 +305,29 @@ export async function createTicketCase(input: {
   return rows[0] as TicketCase;
 }
 
+export async function claimTicketCase(id: number, staffId: string): Promise<boolean> {
+  const rows = await ticketsDb(
+    'tickets_cases?id=eq.' + id + '&status=eq.open&assigned_staff_id=is.null',
+    {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify({
+        status: 'claimed',
+        assigned_staff_id: staffId,
+        updated_at: new Date().toISOString(),
+      }),
+    },
+  );
+
+  return Array.isArray(rows) && rows.length > 0;
+}
+
 export async function updateTicketCase(
   id: number,
   changes: Partial<
     Pick<
       TicketCase,
-      'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason'
+      'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'
     >
   >,
 ) {
