@@ -1,0 +1,34 @@
+name: Temporary PR 41 formatter
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+permissions:
+  contents: write
+jobs:
+  format:
+    if: github.head_ref == 'feat/dashboard-audit-fix-actions-rebased'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Format dashboard TypeScript
+        run: npx prettier --write src/dashboard-api.ts src/fix-executor.ts src/index.ts
+      - name: Commit formatted TypeScript
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/dashboard-api.ts src/fix-executor.ts src/index.ts
+          if git diff --cached --quiet; then
+            echo "Files were already formatted."
+          else
+            git commit -m "style(dashboard): format TypeScript changes"
+            git push origin HEAD:${{ github.head_ref }}
+          fi
