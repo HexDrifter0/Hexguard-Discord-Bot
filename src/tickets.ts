@@ -146,6 +146,7 @@ export const ticketDepartments: Array<{
 
 export function buildPublicTicketDecisionEmbed(input: {
   caseNumber: string;
+  requesterUsername: string;
   requesterMention: string;
   reason: string;
   approved: boolean;
@@ -175,11 +176,14 @@ export function buildPublicTicketDecisionEmbed(input: {
           ? 'Caso denegado'
           : 'Ticket denied',
     )
+    .setDescription(
+      (input.spanish ? 'Solicitante: ' : 'Requester: ') + input.requesterMention,
+    )
     .addFields(
       { name: input.spanish ? 'Caso' : 'Case', value: input.caseNumber, inline: true },
       {
         name: input.spanish ? 'Solicitante' : 'Requester',
-        value: input.requesterMention,
+        value: input.requesterUsername,
         inline: true,
       },
       { name: input.spanish ? 'Motivo' : 'Reason', value: input.reason.slice(0, 1024) },

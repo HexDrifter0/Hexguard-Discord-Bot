@@ -342,7 +342,6 @@ export const ticketsCommand = new SlashCommandBuilder()
     s
       .setName('status')
       .setNameLocalizations(names('estado'))
-      .setNameLocalizations(names('estado'))
       .setDescription('Set a department status and update its status embed')
       .setDescriptionLocalizations(
         descriptions(

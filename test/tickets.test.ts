@@ -192,6 +192,7 @@ describe('ticket PR2 public decisions and department status', () => {
   it('builds localized green approval and red denial embeds with a rendered requester mention', () => {
     const approved = buildPublicTicketDecisionEmbed({
       caseNumber: 'HG-00007',
+      requesterUsername: 'ExampleUser',
       requesterMention: '<@123456789012345678>',
       reason: 'Evidence reviewed',
       approved: true,
@@ -211,9 +212,10 @@ describe('ticket PR2 public decisions and department status', () => {
     expect(approved.color).toBe(0x2ecc71);
     expect(approved.fields?.map((field) => field.name)).toContain('Puede volver a apelar');
     expect(approved.fields?.find((field) => field.name === 'Solicitante')?.value).toBe(
-      '<@123456789012345678>',
+      'ExampleUser',
     );
-    expect(JSON.stringify(approved)).not.toContain('123456789012345678</');
+    expect(approved.fields?.every((field) => !field.value.includes('<@'))).toBe(true);
+    expect(approved.description).toContain('<@123456789012345678>');
     expect(denied.color).toBe(0xe74c3c);
     expect(JSON.stringify(denied)).toContain('Available');
   });
@@ -241,6 +243,54 @@ describe('ticket PR2 public decisions and department status', () => {
       message_count: 1,
       content: expect.stringContaining('Staff: closed'),
     });
+  });
+
+  it('persists transcripts with real newline characters, not literal backslash-n sequences', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://db.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
+    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { persistThreadTranscript } = await import('../src/tickets-interactions.js');
+    const message = {
+      id: 'message-1',
+      createdTimestamp: Date.parse('2026-12-16T12:00:00.000Z'),
+      createdAt: new Date('2026-12-16T12:00:00.000Z'),
+      author: { tag: 'Staff#0001' },
+      content: 'First line',
+      attachments: new Map(),
+      embeds: [{ title: 'Decision', description: 'Second line' }],
+    };
+    const batch = {
+      size: 1,
+      values: () => [message],
+      last: () => ({ id: 'message-1' }),
+    };
+    const thread = {
+      messages: { fetch: vi.fn(async () => batch) },
+    } as never;
+    await persistThreadTranscript(thread, 7);
+    const saved = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(saved.content).toContain('First line');
+    expect(saved.content).toContain('\\n');
+    expect(saved.content).not.toContain('\\\\n');
+  });
+
+  it('blocks /tickets status without Manage Server in Spanish and English', async () => {
+    const { updateTicketDepartmentStatusCommand } = await import('../src/tickets-interactions.js');
+    for (const [locale, expected] of [
+      ['es-ES', 'Necesitas el permiso Gestionar servidor'],
+      ['en-US', 'You need the Manage Server permission'],
+    ]) {
+      const editReply = vi.fn();
+      const interaction = {
+        guild: { id: 'guild-1' },
+        memberPermissions: { has: () => false },
+        locale,
+        editReply,
+      } as never;
+      await updateTicketDepartmentStatusCommand(interaction);
+      expect(editReply).toHaveBeenCalledWith(expect.stringContaining(expected));
+    }
   });
 
   it('persists department status and the status message id', async () => {

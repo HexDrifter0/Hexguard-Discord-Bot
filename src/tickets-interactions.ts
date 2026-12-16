@@ -184,7 +184,7 @@ async function isTicketStaff(
   return isTicketStaffMember(roleIds, member.roles.cache.keys());
 }
 
-async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
+export async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
   const collected = [];
   let before: string | undefined;
   for (let page = 0; page < 10; page += 1) {
@@ -222,6 +222,14 @@ async function persistThreadTranscript(thread: ThreadChannel, caseId: number) {
 
 export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInteraction) {
   if (!i.guild) return;
+  if (!hasManageServer(i.memberPermissions)) {
+    await i.editReply(
+      isSpanish(i.locale)
+        ? 'Necesitas el permiso Gestionar servidor para cambiar el estado de los tickets.'
+        : 'You need the Manage Server permission to change ticket status.',
+    );
+    return;
+  }
   const department = i.options.getString('department', true) as TicketDepartmentKey;
   const status = i.options.getString('status', true) as TicketDepartmentStatus;
   const config = await getTicketDepartment(i.guild.id, department);
@@ -681,6 +689,7 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
               : null;
           const notice = buildPublicTicketDecisionEmbed({
             caseNumber: ticket.case_number,
+            requesterUsername: requester?.user.username ?? ticket.username,
             requesterMention: requester ? requester.toString() : ticket.username,
             reason,
             approved: decision === 'approve',
