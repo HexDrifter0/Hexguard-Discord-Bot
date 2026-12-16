@@ -42,12 +42,12 @@ export const DEFAULT_AUDIT_MODULES: AuditModules = {
   webhooks: true,
 };
 const MODULE_CATEGORIES: AuditCategory[] = ['roles', 'channels', 'settings', 'bots', 'webhooks'];
-const MODULE_LABELS: Record<AuditCategory, string> = {
-  roles: 'Roles',
-  channels: 'Channels',
-  settings: 'Settings',
-  bots: 'Bots',
-  webhooks: 'Webhooks',
+const MODULE_LABELS: Record<AuditCategory, { es: string; en: string }> = {
+  roles: { es: 'Roles', en: 'Roles' },
+  channels: { es: 'Canales', en: 'Channels' },
+  settings: { es: 'Ajustes', en: 'Settings' },
+  bots: { es: 'Bots', en: 'Bots' },
+  webhooks: { es: 'Webhooks', en: 'Webhooks' },
 };
 export function runAudit(
   g: GuildSnapshot,
@@ -84,26 +84,20 @@ export function runAudit(
   });
   for (const category of MODULE_CATEGORIES) {
     if (!modules[category]) {
+      const labels = MODULE_LABELS[category];
       enabledFindings.push({
         rule: 'module-disabled-' + category,
         severity: 'info',
         title:
           'Módulo desactivado en el panel: ' +
-          MODULE_LABELS[category] +
+          labels.es +
           ' / Module disabled in the dashboard: ' +
-          MODULE_LABELS[category],
+          labels.en,
         detail:
-          (category === 'roles'
-            ? 'Se han omitido las comprobaciones de Roles porque el módulo está desactivado en el panel.'
-            : category === 'channels'
-              ? 'Se han omitido las comprobaciones de Channels porque el módulo está desactivado en el panel.'
-              : category === 'settings'
-                ? 'Se han omitido las comprobaciones de Settings porque el módulo está desactivado en el panel.'
-                : category === 'bots'
-                  ? 'Se han omitido las comprobaciones de Bots porque el módulo está desactivado en el panel.'
-                  : 'Se han omitido las comprobaciones de Webhooks porque el módulo está desactivado en el panel.') +
-          ' / ' +
-          MODULE_LABELS[category] +
+          'Se han omitido las comprobaciones de ' +
+          labels.es +
+          ' porque el módulo está desactivado en el panel. / ' +
+          labels.en +
           ' checks were skipped because this module is disabled in the dashboard.',
       });
     }
