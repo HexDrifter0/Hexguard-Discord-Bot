@@ -166,12 +166,8 @@ async function db(path: string, init: RequestInit = {}) {
 
 export function isMissingDashboardChangeHistoryTableError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return [
-    'Supabase request failed (404)',
-    'PGRST205',
-    '42P01',
-    'schema cache',
-  ].some((marker) => message.includes(marker));
+  const markers = ['Supabase request failed (404)', 'PGRST205', '42P01', 'schema cache'];
+  return markers.some((marker) => message.includes(marker));
 }
 
 async function recordDashboardChange(
@@ -544,13 +540,10 @@ export function startDashboardServer(
               current.value.user.id,
             );
             pendingDashboardFixes.delete(token);
-            await recordDashboardChange(
-              id,
-              current.value.user,
-              'fix.applied',
-              applied.title,
-              { kind: applied.kind, change: applied },
-            );
+            await recordDashboardChange(id, current.value.user, 'fix.applied', applied.title, {
+              kind: applied.kind,
+              change: applied,
+            });
             const undoToken = randomBytes(24).toString('base64url');
             pendingDashboardUndos.set(undoToken, {
               sessionId: current.id,
@@ -659,7 +652,7 @@ export function startDashboardServer(
               available: false,
               warning:
                 'Change history is not available yet. Run the dashboard-change-history SQL migration ' +
-                  'and expose the public table in Supabase Data API settings.',
+                'and expose the public table in Supabase Data API settings.',
             });
           }
           return;
