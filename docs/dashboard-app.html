@@ -312,7 +312,7 @@ async function selectGuild(id,name){
  if(selected&&id!==selected&&hasUnsavedChanges()&&!window.confirm(t("Discard unsaved changes and switch servers?","¿Descartar los cambios sin guardar y cambiar de servidor?")))return;
  selected=id;selectedName=name;renderGuilds(window.__guilds||[]);message(t("Loading ","Cargando ")+name+"…");$("overview").textContent=t("Loading…","Cargando…");$("settings").textContent=t("Loading…","Cargando…");$("history").textContent=t("Loading…","Cargando…");$("save").disabled=true;$("audit-now").disabled=false;$("fix-open").disabled=false;
  try{
-  const [overview,history,config,channelData,changeData,ticketsData]=await Promise.all([api("/api/guilds/"+id),api("/api/guilds/"+id+"/history"),api("/api/guilds/"+id+"/settings"),api("/api/guilds/"+id+"/channels"),api("/api/guilds/"+id+"/changes"),api("/api/guilds/"+id+"/tickets").catch(error=>({unavailable:true,error:error.message}))]);
+  const [overview,history,config,channelData,changeData,ticketsData]=await Promise.all([api("/api/guilds/"+id),api("/api/guilds/"+id+"/history"),api("/api/guilds/"+id+"/settings"),api("/api/guilds/"+id+"/channels"),api("/api/guilds/"+id+"/changes"),api("/api/guilds/"+id+"/tickets",{headers:{"Accept-Language":language}}).catch(error=>({unavailable:true,error:error.message}))]);
   $("overview").replaceChildren();
   if(overview.latestAudit){
    renderScoreGauge($("overview"),overview.latestAudit.score,overview.latestAudit.created_at);
@@ -379,7 +379,8 @@ function renderTickets(){
   const seconds=Number(ticketSettings.cooldowns[key]),initialUnit=seconds%86400===0?"days":"hours";
   cooldown.type="number";cooldown.min="0";cooldown.step="any";cooldown.value=String(seconds/(initialUnit==="days"?86400:3600));cooldown.dataset.ticketCooldown=key;
   unit.dataset.ticketCooldownUnit=key;unit.append(new Option(t("Hours","Horas"),"hours"),new Option(t("Days","Días"),"days"));unit.value=initialUnit;cooldown.max=initialUnit==="days"?"30":"720";
-  unit.addEventListener("change",()=>{cooldown.max=unit.value==="days"?"30":"720"});
+  let cooldownUnit=initialUnit;
+  unit.addEventListener("change",()=>{const secondsValue=Number(cooldown.value)*(cooldownUnit==="days"?86400:3600);cooldownUnit=unit.value;cooldown.value=String(secondsValue/(cooldownUnit==="days"?86400:3600));cooldown.max=cooldownUnit==="days"?"30":"720"});
   const cooldownControls=node("div","row");cooldownControls.append(cooldown,unit);cooldownLabel.append(cooldownControls);card.append(cooldownLabel);
   grid.append(card);
  }
