@@ -32,7 +32,7 @@ function sortObjectKeys(value: unknown): unknown {
 }
 
 export function stableCommandJson(value: unknown): string {
-  return JSON.stringify(sortObjectKeys(value));
+  return JSON.stringify(sortObjectKeys(value)) ?? 'null';
 }
 
 export function hashCommands(value: unknown): string {
