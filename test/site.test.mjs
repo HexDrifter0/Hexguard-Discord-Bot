@@ -8,6 +8,7 @@ const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "r
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
 const homeJs = await readFile(path.join(docs, "home.js"), "utf8");
 const siteCss = await readFile(path.join(docs, "style.css"), "utf8");
+const homepageHtml = await readFile(path.join(docs, "index.html"), "utf8");
 const auditDemoJs = await readFile(path.join(docs, "audit-demo.js"), "utf8");
 const storage = new Map();
 const localStorage = {
@@ -53,9 +54,11 @@ describe("homepage responsive visual rules", () => {
     dom.window.close();
   });
 
-  it("stacks all section labels above their headings and fades Sentinel edges radially", () => {
+  it("stacks section labels and uses the transparent Sentinel asset without image masks", () => {
     expect(siteCss).toContain(".section-heading{\n  display:flex;\n  flex-direction:column;");
-    expect(siteCss).toContain("radial-gradient(circle at 50% 45%,#000 45%,transparent 72%)");
+    expect(siteCss).not.toMatch(/(?:-webkit-)?mask-image:[^;}]*radial-gradient/i);
+    expect(homepageHtml.match(/(?:src|href)="centinel-transparent\\.png"/g)).toHaveLength(3);
+    expect(homepageHtml).not.toContain("Centinel.png");
     expect(siteCss).toContain(".hero-actions .button-ghost .play-icon");
   });
 });
