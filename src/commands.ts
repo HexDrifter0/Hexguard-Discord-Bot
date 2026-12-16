@@ -272,6 +272,16 @@ export const ticketsCommand = new SlashCommandBuilder()
           .addChannelTypes(ChannelType.GuildText)
           .setRequired(true),
       )
+      .addChannelOption((o) =>
+        o
+          .setName('decisions_channel')
+          .setDescription('Optional public channel for ticket decisions')
+          .setDescriptionLocalizations(
+            descriptions('Optional public channel for ticket decisions', 'Canal público opcional para decisiones'),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setRequired(false),
+      )
       .addRoleOption((o) =>
         o
           .setName('staff_role_1')
@@ -317,6 +327,38 @@ export const ticketsCommand = new SlashCommandBuilder()
           )
           .setRequired(false),
       ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Set a department status and update its status embed')
+      .setDescriptionLocalizations(
+        descriptions('Set a department status and update its status embed', 'Cambia el estado de un departamento y actualiza su embed'),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('department')
+          .setDescription('Ticket department')
+          .setDescriptionLocalizations(descriptions('Ticket department', 'Departamento de tickets'))
+          .setRequired(true)
+          .addChoices(
+            { name: 'Ban appeal', value: 'appeal' },
+            { name: 'Security report', value: 'report' },
+            { name: 'Support', value: 'support' },
+          ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('status')
+          .setDescription('Department availability')
+          .setDescriptionLocalizations(descriptions('Department availability', 'Disponibilidad del departamento'))
+          .setRequired(true)
+          .addChoices(
+            { name: 'Open', value: 'open' },
+            { name: 'Paused', value: 'paused' },
+          ),
+      ),
   );
 export const commands = [
   auditCommand,
@@ -326,4 +368,5 @@ export const commands = [
   fixCommand,
   settingsCommand,
   helpCommand,
+  ticketsCommand,
 ];
