@@ -106,7 +106,7 @@ jobs:
         if: env.DRY_RUN != 'true'
         run: node scripts/publish-instagram-carousel.mjs
       - name: Upload carousel slides
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: hexguard-instagram-${{ env.MODE }}-${{ env.RELEASE_TAG }}
           path: ${{ env.MODE == 'intro' && 'docs/social/intro/intro-*.png' || format('docs/social/{0}/*.jpg', env.RELEASE_TAG) }}
