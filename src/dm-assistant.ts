@@ -29,7 +29,7 @@ export function noFixesReply(score: number, spanish: boolean): string {
     : 'Your server looks good, nothing to fix. Current score: ' + score + '/100.';
 }
 
-/** Detects Spanish requests using whole-word matching. */
+/** Detects common Spanish security requests using whole-word matching. */
 export function isSpanishRequest(request: string): boolean {
   return /\b(servidor|arreglar|arreglo|corregir|seguridad|canal|permisos|necesito|puedes)\b/i.test(
     request,
