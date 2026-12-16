@@ -288,9 +288,13 @@ export async function saveTicketSetup(
   }
 }
 
-export async function getTicketSettings(guildId: string): Promise<{ staff_role_ids: string[]; cooldowns: Record<string, number> }> {
+export async function getTicketSettings(
+  guildId: string,
+): Promise<{ staff_role_ids: string[]; cooldowns: Record<string, number> }> {
   const rows = await ticketsDb(
-    'tickets_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=staff_role_ids,cooldowns',
+    'tickets_settings?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&select=staff_role_ids,cooldowns',
   );
   const row = Array.isArray(rows)
     ? (rows[0] as { staff_role_ids?: string[]; cooldowns?: Record<string, number> } | undefined)
@@ -319,7 +323,6 @@ export async function getTicketDepartment(
     : null;
 }
 
- 
 export async function getActiveTicketCase(
   guildId: string,
   userId: string,

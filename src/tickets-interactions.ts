@@ -375,14 +375,13 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
 
     const cooldownSeconds = Number(settings.cooldowns[department] ?? 0);
     const lastClosed = await getLastClosedTicketCase(i.guild.id, i.user.id, department);
-    const remaining = getTicketCooldownRemaining(
-      lastClosed?.closed_at ?? null,
-      cooldownSeconds,
-    );
+    const remaining = getTicketCooldownRemaining(lastClosed?.closed_at ?? null, cooldownSeconds);
     if (remaining > 0) {
       await i.editReply(
         isSpanish(i.locale)
-          ? 'Debes esperar ' + remaining + ' s antes de volver a abrir un caso en este departamento.'
+          ? 'Debes esperar ' +
+              remaining +
+              ' s antes de volver a abrir un caso en este departamento.'
           : 'You must wait ' + remaining + ' s before opening another ticket in this department.',
       );
       return;

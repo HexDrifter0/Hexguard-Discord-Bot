@@ -1000,7 +1000,6 @@ async function handleDmComponent(
   }
 }
 
-
 client.on(Events.InteractionCreate, async (i) => {
   if (i.isModalSubmit() && i.customId.startsWith('tickets:')) {
     try {

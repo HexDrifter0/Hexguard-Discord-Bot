@@ -104,11 +104,15 @@ describe('ticket persistence', () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
     const { saveTicketSetup } = await import('../src/tickets.js');
-    await saveTicketSetup('guild-1', ['staff-1'], [
-      { key: 'appeal', channelId: 'channel-1' },
-      { key: 'report', channelId: 'channel-2' },
-      { key: 'support', channelId: 'channel-3' },
-    ]);
+    await saveTicketSetup(
+      'guild-1',
+      ['staff-1'],
+      [
+        { key: 'appeal', channelId: 'channel-1' },
+        { key: 'report', channelId: 'channel-2' },
+        { key: 'support', channelId: 'channel-3' },
+      ],
+    );
     expect(fetchMock).toHaveBeenCalledTimes(4);
     const calls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(calls[0]).toContain('/rest/v1/tickets_settings?on_conflict=guild_id');
@@ -121,7 +125,6 @@ describe('ticket persistence', () => {
     }
   });
 });
-
 
 describe('ticket safety guards', () => {
   it('requires Manage Server permission for setup', () => {
@@ -150,24 +153,28 @@ describe('ticket safety guards', () => {
   it('queries active cases before allowing another submission', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
-      new Response(JSON.stringify([{ id: 12 }]), { status: 200 }),
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL) =>
+        new Response(JSON.stringify([{ id: 12 }]), { status: 200 }),
     );
     vi.stubGlobal('fetch', fetchMock);
     const { getActiveTicketCase } = await import('../src/tickets.js');
     const active = await getActiveTicketCase('guild-1', 'user-1', 'appeal');
     expect(active).toMatchObject({ id: 12 });
-    expect(String(fetchMock.mock.calls[0][0])).toContain('status=in.(open,claimed)&select=id&limit=1');
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      'status=in.(open,claimed)&select=id&limit=1',
+    );
   });
 
   it('converts a missing Supabase ticket table into a handled module-disabled error', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://db.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'service-secret');
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
-      new Response(
-        JSON.stringify({ code: 'PGRST205', message: 'Could not find table tickets_settings' }),
-        { status: 404 },
-      ),
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL) =>
+        new Response(
+          JSON.stringify({ code: 'PGRST205', message: 'Could not find table tickets_settings' }),
+          { status: 404 },
+        ),
     );
     vi.stubGlobal('fetch', fetchMock);
     const { getTicketSettings, TicketsNotEnabledError } = await import('../src/tickets.js');
