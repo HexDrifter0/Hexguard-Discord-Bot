@@ -355,7 +355,8 @@ export async function getLastClosedTicketCase(
     ? ((rows[0] as { closed_at: string | null } | undefined) ?? null)
     : null;
 }
-\nexport async function createTicketCase(input: {
+
+export async function createTicketCase(input: {
   guildId: string;
   department: TicketDepartmentKey;
   userId: string;
