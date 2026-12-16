@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildTicketPanel,
+  buildTicketFaqMenu,
+  buildTicketFaqAnswer,
   buildTicketStaffControls,
   buildTicketSummary,
   buildPublicTicketDecisionEmbed,
@@ -61,6 +63,43 @@ describe('security ticket panels', () => {
       custom_id: 'tickets:open:appeal',
       label: 'Open a ticket',
     });
+  });
+
+
+  it('adds a localized FAQ select menu to new department panels without changing the open button', () => {
+    const spanish = buildTicketPanel(ticketDepartments[0], true);
+    const english = buildTicketPanel(ticketDepartments[0], false);
+    expect(spanish.components).toHaveLength(2);
+    expect(spanish.components[0].toJSON().components[0]).toMatchObject({
+      custom_id: 'tickets:open:appeal',
+      label: 'Abrir solicitud',
+    });
+    expect(spanish.components[1].toJSON().components[0]).toMatchObject({
+      custom_id: 'tickets:faq:appeal',
+      placeholder: 'Preguntas frecuentes',
+    });
+    expect(english.components[1].toJSON().components[0]).toMatchObject({
+      custom_id: 'tickets:faq:appeal',
+      placeholder: 'Frequently asked questions',
+    });
+    expect(buildTicketFaqMenu('report', true).toJSON().components[0].options).toHaveLength(4);
+  });
+
+  it('answers FAQs in Spanish and English and uses the configured appeal cooldown', () => {
+    const spanish = buildTicketFaqAnswer('appeal', 'appeal_cooldown', 90000, true);
+    const english = buildTicketFaqAnswer('appeal', 'appeal_cooldown', 90000, false);
+    expect(spanish).toContain('1 día 1 hora');
+    expect(english).toContain('1 day 1 hour');
+    expect(buildTicketFaqAnswer('appeal', 'appeal_cooldown', 0, true)).toContain(
+      'No hay un tiempo de espera adicional configurado',
+    );
+    expect(buildTicketFaqAnswer('report', 'evidence', 0, false)).toContain('message links');
+    expect(buildTicketFaqAnswer('support', 'compromised_account', 0, true)).toContain(
+      'Nunca compartas',
+    );
+    for (const answer of [spanish, english, buildTicketFaqAnswer('report', 'evidence', 0, true)]) {
+      expect(answer).not.toContain('<@');
+    }
   });
 
   it('keeps user identifiers out of embed fields and displays usernames', () => {
