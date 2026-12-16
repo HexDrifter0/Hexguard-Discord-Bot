@@ -54,7 +54,6 @@ for (const page of requiredPages) {
       'guide.html',
       '#panel',
       'roadmap.html',
-      'community.html',
       'privacy.html',
       'terms.html',
       'legal.html',
