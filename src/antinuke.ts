@@ -169,8 +169,8 @@ export class AntiNukeWindow {
             : 1;
     if (!immediate && timestamps.length < threshold) return null;
     const cooldownKey = immediate ? key : guildId + ':' + executorId + ':activity';
-    const lastAlert = this.lastAlerts.get(cooldownKey) ?? 0;
-    if (now - lastAlert < settings.cooldownSeconds * 1000) return null;
+    const lastAlert = this.lastAlerts.get(cooldownKey);
+    if (lastAlert !== undefined && now - lastAlert < settings.cooldownSeconds * 1000) return null;
     this.lastAlerts.set(cooldownKey, now);
     return {
       guildId,
