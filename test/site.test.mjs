@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const docs = path.resolve("docs");
 const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "roadmap.html", "community.html", "privacy.html", "terms.html", "legal.html"];
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
+const auditDemoJs = await readFile(path.join(docs, "audit-demo.js"), "utf8");
 const storage = new Map();
 const localStorage = {
   getItem: (key) => storage.has(key) ? storage.get(key) : null,
@@ -34,6 +35,7 @@ async function loadPage(page) {
     }
   });
   dom.window.eval(siteJs);
+  dom.window.eval(auditDemoJs);
   return { dom, errors };
 }
 
@@ -47,7 +49,7 @@ describe("website client JavaScript", () => {
     }
   });
 
-  it("switches to Spanish, persists across navigation, and opens the mobile menu", async () => {
+  it("runs the audit, previews a fix, confirms it, and supports undo", async () => {\n    const { dom } = await loadPage("index.html");\n    const root = dom.window.document.querySelector("[data-audit-demo]");\n    root.querySelector("[data-demo-start]").click();\n    expect(root.querySelector("[data-demo-audit]").hidden).toBe(false);\n    root.querySelector("[data-demo-next]").click();\n    expect(root.querySelector("[data-demo-preview]").hidden).toBe(false);\n    root.querySelector("[data-demo-confirm]").click();\n    expect(root.querySelector("[data-demo-applied]").hidden).toBe(false);\n    root.querySelector("[data-demo-undo]").click();\n    expect(root.querySelector("[data-demo-applied]").hidden).toBe(false);\n    expect(root.querySelector("[data-demo-status]").textContent).toContain("undone");\n    dom.window.close();\n  });\n\n  it("switches to Spanish, persists across navigation, and opens the mobile menu", async () => {
     storage.clear();
     const first = await loadPage("index.html");
     const { document } = first.dom.window;
