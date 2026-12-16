@@ -64,7 +64,7 @@ export async function setupTicketPanels(i: ChatInputCommandInteraction) {
       channel: i.options.getChannel('support', true) as TextChannel,
     },
   ];
-  const decisionsChannel = i.options.getChannel('decisions_channel') as TextChannel | null;
+  const decisionsChannel = i.options.getChannel('decisions_channel');
   const botMember = i.guild.members.me;
   if (!botMember) throw new Error('The bot member could not be resolved.');
 
@@ -224,19 +224,20 @@ export async function updateTicketDepartmentStatusCommand(i: ChatInputCommandInt
     return;
   }
   const channel = await i.guild.channels.fetch(config.panel_channel_id);
-  if (!channel || !channel.isTextBased() || !('messages' in channel)) {
+  if (!channel || channel.type !== ChannelType.GuildText) {
     await i.editReply(
       isSpanish(i.locale) ? 'No se encuentra el canal del departamento.' : 'Department channel not found.',
     );
     return;
   }
+  const textChannel = channel as TextChannel;
   const embed = buildTicketDepartmentStatusEmbed(department, status, isSpanish(i.locale));
   const existing = config.status_message_id
-    ? await channel.messages.fetch(config.status_message_id).catch(() => null)
+    ? await textChannel.messages.fetch(config.status_message_id).catch(() => null)
     : null;
   const message = existing
     ? await existing.edit({ embeds: [embed] })
-    : await channel.send({ embeds: [embed] });
+    : await textChannel.send({ embeds: [embed] });
   await updateTicketDepartmentStatus(i.guild.id, department, status, message.id);
   await i.editReply(
     isSpanish(i.locale)
@@ -642,13 +643,12 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
     });
 
     let publicNoticeSent = false;
-    const settingsForNotice = await getTicketSettings(i.guild.id);
-    if (settingsForNotice.decisions_channel_id) {
+    if (settings.decisions_channel_id) {
       try {
-        const target = await i.guild.channels.fetch(settingsForNotice.decisions_channel_id);
-        if (target && target.isTextBased() && 'send' in target) {
+        const target = await i.guild.channels.fetch(settings.decisions_channel_id);
+        if (target && (target.type === ChannelType.GuildText || target.type === ChannelType.GuildAnnouncement)) {
           const requester = await i.guild.members.fetch(ticket.user_id).catch(() => null);
-          const cooldownSeconds = Number(settingsForNotice.cooldowns.appeal ?? 0);
+          const cooldownSeconds = Number(settings.cooldowns.appeal ?? 0);
           const nextAppealAt =
             ticket.department_key === 'appeal' && cooldownSeconds > 0
               ? new Date(Date.parse(closedAt) + cooldownSeconds * 1000)
@@ -669,11 +669,11 @@ export async function handleTicketModal(i: ModalSubmitInteraction) {
             .setTitle(
               decision === 'approve'
                 ? isSpanish(i.locale)
-                  ? 'Apelación aprobada'
-                  : 'Appeal approved'
+                  ? 'Caso aprobado'
+                  : 'Ticket approved'
                 : isSpanish(i.locale)
-                  ? 'Apelación denegada'
-                  : 'Appeal denied',
+                  ? 'Caso denegado'
+                  : 'Ticket denied',
             )
             .addFields(
               {
