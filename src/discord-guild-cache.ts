@@ -1,9 +1,4 @@
-export type DiscordGuild = {
-  id: string;
-  name: string;
-  icon: string | null;
-  permissions: string;
-};
+export type DiscordGuild = { id: string; name: string; icon: string | null; permissions: string };
 
 export class DiscordApiError extends Error {
   constructor(
@@ -15,12 +10,7 @@ export class DiscordApiError extends Error {
   }
 }
 
-type DiscordResponse = {
-  ok: boolean;
-  status: number;
-  headers: Headers;
-  json(): Promise<unknown>;
-};
+type DiscordResponse = { ok: boolean; status: number; headers: Headers; json(): Promise<unknown> };
 type Fetcher = (input: string, init?: RequestInit) => Promise<DiscordResponse>;
 type Sleeper = (milliseconds: number) => Promise<void>;
 
@@ -28,11 +18,9 @@ const endpoint = 'https://discord.com/api/v10/users/@me/guilds';
 
 function getRetryAfterMs(response: DiscordResponse, body: unknown): number | null {
   const payload = body as { retry_after?: unknown } | null;
-  const fromBody =
-    typeof payload?.retry_after === 'number' ? payload.retry_after * 1000 : null;
+  const fromBody = typeof payload?.retry_after === 'number' ? payload.retry_after * 1000 : null;
   const fromHeader = Number(response.headers.get('Retry-After')) * 1000;
-  const value =
-    fromBody ?? (Number.isFinite(fromHeader) && fromHeader > 0 ? fromHeader : null);
+  const value = fromBody ?? (Number.isFinite(fromHeader) && fromHeader > 0 ? fromHeader : null);
   return value === null ? null : Math.max(0, value);
 }
 
