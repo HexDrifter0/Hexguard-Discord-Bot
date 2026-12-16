@@ -1276,9 +1276,9 @@ client.on(Events.InteractionCreate, async (i) => {
     const commandName = normalizeCommand(i.commandName);
     if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
       const channels = [
-        { key: 'appeal' as const, channel: i.options.getChannel('appeals', true) },
-        { key: 'report' as const, channel: i.options.getChannel('reports', true) },
-        { key: 'support' as const, channel: i.options.getChannel('support', true) },
+        { key: 'appeal' as const, channel: i.options.getChannel('appeals', true) as import('discord.js').TextChannel },
+        { key: 'report' as const, channel: i.options.getChannel('reports', true) as import('discord.js').TextChannel },
+        { key: 'support' as const, channel: i.options.getChannel('support', true) as import('discord.js').TextChannel },
       ];
       const botMember = i.guild.members.me;
       if (!botMember) throw new Error('The bot member could not be resolved.');
