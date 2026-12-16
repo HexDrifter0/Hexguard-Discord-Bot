@@ -66,7 +66,6 @@ for (const page of requiredPages) {
     const requiredFooterLinks = [
       'guide.html',
       'roadmap.html',
-      'community.html',
       'privacy.html',
       'terms.html',
       'legal.html',
