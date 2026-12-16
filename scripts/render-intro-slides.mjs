@@ -6,14 +6,16 @@ const outputDirectory = path.join('docs', 'social', 'intro');
 await fs.mkdir(outputDirectory, { recursive: true });
 
 const escapeHtml = (value) =>
-  String(value).replace(/[&<>"']/g, (char) =>
-    ({
-      '&': '&amp;',
-      '<': '&lt;',
-      '>': '&gt;',
-      '"': '&quot;',
-      "'": '&#39;',
-    })[char],
+  String(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[char],
   );
 const mascotData = `data:image/png;base64,${(
   await fs.readFile(path.resolve('docs/Centinel.png'))

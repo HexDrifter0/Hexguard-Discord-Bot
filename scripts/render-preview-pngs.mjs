@@ -17,10 +17,7 @@ try {
   for (let index = 1; index <= 4; index += 1) {
     const name = `slide-0${index}`;
     const svg = await fs.readFile(path.join(directory, `${name}.svg`), 'utf8');
-    const embedded = svg.replace(
-      '../../Centinel.png',
-      mascotData,
-    );
+    const embedded = svg.replace('../../Centinel.png', mascotData);
     await page.setContent(
       `<!doctype html><html><head><style>html,body{margin:0;width:1080px;height:1350px;overflow:hidden}</style></head><body>${embedded}</body></html>`,
       { waitUntil: 'load' },
