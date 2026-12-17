@@ -19,6 +19,10 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
+      - name: TEMP diagnose source formatting
+        run: |
+          npx prettier --write src/dashboard-api.ts src/security-preset-token.ts
+          git --no-pager diff -- src/dashboard-api.ts src/security-preset-token.ts
       - run: npm run format:check
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
