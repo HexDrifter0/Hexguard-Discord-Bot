@@ -89,7 +89,7 @@ export function buildAutoModActions(mode: ActionMode, alertChannelId: string | n
       metadata: {
         customMessage:
           'Hexguard: this message matched a phishing/scam protection rule. ' +
-            'If you believe this is a mistake, contact a moderator.',
+          'If you believe this is a mistake, contact a moderator.',
       },
     });
   }
@@ -132,9 +132,7 @@ async function db(path: string, init: RequestInit = {}) {
 async function getSaved(guildId: string): Promise<SavedRules | null> {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
   const rows = (await db(
-    'automod_phishing_settings?guild_id=eq.' +
-      encodeURIComponent(guildId) +
-      '&select=*',
+    'automod_phishing_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=*',
   )) as SavedRules[];
   return rows[0] ?? null;
 }
@@ -369,8 +367,7 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
     pending.delete(id);
     await i.reply({
       content:
-        'This AutoMod preview expired or belongs to another moderator. ' +
-          'Run the preview again.',
+        'This AutoMod preview expired or belongs to another moderator. ' + 'Run the preview again.',
       flags: MessageFlags.Ephemeral,
     });
     return;
