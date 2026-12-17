@@ -393,22 +393,56 @@ export async function updateAntiNukeCase(
   }
 }
 
+export type AddAntiNukeTrustedUserResult = 'added' | 'permanent' | 'error';
+
 export async function addAntiNukeTrustedUser(
   guildId: string,
   userId: string,
   expiresAt: string,
-): Promise<boolean> {
+): Promise<AddAntiNukeTrustedUserResult> {
+  const query =
+    'antinuke_trusted_users?guild_id=eq.' +
+    encodeURIComponent(guildId) +
+    '&user_id=eq.' +
+    encodeURIComponent(userId) +
+    '&select=expires_at';
   try {
-    await db('antinuke_trusted_users?on_conflict=guild_id,user_id', {
-      method: 'POST',
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify({ guild_id: guildId, user_id: userId, expires_at: expiresAt }),
-    });
+    const existing = await db(query);
+    const row = Array.isArray(existing) ? existing[0] : null;
+    if (row && row.expires_at === null) return 'permanent';
+
+    if (row) {
+      // The filter is a second safety gate: a concurrent permanent trust
+      // entry must never be overwritten by this temporary grant.
+      await db(query.replace('&select=expires_at', '&expires_at=not.is.null'), {
+        method: 'PATCH',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ expires_at: expiresAt }),
+      });
+    } else {
+      // Ignore conflicts rather than merging: a concurrent permanent row
+      // must not be downgraded to a temporary one.
+      await db('antinuke_trusted_users?on_conflict=guild_id,user_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' },
+        body: JSON.stringify({ guild_id: guildId, user_id: userId, expires_at: expiresAt }),
+      });
+      const afterInsert = await db(query);
+      const inserted = Array.isArray(afterInsert) ? afterInsert[0] : null;
+      if (inserted && inserted.expires_at === null) return 'permanent';
+      if (inserted && inserted.expires_at !== expiresAt) {
+        await db(query.replace('&select=expires_at', '&expires_at=not.is.null'), {
+          method: 'PATCH',
+          headers: { Prefer: 'return=minimal' },
+          body: JSON.stringify({ expires_at: expiresAt }),
+        });
+      }
+    }
     antiNukeCache.delete(guildId);
-    return true;
+    return 'added';
   } catch (error) {
     console.warn('Temporary Anti-nuke trusted user could not be added:', error);
-    return false;
+    return 'error';
   }
 }
 
