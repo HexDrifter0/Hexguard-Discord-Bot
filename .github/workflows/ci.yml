@@ -16,8 +16,6 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
-      - name: Inspect Prettier formatting for dashboard API
-        run: npx prettier --write src/dashboard-api.ts && git --no-pager diff -- src/dashboard-api.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
