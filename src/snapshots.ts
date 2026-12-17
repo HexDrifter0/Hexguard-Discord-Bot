@@ -12,7 +12,7 @@ import {
 } from './dashboard-api.js';
 
 export const SNAPSHOT_RETENTION_COUNT = 7;
-export const MAX_SNAPSHOT_BYTES = 48 * 1024;
+export const MAX_SNAPSHOT_BYTES = 24 * 1024;
 export const DAILY_SNAPSHOT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 type SnapshotRole = {
