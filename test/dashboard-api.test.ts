@@ -655,14 +655,14 @@ describe('Ghost Ping settings persistence', () => {
     );
     expect(request.method).toBe('POST');
     expect(request.headers.get('Prefer')).toBe('resolution=merge-duplicates,return=minimal');
-    expect(request!.headers.get('Authorization')).toBe('Bearer test-service-role-key');
+    expect(request.headers.get('Authorization')).toBe('Bearer test-service-role-key');
     expect(request.body).toMatchObject({
       guild_id: 'guild-1',
       enabled: true,
       log_channel_id: 'channel-1',
       updated_by: 'admin-1',
     });
-    expect(request!.body).not.toHaveProperty('message_id');
+    expect(request.body).not.toHaveProperty('message_id');
     expect(request!.body).not.toHaveProperty('mention_ids');
     expect(typeof request!.body.updated_at).toBe('string');
   });
