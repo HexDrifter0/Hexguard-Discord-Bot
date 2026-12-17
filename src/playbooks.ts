@@ -681,9 +681,10 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
             ? '\nRollback incomplete: ' + failures.join('; ')
             : '\nApplied steps were rolled back where possible.'),
         embeds: i.message.embeds,
-        components: failures.length && run
-          ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
-          : [],
+        components:
+          failures.length && run
+            ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
+            : [],
       });
     }
     return;
