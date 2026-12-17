@@ -60,7 +60,7 @@ describe('DM assistant safety policy', () => {
     expect(assistantDisclosures).toContain('dm_ai_usage');
     expect(assistantDisclosures).toContain('Cloudflare does not use this content to train models');
     expect(assistantDisclosures).toContain('does not retain inputs or outputs after the request');
-    expect(assistantDisclosures).toContain('without consent');
+    expect(assistantDisclosures).toMatch(/without (this|that) consent/i);
   });
 
   it('uses DMs without the Message Content privileged intent', () => {
