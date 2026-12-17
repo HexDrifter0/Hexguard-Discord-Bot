@@ -608,7 +608,6 @@ export async function deleteGuildData(guildId: string) {
   return { deletedTables, skippedTables };
 }
 
-
 export type GuildSnapshotSettingsRecord = {
   guild_id: string;
   enabled: boolean;
@@ -663,11 +662,7 @@ export async function listGuildSnapshots(guildId: string): Promise<GuildSnapshot
     const keep = rows.slice(0, 7);
     const keepIds = keep.map((row) => row.id).join(',');
     await db(
-      'guild_snapshots?guild_id=eq.' +
-        encodeURIComponent(guildId) +
-        '&id=not.in.(' +
-        keepIds +
-        ')',
+      'guild_snapshots?guild_id=eq.' + encodeURIComponent(guildId) + '&id=not.in.(' + keepIds + ')',
       { method: 'DELETE', headers: { Prefer: 'return=minimal' } },
     );
     return keep;
