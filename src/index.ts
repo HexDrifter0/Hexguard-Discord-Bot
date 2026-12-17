@@ -1164,7 +1164,24 @@ async function dmGeneratePlan(
   session.summary +=
     '\n\n' +
     unique
-      .map((id, n) => n + 1 + '. ' + allowed.get(id)!.title + ' — ' + allowed.get(id)!.description)
+      .map((id, n) => {
+        const a = allowed.get(id)!;
+        const me = guild.members.me;
+        let note = '';
+        if (a.kind === 'role-permissions' && me) {
+          // Same rule as /fix: never promise removing what Hexguard couldn't give back.
+          const grantable = grantablePermissions(
+            [...me.roles.cache.values()].map((r) => ({ id: r.id, permissions: r.permissions.bitfield })),
+            guild.id,
+          );
+          const kept = a.permissions.filter(
+            (name) =>
+              (grantable & PermissionFlagsBits[name as keyof typeof PermissionFlagsBits]) === 0n,
+          );
+          if (kept.length) note = "\n   ⚠️ Won't be removed (Hexguard couldn't restore it): " + kept.join(', ');
+        }
+        return n + 1 + '. ' + a.title + ' — ' + a.description + note;
+      })
       .join('\n') +
     '\n\nLog channel: #' +
     (logChannel && 'name' in logChannel ? logChannel.name : 'configured');
