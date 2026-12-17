@@ -285,7 +285,9 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       ManageMessages: true,
     });
     await setSocQueueChannel(i.guild.id, channel.id);
-    await syncSocQueuePanel(i.guild);
+    await syncSocQueuePanel(i.guild).catch((error) => {
+      console.error('SOC queue metrics panel could not be initialized:', error);
+    });
     await i.message.edit({
       content:
         'Private SOC queue enabled in <#' +
