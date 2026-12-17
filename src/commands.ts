@@ -532,5 +532,4 @@ export const commands = [
   ticketsCommand,
   raidCommand,
   lockdownCommand,
-  botScreeningCommand,
 ];
