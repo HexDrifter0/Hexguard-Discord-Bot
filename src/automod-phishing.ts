@@ -1,3 +1,4 @@
+import { recordDashboardChange } from './dashboard-api.js';
 import {
   ActionRowBuilder,
   AutoModerationActionType,
@@ -325,6 +326,7 @@ export async function handleAutoModPhishingCommand(
         removed += 1;
       }
       await saveSaved({ ...saved, rule_ids: [], enabled: false, updated_by: i.user.id });
+      await recordDashboardChange(i.guild.id, { id: i.user.id, username: i.user.username }, 'automod_phishing.removed', 'Hexguard-managed phishing AutoMod rules removed', { removed });
       await i.editReply(
         'Removed ' +
           removed +
@@ -387,6 +389,7 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
   await i.deferUpdate();
   try {
     const ruleIds = await applyRules(i.guild, preview);
+    await recordDashboardChange(i.guild.id, { id: i.user.id, username: i.user.username }, 'automod_phishing.applied', 'Hexguard phishing AutoMod rules applied', { ruleCount: ruleIds.length, actionMode: preview.actionMode, alertChannelId: preview.alertChannelId });
     await i.message.edit({
       content:
         'Hexguard phishing/scam AutoMod enabled. Updated or created ' +
