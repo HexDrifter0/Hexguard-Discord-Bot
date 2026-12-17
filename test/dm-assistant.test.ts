@@ -20,6 +20,7 @@ describe('DM assistant safety policy', () => {
 
     expect(source).toContain("I am 14+ and agree");
     expect(source).toContain("confirm that you are **14 or older**");
+    expect(source).toContain('Confirm that you are 14 or older and agree to Cloudflare Workers AI processing first.');
     expect(source).toContain('Confirm the age (14+) and Cloudflare Workers AI processing notice');
     expect(source).toContain('You confirmed that you are 14 or older');
     expect(source).not.toContain('18 or older');
@@ -29,6 +30,7 @@ describe('DM assistant safety policy', () => {
     expect(terms).toContain('usuarios de 14 años o más');
     expect(terms).toContain('Article 7 LOPDGDD');
     expect(terms).toContain('artículo 7 de la LOPDGDD');
+    expect(terms).toContain('menores que hayan cumplido 14 años');
     expect(terms).not.toContain('18 or over');
     expect(terms).not.toContain('18 años o más');
 
