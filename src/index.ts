@@ -99,6 +99,7 @@ import {
   deleteExpiredCounterBaselineSamples,
   recordCounterBaselineEvent,
 } from './counter-baselines.js';
+import { handleAutoModPhishingButton, handleAutoModPhishingCommand } from './automod-phishing.js';
 import {
   handleBotScreeningButton,
   handleBotScreeningCommand,
