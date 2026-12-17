@@ -526,6 +526,7 @@ type UserDataDeletionOperation = {
 };
 
 export const ANTINUKE_CASE_RETENTION_DAYS = 90;
+export const RAID_EVENT_RETENTION_DAYS = 90;
 
 export async function deleteExpiredAntiNukeCases(now = new Date()) {
   const cutoff = new Date(
@@ -535,6 +536,17 @@ export async function deleteExpiredAntiNukeCases(now = new Date()) {
     method: 'DELETE',
     headers: { Prefer: 'return=minimal' },
   });
+  const raidCutoff = new Date(
+    now.getTime() - RAID_EVENT_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  try {
+    await db('raid_events?created_at=lt.' + encodeURIComponent(raidCutoff), {
+      method: 'DELETE',
+      headers: { Prefer: 'return=minimal' },
+    });
+  } catch (error) {
+    if (!isMissingGuildDataTableError(error)) throw error;
+  }
   return cutoff;
 }
 
@@ -561,6 +573,12 @@ export async function deleteUserData(userId: string) {
       path: 'tickets_cases?assigned_staff_id=eq.' + id,
       method: 'PATCH',
       body: { assigned_staff_id: null },
+    },
+    {
+      label: 'raid_events member reference',
+      path: 'raid_events?member_id=eq.' + id,
+      method: 'PATCH',
+      body: { member_id: 'deleted-user' },
     },
     {
       label: 'raid_events actor reference',
