@@ -1,4 +1,5 @@
-import { BUILD_INFO } from './build-info.js';
+import { DM_AI_POLICY_VERSION } from './dm-assistant.js';
+import { BUILD_INFO, runtimeStatus } from './build-info.js';
 import type { SecurityTactic } from './tactics.js';
 import { getCounterBaselineSuggestions } from './counter-baselines.js';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -32,7 +33,7 @@ import {
 } from './audit-history.js';
 import { verifyTurnstileToken } from './turnstile.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
-import { getRaidSettings, invalidateRaidSettingsCache } from './raid-store.js';
+import { invalidateRaidSettingsCache } from './raid-store.js';
 import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
@@ -404,19 +405,6 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
       return fallback;
     }
   }
-}
-
-async function getDashboardLogChannelId(guildId: string): Promise<string | null> {
-  const rows = await db(
-    'guild_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=log_channel_id',
-  );
-  const dashboardChannel = rows[0]?.log_channel_id;
-  if (typeof dashboardChannel === 'string' && dashboardChannel) return dashboardChannel;
-  const [antiNuke, raid] = await Promise.all([
-    getAntiNukeSettings(guildId).catch(() => null),
-    getRaidSettings(guildId).catch(() => null),
-  ]);
-  return antiNuke?.logChannelId || raid?.logChannelId || null;
 }
 
 export type AntiNukeCaseInput = {
@@ -1219,7 +1207,7 @@ export function startDashboardServer(
         return;
       }
       if (req.method === 'GET' && url.pathname === '/version') {
-        json(res, 200, BUILD_INFO);
+        json(res, 200, { ...BUILD_INFO, commands: runtimeStatus.commands });
         return;
       }
       if (req.method === 'OPTIONS' && url.pathname === '/auth/turnstile') {
@@ -1661,7 +1649,10 @@ export function startDashboardServer(
             const actions = buildFixActions(snapshot, locale).filter((action) =>
               isFixActionModuleEnabled(action, modules),
             );
-            const logChannelId = await getDashboardLogChannelId(id);
+            const settingsRows = await db(
+              'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
+            );
+            const logChannelId = settingsRows[0]?.log_channel_id;
             if (!logChannelId) {
               json(res, 409, {
                 error: 'Configure a dashboard audit log channel before applying fixes',
@@ -1713,7 +1704,10 @@ export function startDashboardServer(
               json(res, 403, { error: 'Manage Roles permission is required for role fixes' });
               return;
             }
-            const logChannelId = await getDashboardLogChannelId(id);
+            const settingsRows = await db(
+              'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
+            );
+            const logChannelId = settingsRows[0]?.log_channel_id;
             if (!logChannelId) {
               json(res, 409, {
                 error: 'Configure a dashboard audit log channel before applying fixes',
@@ -2472,7 +2466,11 @@ export async function saveDmAiConsent(userId: string, policyVersion: string) {
 
 export async function hasDmAiConsent(userId: string): Promise<boolean> {
   const rows = await db(
-    'dm_ai_consents?user_id=eq.' + encodeURIComponent(userId) + '&select=user_id&limit=1',
+    'dm_ai_consents?user_id=eq.' +
+      encodeURIComponent(userId) +
+      '&policy_version=eq.' +
+      encodeURIComponent(DM_AI_POLICY_VERSION) +
+      '&select=user_id&limit=1',
   );
   return Array.isArray(rows) && rows.length > 0;
 }
