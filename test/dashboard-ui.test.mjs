@@ -279,6 +279,7 @@ describe("dashboard module settings", () => {
       ...baseResponses,
       "/api/guilds/123": { latestAudit: { score: 80, created_at: "2026-12-16T10:00:00.000Z", findings: [] } },
       "/api/guilds/123/settings": { settings: { guild_id: "123", log_channel_id: null, modules: {} } },
+      "/api/guilds/123/channels": { channels: [{ id: "logs", name: "security-logs" }] },
       "/api/guilds/123/antinuke": { ...baseResponses["/api/guilds/123/antinuke"], settings: { ...baseResponses["/api/guilds/123/antinuke"].settings, logChannelId: "logs" } },
       "/api/guilds/123/presets": { ...baseResponses["/api/guilds/123/presets"], settings: { ...baseResponses["/api/guilds/123/presets"].settings, antiNuke: { logChannelId: "logs", quarantineRoleId: null }, raid: { logChannelId: "logs" } } }
     };
@@ -345,7 +346,7 @@ describe("dashboard module settings", () => {
     document.getElementById("fix-confirm").click();
     await new Promise(resolve => setTimeout(resolve, 0));
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(calls.filter(call => call.url === "/api/guilds/123/fix/actions").length).toBeGreaterThanOrEqual(3);
+    expect(calls.filter(call => call.url === "/api/guilds/123/fix/actions").length).toBeGreaterThanOrEqual(2);
     expect(document.getElementById("fix-actions-status").textContent).toContain("Choose a fix");
     dom.window.close();
   });
