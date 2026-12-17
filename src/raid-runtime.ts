@@ -70,7 +70,7 @@ async function sendLog(
     .setTimestamp();
   if (tactic) {
     embed.addFields({
-      name: 'Tactic',
+      name: guild.preferredLocale.toLowerCase().startsWith('es') ? 'Táctica' : 'Tactic',
       value: formatSecurityTactic(
         tactic,
         guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en',
