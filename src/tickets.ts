@@ -3,10 +3,8 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
-  PermissionFlagsBits,
   StringSelectMenuBuilder,
   type ColorResolvable,
-  type Role,
 } from 'discord.js';
 
 export function isSocQueuePrincipalAllowed(
@@ -15,7 +13,8 @@ export function isSocQueuePrincipalAllowed(
   botId: string,
   staffRoleIds: readonly string[],
 ) {
-  return principalId !== guildId && new Set([botId, ...staffRoleIds]).has(principalId);
+  const allowedIds = new Set([botId, ...staffRoleIds]);
+  return principalId !== guildId && allowedIds.has(principalId);
 }
 
 export function isSocQueueChannelAllowed(
@@ -26,14 +25,10 @@ export function isSocQueueChannelAllowed(
 }
 
 export function hasUnconfiguredAdministratorRole(
-  roles: Iterable<Role>,
+  administratorRoleIds: Iterable<string>,
   staffRoleIds: readonly string[],
 ) {
-  return [...roles].some(
-    (role) =>
-      role.permissions.has(PermissionFlagsBits.Administrator) &&
-      !staffRoleIds.includes(role.id),
-  );
+  return [...administratorRoleIds].some((roleId) => !staffRoleIds.includes(roleId));
 }
 
 export type TicketDepartmentKey = 'appeal' | 'report' | 'support';
