@@ -507,7 +507,7 @@ function renderAntiNukeSettings(data){
     const card=node("article","module-card"),label=baselineLabels[item.eventKind]||item.eventKind;
     card.append(node("strong","",label));
     card.append(node("p","muted",t("Current threshold: ","Umbral actual: ")+item.currentThreshold+" · "+t("Suggested: ","Sugerido: ")+item.suggestedThreshold));
-    card.append(node("p","muted",t("Average: ","Media: ")+item.averageEventsPerMinute+t(" events per active minute across "," eventos por minuto activo en ")+item.sampleBuckets+t(" active minutes."," minutos activos.")));
+    card.append(node("p","muted",t("Average: ","Media: ")+item.averageEventsPerMinute+t(" events per minute across "," eventos por minuto en ")+item.sampleBuckets+t(" active-minute buckets."," intervalos activos.")));
     baselineGrid.append(card);
    }
    root.append(baselineGrid);
