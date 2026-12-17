@@ -11,7 +11,13 @@ async function sendLog(guild: Guild, settings: RaidSettings, title: string, desc
   await channel.send({ embeds: [new EmbedBuilder().setColor(color).setTitle(title).setDescription(description.slice(0, 3900)).setTimestamp()], allowedMentions: { parse: [] } });
   return true;
 }
-function previousOverwriteOptions(snapshot: RaidOverwriteSnapshot): Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> {\n  const options: Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> = { SendMessages: null };\n  for (const permission of new PermissionsBitField(BigInt(snapshot.allow)).toArray()) options[permission] = true;\n  for (const permission of new PermissionsBitField(BigInt(snapshot.deny)).toArray()) options[permission] = false;\n  return options;\n}\nasync function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
+function previousOverwriteOptions(snapshot: RaidOverwriteSnapshot): Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> {
+  const options: Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> = { SendMessages: null };
+  for (const permission of new PermissionsBitField(BigInt(snapshot.allow)).toArray()) options[permission] = true;
+  for (const permission of new PermissionsBitField(BigInt(snapshot.deny)).toArray()) options[permission] = false;
+  return options;
+}
+async function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
   const failures: string[] = [];
   for (const snapshot of snapshots) {
     const channel = await guild.channels.fetch(snapshot.channelId).catch(() => null);
