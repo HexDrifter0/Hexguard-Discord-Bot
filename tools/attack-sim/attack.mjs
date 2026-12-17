@@ -20,7 +20,7 @@ export function parseArgs(argv) {
     if (!['--guild-id', '--scenario', '--ids'].includes(flag)) throw new Error(\`Unknown argument: \${flag}\`);
     const value = argv[i + 1];
     if (!value || value.startsWith('--')) {
-      if (flag === '--ids') { parsed.ids = ''; continue; }
+      if (flag === '--ids') { parsed.ids = ''; i += 1; continue; }
       throw new Error(\`Missing value for \${flag}\`);
     }
     if (flag === '--guild-id') parsed.guildId = value;
@@ -126,6 +126,7 @@ async function runScenario(name, guild, ids, log) {
   }
 
   if (name === 'webhook') {
+    await guild.channels.fetch();
     const matches = guild.channels.cache.filter(
       (channel) => channel.name === 'sim-hooks' && channel.type === ChannelType.GuildText,
     );
