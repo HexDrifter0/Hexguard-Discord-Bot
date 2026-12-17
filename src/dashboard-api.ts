@@ -2582,7 +2582,7 @@ export function startDashboardServer(
           }
           let rollbackModePersisted = true;
           try {
-            await db('antinuke_settings?on_conflict=guild_id',
+            await db('antinuke_settings?on_conflict=guild_id', {
               method: 'POST',
               headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
               body: JSON.stringify({
