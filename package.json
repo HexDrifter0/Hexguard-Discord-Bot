@@ -8,7 +8,7 @@
     "build": "tsc && node scripts/generate-command-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint scripts",
-    "format:check": "prettier --write \"src/**/*.ts\" \"scripts/**/*.mjs\" && node -e \"const fs=require('node:fs'); const s=fs.readFileSync('src/commands.ts','utf8'); process.stdout.write(s.slice(s.indexOf('export const joinGateCommand'),s.indexOf('export const commands')))\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mjs\"",
     "deploy:global": "tsx src/deploy-global.ts",
     "deploy:dev": "tsx src/deploy-dev.ts",
     "dev": "tsx src/index.ts",
