@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getUnconfiguredAdministratorRoleIds, isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue.js';
+import { isUnconfiguredAdministratorRole, isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue.js';
 
 describe('private SOC queue access policy', () => {
   it('allows only Hexguard and configured staff roles, never @everyone or ordinary members', () => {
