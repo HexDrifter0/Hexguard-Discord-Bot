@@ -465,21 +465,93 @@ export const raidCommand = new SlashCommandBuilder()
       .setDescriptionLocalizations(descriptions('Disable Raid Mode', 'Desactiva Raid Mode')),
   )
   .addSubcommand((s) =>
-    s.setName('config').setDescription('Configure message and webhook flood protection')
-      .addIntegerOption((o) => o.setName('mention_limit').setDescription('AutoMod mention total limit (default 5)').setMinValue(1).setMaxValue(50))
-      .addBooleanOption((o) => o.setName('mention_protection_enabled').setDescription('Enable native mention spam protection'))
-      .addIntegerOption((o) => o.setName('message_threshold').setDescription('Messages in the burst window (default 6)').setMinValue(2).setMaxValue(30))
-      .addIntegerOption((o) => o.setName('message_window').setDescription('Burst window in seconds (default 5)').setMinValue(2).setMaxValue(60))
-      .addIntegerOption((o) => o.setName('repeat_threshold').setDescription('Identical messages (default 4)').setMinValue(2).setMaxValue(20))
-      .addIntegerOption((o) => o.setName('repeat_window').setDescription('Repeated-message window in seconds (default 10)').setMinValue(2).setMaxValue(60))
-      .addIntegerOption((o) => o.setName('timeout_minutes').setDescription('Timeout in minutes; 0 disables it (default 10)').setMinValue(0).setMaxValue(1440))
-      .addIntegerOption((o) => o.setName('webhook_threshold').setDescription('Webhook messages in its window (default 6)').setMinValue(2).setMaxValue(30))
-      .addIntegerOption((o) => o.setName('webhook_window').setDescription('Webhook window in seconds (default 5)').setMinValue(2).setMaxValue(60))
-      .addStringOption((o) => o.setName('webhook_action').setDescription('Webhook spam response').addChoices({ name: 'Delete webhook', value: 'delete-webhook' }, { name: 'Alert only', value: 'alert_only' }))
-      .addBooleanOption((o) => o.setName('message_flood_enabled').setDescription('Enable or disable message flood detection')),
+    s
+      .setName('config')
+      .setDescription('Configure message and webhook flood protection')
+      .addIntegerOption((o) =>
+        o
+          .setName('mention_limit')
+          .setDescription('AutoMod mention total limit (default 5)')
+          .setMinValue(1)
+          .setMaxValue(50),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('mention_protection_enabled')
+          .setDescription('Enable native mention spam protection'),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('message_threshold')
+          .setDescription('Messages in the burst window (default 6)')
+          .setMinValue(2)
+          .setMaxValue(30),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('message_window')
+          .setDescription('Burst window in seconds (default 5)')
+          .setMinValue(2)
+          .setMaxValue(60),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('repeat_threshold')
+          .setDescription('Identical messages (default 4)')
+          .setMinValue(2)
+          .setMaxValue(20),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('repeat_window')
+          .setDescription('Repeated-message window in seconds (default 10)')
+          .setMinValue(2)
+          .setMaxValue(60),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('timeout_minutes')
+          .setDescription('Timeout in minutes; 0 disables it (default 10)')
+          .setMinValue(0)
+          .setMaxValue(1440),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('webhook_threshold')
+          .setDescription('Webhook messages in its window (default 6)')
+          .setMinValue(2)
+          .setMaxValue(30),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('webhook_window')
+          .setDescription('Webhook window in seconds (default 5)')
+          .setMinValue(2)
+          .setMaxValue(60),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('webhook_action')
+          .setDescription('Webhook spam response')
+          .addChoices(
+            { name: 'Delete webhook', value: 'delete-webhook' },
+            { name: 'Alert only', value: 'alert_only' },
+          ),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('message_flood_enabled')
+          .setDescription('Enable or disable message flood detection'),
+      ),
   )
-  .addSubcommand((s) => s.setName('automod-on').setDescription('Create or update native Discord anti-raid AutoMod rules'))
-  .addSubcommand((s) => s.setName('automod-off').setDescription('Remove Hexguard-managed anti-raid AutoMod rules'))
+  .addSubcommand((s) =>
+    s
+      .setName('automod-on')
+      .setDescription('Create or update native Discord anti-raid AutoMod rules'),
+  )
+  .addSubcommand((s) =>
+    s.setName('automod-off').setDescription('Remove Hexguard-managed anti-raid AutoMod rules'),
+  )
   .addSubcommand((s) =>
     s
       .setName('status')

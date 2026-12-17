@@ -1192,11 +1192,19 @@ export async function getSecurityPresetConfiguration(guildId: string): Promise<{
     ),
     (async () => {
       try {
-        return await db('raid_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id,mention_raid_protection_enabled,mention_total_limit,message_flood_enabled,message_flood_threshold,message_flood_window_seconds,repeated_message_threshold,repeated_message_window_seconds,webhook_spam_threshold,webhook_spam_window_seconds,message_flood_timeout_minutes,webhook_spam_action');
+        return await db(
+          'raid_settings?guild_id=eq.' +
+            encodeURIComponent(guildId) +
+            '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id,mention_raid_protection_enabled,mention_total_limit,message_flood_enabled,message_flood_threshold,message_flood_window_seconds,repeated_message_threshold,repeated_message_window_seconds,webhook_spam_threshold,webhook_spam_window_seconds,message_flood_timeout_minutes,webhook_spam_action',
+        );
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (!/42703|PGRST204|column .* does not exist|schema cache/i.test(message)) throw error;
-        return db('raid_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id');
+        return db(
+          'raid_settings?guild_id=eq.' +
+            encodeURIComponent(guildId) +
+            '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id',
+        );
       }
     })(),
     db(
@@ -1244,17 +1252,35 @@ export async function getSecurityPresetConfiguration(guildId: string): Promise<{
       autoLockdown: raid.auto_lockdown === true,
       newAccountAction: raid.new_account_action === 'timeout' ? 'timeout' : 'alert_only',
       logChannelId: typeof raid.log_channel_id === 'string' ? raid.log_channel_id : null,
-      mentionRaidProtectionEnabled: raid.mention_raid_protection_enabled ?? DEFAULT_RAID_SETTINGS.mentionRaidProtectionEnabled,
-      mentionTotalLimit: Number(raid.mention_total_limit ?? DEFAULT_RAID_SETTINGS.mentionTotalLimit),
+      mentionRaidProtectionEnabled:
+        raid.mention_raid_protection_enabled ?? DEFAULT_RAID_SETTINGS.mentionRaidProtectionEnabled,
+      mentionTotalLimit: Number(
+        raid.mention_total_limit ?? DEFAULT_RAID_SETTINGS.mentionTotalLimit,
+      ),
       messageFloodEnabled: raid.message_flood_enabled ?? DEFAULT_RAID_SETTINGS.messageFloodEnabled,
-      messageFloodThreshold: Number(raid.message_flood_threshold ?? DEFAULT_RAID_SETTINGS.messageFloodThreshold),
-      messageFloodWindowSeconds: Number(raid.message_flood_window_seconds ?? DEFAULT_RAID_SETTINGS.messageFloodWindowSeconds),
-      repeatedMessageThreshold: Number(raid.repeated_message_threshold ?? DEFAULT_RAID_SETTINGS.repeatedMessageThreshold),
-      repeatedMessageWindowSeconds: Number(raid.repeated_message_window_seconds ?? DEFAULT_RAID_SETTINGS.repeatedMessageWindowSeconds),
-      webhookSpamThreshold: Number(raid.webhook_spam_threshold ?? DEFAULT_RAID_SETTINGS.webhookSpamThreshold),
-      webhookSpamWindowSeconds: Number(raid.webhook_spam_window_seconds ?? DEFAULT_RAID_SETTINGS.webhookSpamWindowSeconds),
-      timeoutMinutes: Number(raid.message_flood_timeout_minutes ?? DEFAULT_RAID_SETTINGS.timeoutMinutes),
-      webhookSpamAction: raid.webhook_spam_action === 'alert_only' ? 'alert_only' : 'delete-webhook',
+      messageFloodThreshold: Number(
+        raid.message_flood_threshold ?? DEFAULT_RAID_SETTINGS.messageFloodThreshold,
+      ),
+      messageFloodWindowSeconds: Number(
+        raid.message_flood_window_seconds ?? DEFAULT_RAID_SETTINGS.messageFloodWindowSeconds,
+      ),
+      repeatedMessageThreshold: Number(
+        raid.repeated_message_threshold ?? DEFAULT_RAID_SETTINGS.repeatedMessageThreshold,
+      ),
+      repeatedMessageWindowSeconds: Number(
+        raid.repeated_message_window_seconds ?? DEFAULT_RAID_SETTINGS.repeatedMessageWindowSeconds,
+      ),
+      webhookSpamThreshold: Number(
+        raid.webhook_spam_threshold ?? DEFAULT_RAID_SETTINGS.webhookSpamThreshold,
+      ),
+      webhookSpamWindowSeconds: Number(
+        raid.webhook_spam_window_seconds ?? DEFAULT_RAID_SETTINGS.webhookSpamWindowSeconds,
+      ),
+      timeoutMinutes: Number(
+        raid.message_flood_timeout_minutes ?? DEFAULT_RAID_SETTINGS.timeoutMinutes,
+      ),
+      webhookSpamAction:
+        raid.webhook_spam_action === 'alert_only' ? 'alert_only' : 'delete-webhook',
     } satisfies RaidSettings,
   };
   return {
@@ -1587,7 +1613,14 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'PATCH' && section === 'raid') {
-          if (!validDashboardMutation(req.headers.origin, req.headers.host, req.headers['x-csrf-token'], current.value.csrf)) {
+          if (
+            !validDashboardMutation(
+              req.headers.origin,
+              req.headers.host,
+              req.headers['x-csrf-token'],
+              current.value.csrf,
+            )
+          ) {
             json(res, 403, { error: 'Origin or CSRF validation failed' });
             return;
           }
@@ -1596,37 +1629,85 @@ export function startDashboardServer(
           const integer = (key: string, fallback: number, min: number, max: number) => {
             const value = data[key];
             if (value === undefined) return fallback;
-            if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max) throw new Error('Invalid ' + key + ' value');
+            if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max)
+              throw new Error('Invalid ' + key + ' value');
             return value as number;
           };
-          if (data.mentionRaidProtectionEnabled !== undefined && typeof data.mentionRaidProtectionEnabled !== 'boolean') {
+          if (
+            data.mentionRaidProtectionEnabled !== undefined &&
+            typeof data.mentionRaidProtectionEnabled !== 'boolean'
+          ) {
             json(res, 400, { error: 'mentionRaidProtectionEnabled must be boolean' });
             return;
           }
-          if (data.messageFloodEnabled !== undefined && typeof data.messageFloodEnabled !== 'boolean') {
+          if (
+            data.messageFloodEnabled !== undefined &&
+            typeof data.messageFloodEnabled !== 'boolean'
+          ) {
             json(res, 400, { error: 'messageFloodEnabled must be boolean' });
             return;
           }
-          if (data.webhookSpamAction !== undefined && data.webhookSpamAction !== 'delete-webhook' && data.webhookSpamAction !== 'alert_only') {
+          if (
+            data.webhookSpamAction !== undefined &&
+            data.webhookSpamAction !== 'delete-webhook' &&
+            data.webhookSpamAction !== 'alert_only'
+          ) {
             json(res, 400, { error: 'Invalid webhookSpamAction' });
             return;
           }
           const settings: RaidSettings = {
             ...previous,
-            mentionRaidProtectionEnabled: data.mentionRaidProtectionEnabled ?? previous.mentionRaidProtectionEnabled,
+            mentionRaidProtectionEnabled:
+              data.mentionRaidProtectionEnabled ?? previous.mentionRaidProtectionEnabled,
             mentionTotalLimit: integer('mentionTotalLimit', previous.mentionTotalLimit, 1, 50),
             messageFloodEnabled: data.messageFloodEnabled ?? previous.messageFloodEnabled,
-            messageFloodThreshold: integer('messageFloodThreshold', previous.messageFloodThreshold, 2, 30),
-            messageFloodWindowSeconds: integer('messageFloodWindowSeconds', previous.messageFloodWindowSeconds, 2, 60),
-            repeatedMessageThreshold: integer('repeatedMessageThreshold', previous.repeatedMessageThreshold, 2, 20),
-            repeatedMessageWindowSeconds: integer('repeatedMessageWindowSeconds', previous.repeatedMessageWindowSeconds, 2, 60),
-            webhookSpamThreshold: integer('webhookSpamThreshold', previous.webhookSpamThreshold, 2, 30),
-            webhookSpamWindowSeconds: integer('webhookSpamWindowSeconds', previous.webhookSpamWindowSeconds, 2, 60),
+            messageFloodThreshold: integer(
+              'messageFloodThreshold',
+              previous.messageFloodThreshold,
+              2,
+              30,
+            ),
+            messageFloodWindowSeconds: integer(
+              'messageFloodWindowSeconds',
+              previous.messageFloodWindowSeconds,
+              2,
+              60,
+            ),
+            repeatedMessageThreshold: integer(
+              'repeatedMessageThreshold',
+              previous.repeatedMessageThreshold,
+              2,
+              20,
+            ),
+            repeatedMessageWindowSeconds: integer(
+              'repeatedMessageWindowSeconds',
+              previous.repeatedMessageWindowSeconds,
+              2,
+              60,
+            ),
+            webhookSpamThreshold: integer(
+              'webhookSpamThreshold',
+              previous.webhookSpamThreshold,
+              2,
+              30,
+            ),
+            webhookSpamWindowSeconds: integer(
+              'webhookSpamWindowSeconds',
+              previous.webhookSpamWindowSeconds,
+              2,
+              60,
+            ),
             timeoutMinutes: integer('timeoutMinutes', previous.timeoutMinutes, 0, 1440),
             webhookSpamAction: data.webhookSpamAction ?? previous.webhookSpamAction,
           };
           await saveRaidSettings(id, settings, current.value.user.id);
-          await recordDashboardChange(id, current.value.user, 'raid.message_protection.updated', 'Raid message protection settings updated from dashboard', settings as unknown as Record<string, unknown>);
+          await recordDashboardChange(
+            id,
+            current.value.user,
+            'raid.message_protection.updated',
+            'Raid message protection settings updated from dashboard',
+            settings as unknown as Record<string, unknown>,
+          );
           json(res, 200, { settings });
           return;
         }
