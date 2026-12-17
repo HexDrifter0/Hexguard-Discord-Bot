@@ -558,6 +558,19 @@ export async function getTicketSettings(guildId: string): Promise<{
   };
 }
 
+export async function getTicketPanelChannelIds(guildId: string): Promise<string[]> {
+  const rows = await ticketsDb(
+    'tickets_departments?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&enabled=eq.true&select=panel_channel_id',
+  );
+  return Array.isArray(rows)
+    ? rows
+        .map((row) => (row as { panel_channel_id?: string }).panel_channel_id)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    : [];
+}
+
 export async function getTicketDepartment(
   guildId: string,
   key: TicketDepartmentKey,
