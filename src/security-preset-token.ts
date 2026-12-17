@@ -60,8 +60,10 @@ export function verifyDashboardPresetToken(
         payload.options.logChannelId === null ||
         typeof payload.options.logChannelId === 'string'
       ) ||
-      !(payload.options.quarantineRoleId === null ||
-        typeof payload.options.quarantineRoleId === 'string')
+      !(
+        payload.options.quarantineRoleId === null ||
+        typeof payload.options.quarantineRoleId === 'string'
+      )
     ) {
       return null;
     }
