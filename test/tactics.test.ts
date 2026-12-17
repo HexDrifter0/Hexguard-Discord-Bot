@@ -22,12 +22,10 @@ describe('security tactic classification', () => {
     expect(getAntiNukeTactic(eventKind)).toBe(tactic);
   });
 
-  it.each(['raid.join_burst', 'raid.new_account'])(
-    'maps Raid event %s to join-flood',
-    (eventType) => {
-      expect(getRaidTactic(eventType)).toBe('join-flood');
-    },
-  );
+  it('maps join bursts and new-account signals to distinct tactics', () => {
+    expect(getRaidTactic('raid.join_burst')).toBe('join-flood');
+    expect(getRaidTactic('raid.new_account')).toBe('new-account-risk');
+  });
 
   it('labels Bot Screening cases as rogue-bot', () => {
     expect(BOT_SCREENING_TACTIC).toBe('rogue-bot');
