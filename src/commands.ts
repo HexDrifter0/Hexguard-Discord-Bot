@@ -565,7 +565,10 @@ export const botScreeningCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('estado'))
       .setDescription('Show Bot Screening configuration')
       .setDescriptionLocalizations(
-        descriptions('Show Bot Screening configuration', 'Muestra la configuración de Bot Screening'),
+        descriptions(
+          'Show Bot Screening configuration',
+          'Muestra la configuración de Bot Screening',
+        ),
       ),
   );
 
