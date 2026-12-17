@@ -127,7 +127,10 @@ if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
 if (process.env.REGISTER_COMMANDS !== 'never') {
   const clientId = process.env.CLIENT_ID;
   if (!clientId) console.warn('Falta CLIENT_ID; se omite el registro global de comandos.');
-  else void registerCommands(new REST().setToken(token), clientId);
+  else
+    void registerCommands(new REST().setToken(token), clientId).then((count) => {
+      runtimeStatus.commands = count;
+    });
 }
 console.log('Hexguard build ' + BUILD_INFO.version + ' (' + BUILD_INFO.commit + ')');
 const presences = process.env.ENABLE_PRESENCES === 'true';
@@ -1840,7 +1843,7 @@ client.on(Events.InteractionCreate, async (i) => {
           pages: buildAuditPages(
             i.guild.name,
             { score: result.score, findings },
-            i.locale === 'es-ES',
+            i.locale.toLowerCase().startsWith('es'),
           ),
           expiresAt: Date.now() + 30 * 60 * 1000,
         };
@@ -1856,7 +1859,7 @@ client.on(Events.InteractionCreate, async (i) => {
         auditReports.delete(reportId);
         await i.reply({
           content:
-            i.locale === 'es-ES'
+            i.locale.toLowerCase().startsWith('es')
               ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
               : 'This report expired. Run /audit again.',
           flags: MessageFlags.Ephemeral,
