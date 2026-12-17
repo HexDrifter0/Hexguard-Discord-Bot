@@ -29,6 +29,11 @@ describe('MessageFloodMonitor', () => {
     for (let i = 0; i < 5; i++)
       expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
     expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'rate', count: 6 });
+    const botMention = new MessageFloodMonitor();
+    expect(botMention.record(message({ isBot: true, mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 1_000)).toMatchObject({
+      kind: 'automod-abuse',
+      count: 1,
+    });
     const mentions = new MessageFloodMonitor();
     for (let i = 0; i < 2; i++)
       expect(mentions.record(message({ messageId: 'e' + i, mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 1_000)).toBeNull();

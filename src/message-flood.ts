@@ -77,6 +77,8 @@ export class MessageFloodMonitor {
     while (this.windows.size > MESSAGE_FLOOD_MAX_KEYS)
       this.windows.delete(this.windows.keys().next().value!);
     const entries = current.entries;
+    if (!webhook && message.isBot && message.mentionEveryone)
+      return this.result('automod-abuse', message, [entries[entries.length - 1]!]);
     if (!webhook && message.automodAbuse)
       return this.result('automod-abuse', message, [entries[entries.length - 1]!]);
     if (!webhook && message.mentionEveryone) {
