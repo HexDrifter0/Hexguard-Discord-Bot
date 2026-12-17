@@ -1542,7 +1542,7 @@ async function handleDmComponent(
         .setCustomId('dm:undo:' + token)
         .setLabel('Undo plan')
         .setStyle(ButtonStyle.Secondary);
-      await i.message.edit({
+      await i.editReply({
         content:
           '**Plan applied.** All applied changes were logged in <#' +
           session.logChannelId +
@@ -1572,7 +1572,7 @@ async function handleDmComponent(
         note =
           ' ' + applied.length + ' action(s) were already applied; use the undo button if needed.';
       }
-      await i.message.edit({
+      await i.editReply({
         content:
           'The plan stopped: ' +
           (error instanceof Error ? error.message : 'Unexpected error') +
@@ -1630,12 +1630,12 @@ async function handleDmComponent(
       }
       dmUndoPlans.delete(token);
       dmSessions.delete(userId);
-      await i.message.edit({
+      await i.editReply({
         content: '**Plan reverted.** All successful reversions were logged.',
         components: [],
       });
     } catch (error) {
-      await i.message.edit({
+      await i.editReply({
         content: 'Undo stopped: ' + (error instanceof Error ? error.message : 'Unexpected error'),
         components: [],
       });
@@ -1808,7 +1808,7 @@ client.on(Events.InteractionCreate, async (i) => {
         reverted_by: i.user.id,
         reverted_at: new Date().toISOString(),
       });
-      await i.message.edit({ components: [] });
+      await i.editReply({ components: [] });
       await i.followUp({
         content: 'Anti-nuke case #' + record.case_number + ' was reverted and logged.',
         flags: MessageFlags.Ephemeral,
