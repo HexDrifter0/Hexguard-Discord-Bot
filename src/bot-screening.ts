@@ -347,7 +347,7 @@ export async function handleBotScreeningButton(i: ButtonInteraction): Promise<bo
     });
     return true;
   }
-  if (record.status === 'approved' || (record.status === 'quarantined' && action === 'keep')) {
+  if (record.status === 'approved') {
     await i.reply({
       content: 'This Bot Screening decision has already been recorded.',
       flags: MessageFlags.Ephemeral,
@@ -369,7 +369,7 @@ export async function handleBotScreeningButton(i: ButtonInteraction): Promise<bo
       await updateBotScreeningCase(record.id, 'failed');
       await i.message.edit({
         content:
-          'Owner approval was recorded, but these saved roles could not be restored because they are missing or no longer below Hexguard: ' +
+          'Approval could not complete restoration because these saved roles are missing or no longer below Hexguard: ' +
           restoration.unavailable.join(', ') +
           '. Correct the role hierarchy and retry, or restore them manually.',
         embeds: i.message.embeds,
