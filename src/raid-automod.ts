@@ -152,9 +152,7 @@ export async function removeRaidAutoMod(guild: Guild, actorId: string) {
   return managed.length;
 }
 
-export async function handleRaidAutoModCommand(
-  i: ChatInputCommandInteraction,
-): Promise<boolean> {
+export async function handleRaidAutoModCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'raid') return false;
   const sub = i.options.getSubcommand();
   if (sub !== 'automod-on' && sub !== 'automod-off') return false;

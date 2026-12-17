@@ -73,11 +73,8 @@ export class MessageFloodMonitor {
     const windowMs =
       (webhook
         ? settings.webhookSpamWindowSeconds
-        : Math.max(
-            30,
-            settings.messageFloodWindowSeconds,
-            settings.repeatedMessageWindowSeconds,
-          )) * 1000;
+        : Math.max(30, settings.messageFloodWindowSeconds, settings.repeatedMessageWindowSeconds)) *
+      1000;
     const current = this.windows.get(key) ?? { entries: [], touchedAt: now };
 
     current.entries = current.entries.filter((entry) => entry.at > now - windowMs);
@@ -104,9 +101,7 @@ export class MessageFloodMonitor {
     if (!webhook && message.automodAbuse)
       return this.result('automod-abuse', message, [entries[entries.length - 1]!]);
     if (!webhook && message.mentionEveryone) {
-      const mentions = entries.filter(
-        (entry) => entry.mentionEveryone && entry.at > now - 30_000,
-      );
+      const mentions = entries.filter((entry) => entry.mentionEveryone && entry.at > now - 30_000);
       if (mentions.length >= 3) return this.result('automod-abuse', message, mentions);
     }
     if (webhook && message.mentionEveryone)
@@ -128,8 +123,7 @@ export class MessageFloodMonitor {
     const burst = entries.filter(
       (entry) => entry.at > now - settings.messageFloodWindowSeconds * 1000,
     );
-    if (burst.length >= settings.messageFloodThreshold)
-      return this.result('rate', message, burst);
+    if (burst.length >= settings.messageFloodThreshold) return this.result('rate', message, burst);
 
     const repeatedWindow = entries.filter(
       (entry) =>

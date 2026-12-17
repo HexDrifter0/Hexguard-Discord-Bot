@@ -80,7 +80,13 @@ async function deleteBurstMessages(
       deleted += targets.size;
     } catch {
       for (const entry of targets.values()) {
-        if (await entry.delete().then(() => true).catch(() => false)) deleted++;
+        if (
+          await entry
+            .delete()
+            .then(() => true)
+            .catch(() => false)
+        )
+          deleted++;
       }
     }
   }

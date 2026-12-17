@@ -18,8 +18,7 @@ export class StaleSettingsCache<T> {
   async get(key: string, load: SettingsLoader<T>, now = Date.now()): Promise<T> {
     let cached = this.entries.get(key);
 
-    if (cached?.value !== undefined && now - cached.loadedAt < this.freshForMs)
-      return cached.value;
+    if (cached?.value !== undefined && now - cached.loadedAt < this.freshForMs) return cached.value;
     if (cached?.refreshing) return cached.value ?? cached.refreshing;
     if (cached?.value !== undefined && now - cached.loadedAt < this.staleForMs) {
       this.refresh(key, cached, load);
