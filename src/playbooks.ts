@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto';
+import {
+  ActionRowBuilder, ButtonBuilder, ButtonStyle, ChannelType, EmbedBuilder,
+  MessageFlags, PermissionFlagsBits, PermissionsBitField,
+  type ButtonInteraction, type ChatInputCommandInteraction, type Guild,
+  type GuildBasedChannel, type GuildMember,
+} from 'discord.js';
+import { formatSecurityTactic, type SecurityTactic } from './tactics.js';
+
+export type PlaybookKey = 'contain-nuke' | 'contain-raid' | 'suspicious-bot';
+type Step = 'remove-roles' | 'lockdown' | 'pause-invites';
+type ChannelSnapshot = { channelId: string; existed: boolean; allow: string; deny: string; expectedAllow: string; expectedDeny: string };
+type Snapshot = { previousRoleIds: string[]; removedRoleIds: string[]; expectedRoleIds: string[]; channels: ChannelSnapshot[]; invitesWereDisabled: boolean };
+type Run = { id: string; guild_id: string; playbook_key: PlaybookKey; tactic: SecurityTactic; actor_id: string; target_id: string | null; status: string; snapshot: Snapshot; applied_steps: Step[] };
+type Pending = { guildId: string; actorId: string; key: PlaybookKey; targetId: string | null; createdAt: number };
+
+const pending = new Map<string, Pending>();
+const TTL = 10 * 60_000;
+const RETENTION_DAYS = 30;
+const SEND_MASK = BigInt(PermissionFlagsBits.SendMessages);
+const DEFINITIONS: Record<PlaybookKey, { en: string; es: string; tactic: SecurityTactic; steps: Step[]; needsTarget: boolean; targetBot: boolean }> = {
+  'contain-nuke': { en: 'Contain nuke', es: 'Contener nuke', tactic: 'permission-escalation', steps: ['remove-roles', 'lockdown', 'pause-invites'], needsTarget: true, targetBot: false },
+  'contain-raid': { en: 'Contain raid', es: 'Contener raid', tactic: 'join-flood', steps: ['lockdown', 'pause-invites'], needsTarget: false, targetBot: false },
+  'suspicious-bot': { en: 'Suspicious bot', es: 'Bot sospechoso', tactic: 'rogue-bot', steps: ['remove-roles'], needsTarget: true, targetBot: true },
+};
+function configured() { return Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY); }
+async function db(path: string, init: RequestInit = {}) {
+  const base = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!base || !key) throw new Error('Supabase service-role configuration is required for playbooks.');
+  const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/' + path, {
+    ...init, headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+  if (!response.ok) throw new Error('Playbook storage request failed (' + response.status + '): ' + (await response.text()).slice(0, 400));
+  const body = await response.text();
+  return body ? JSON.parse(body) : null;
+}
+async function saveRun(run: Run) {
+  const now = new Date().toISOString();
+  await db('security_playbooks?expires_at=lt.' + encodeURIComponent(now), { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+  await db('security_playbooks', {
+    method: 'POST', headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify({ ...run, expires_at: new Date(Date.now() + RETENTION_DAYS * 86_400_000).toISOString() }),
+  });
+}
+async function updateRun(id: string, guildId: string, patch: Partial<Pick<Run, 'status' | 'applied_steps'>>) {
+  await db('security_playbooks?id=eq.' + encodeURIComponent(id) + '&guild_id=eq.' + encodeURIComponent(guildId), {
+    method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+  });
+}
+async function getRun(id: string, guildId: string): Promise<Run | null> {
+  const rows = await db('security_playbooks?id=eq.' + encodeURIComponent(id) + '&guild_id=eq.' + encodeURIComponent(guildId) + '&expires_at=gt.' + encodeURIComponent(new Date().toISOString()) + '&select=*');
+  const row = rows[0];
+  if (!row || !row.snapshot || typeof row.snapshot !== 'object') return null;
+  return { id: row.id, guild_id: row.guild_id, playbook_key: row.playbook_key, tactic: row.tactic, actor_id: row.actor_id, target_id: row.target_id ?? null, status: row.status, snapshot: row.snapshot, applied_steps: Array.isArray(row.applied_steps) ? row.applied_steps : [] };
+}
+function writable(channel: GuildBasedChannel) {
+  return channel.type === ChannelType.GuildText || channel.type === ChannelType.GuildAnnouncement || channel.type === ChannelType.GuildForum;
+}
+function definition(key: PlaybookKey, locale: 'es' | 'en') { const item = DEFINITIONS[key]; return { ...item, label: item[locale] }; }
+export function buildPlaybookPlan(key: PlaybookKey): Step[] { return [...DEFINITIONS[key].steps]; }
+export function getPlaybookTactic(key: PlaybookKey): SecurityTactic { return DEFINITIONS[key].tactic; }
+export function isSameRoleSnapshot(current: string[], expected: string[]) {
+  return [...current].sort().join(':') === [...expected].sort().join(':');
+}
+async function resolveTarget(guild: Guild, key: PlaybookKey, targetId: string | null) {
+  if (!DEFINITIONS[key].needsTarget || !targetId) return null;
+  const member = await guild.members.fetch(targetId).catch(() => null);
+  if (!member) throw new Error('The selected target is no longer a member of this server.');
+  if (member.id === guild.ownerId) throw new Error('The server owner is protected and cannot be targeted.');
+  if (DEFINITIONS[key].targetBot !== member.user.bot) throw new Error(DEFINITIONS[key].targetBot ? 'Select a bot account for this playbook.' : 'Select a human member for this playbook.');
+  return member;
+}
+async function snapshotGuild(guild: Guild, key: PlaybookKey, target: GuildMember | null): Promise<Snapshot> {
+  await guild.fetch();
+  const steps = buildPlaybookPlan(key), bot = guild.members.me ?? (await guild.members.fetchMe());
+  const snapshot: Snapshot = { previousRoleIds: [], removedRoleIds: [], expectedRoleIds: [], channels: [], invitesWereDisabled: guild.features.includes('INVITES_DISABLED') };
+  if (steps.includes('remove-roles')) {
+    if (!bot.permissions.has(PermissionFlagsBits.ManageRoles)) throw new Error('Hexguard needs Manage Roles.');
+    if (!target) throw new Error('A target member is required.');
+    snapshot.previousRoleIds = target.roles.cache.map((role) => role.id);
+    snapshot.removedRoleIds = target.roles.cache.filter((role) => role.id !== guild.id && !role.managed && bot.roles.highest.comparePositionTo(role) > 0).map((role) => role.id);
+    if (!snapshot.removedRoleIds.length) throw new Error('No manageable roles can be removed from this target.');
+    snapshot.expectedRoleIds = snapshot.previousRoleIds.filter((id) => !snapshot.removedRoleIds.includes(id));
+  }
+  if (steps.includes('lockdown')) {
+    if (!bot.permissions.has(PermissionFlagsBits.ManageChannels) || !bot.permissions.has(PermissionFlagsBits.ManageGuild)) throw new Error('Hexguard needs Manage Channels and Manage Server for a reversible lockdown.');
+    const channels = await guild.channels.fetch();
+    for (const channel of channels.values()) {
+      if (!channel || !writable(channel)) continue;
+      const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+      const allow = previous?.allow.bitfield ?? 0n, deny = previous?.deny.bitfield ?? 0n;
+      snapshot.channels.push({ channelId: channel.id, existed: Boolean(previous), allow: allow.toString(), deny: deny.toString(), expectedAllow: (allow & ~SEND_MASK).toString(), expectedDeny: (deny | SEND_MASK).toString() });
+    }
+  }
+  if (steps.includes('pause-invites') && !bot.permissions.has(PermissionFlagsBits.ManageGuild)) throw new Error('Hexguard needs Manage Server to pause invitations.');
+  return snapshot;
+}
+function restoreOverwriteOptions(snapshot: ChannelSnapshot) {
+  const options: Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> = { SendMessages: null };
+  for (const permission of new PermissionsBitField(BigInt(snapshot.allow)).toArray()) options[permission] = true;
+  for (const permission of new PermissionsBitField(BigInt(snapshot.deny)).toArray()) options[permission] = false;
+  return options;
+}
+async function undoStep(guild: Guild, step: Step, snapshot: Snapshot, targetId: string | null, actorId: string) {
+  const reason = 'Hexguard playbook reverted by ' + actorId;
+  if (step === 'pause-invites') {
+    await guild.fetch();
+    if (snapshot.invitesWereDisabled || !guild.features.includes('INVITES_DISABLED')) return;
+    await guild.disableInvites(false, reason);
+    return;
+  }
+  if (step === 'lockdown') {
+    const failures: string[] = [];
+    for (const item of [...snapshot.channels].reverse()) {
+      const channel = await guild.channels.fetch(item.channelId).catch(() => null);
+      if (!channel || !writable(channel)) { failures.push(item.channelId + ': channel unavailable'); continue; }
+      const current = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+      const allow = current?.allow.bitfield ?? 0n, deny = current?.deny.bitfield ?? 0n;
+      const currentAllow = allow.toString(), currentDeny = deny.toString();
+      if (currentAllow === item.allow && currentDeny === item.deny) continue;
+      if (currentAllow !== item.expectedAllow || currentDeny !== item.expectedDeny) { failures.push(item.channelId + ': permissions changed after the playbook'); continue; }
+      try {
+        if (item.existed) await channel.permissionOverwrites.edit(guild.roles.everyone, restoreOverwriteOptions(item), { reason });
+        else if (current) await channel.permissionOverwrites.delete(guild.roles.everyone, reason);
+      } catch (error) { failures.push(item.channelId + ': ' + (error instanceof Error ? error.message : 'restore failed')); }
+    }
+    if (failures.length) throw new Error('Lockdown restoration incomplete: ' + failures.join('; '));
+    return;
+  }
+  if (targetId && snapshot.removedRoleIds.length) {
+    const target = await guild.members.fetch(targetId).catch(() => null);
+    if (!target) throw new Error('The target member is unavailable; roles were not restored.');
+    if (!isSameRoleSnapshot(target.roles.cache.map((role) => role.id), snapshot.expectedRoleIds)) throw new Error('The target roles changed after the playbook; no roles were overwritten.');
+    const bot = guild.members.me ?? (await guild.members.fetchMe());
+    const roles = snapshot.removedRoleIds.filter((id) => {
+      const role = guild.roles.cache.get(id);
+      return role && !role.managed && bot.roles.highest.comparePositionTo(role) > 0;
+    });
+    if (roles.length !== snapshot.removedRoleIds.length) throw new Error('One or more removed roles are no longer manageable.');
+    await target.roles.add(roles, reason);
+  }
+}
+async function applyStep(guild: Guild, step: Step, snapshot: Snapshot, targetId: string | null, actorId: string) {
+  const reason = 'Hexguard playbook confirmed by ' + actorId;
+  if (step === 'remove-roles') {
+    const target = targetId ? await guild.members.fetch(targetId) : null;
+    if (!target) throw new Error('The target member is unavailable.');
+    if (!isSameRoleSnapshot(target.roles.cache.map((role) => role.id), snapshot.previousRoleIds)) throw new Error('The target roles changed after the preview. No role changes were made; preview again.');
+    await target.roles.remove(snapshot.removedRoleIds, reason);
+    return;
+  }
+  if (step === 'lockdown') {
+    try {
+      for (const item of snapshot.channels) {
+        const channel = await guild.channels.fetch(item.channelId).catch(() => null);
+        if (!channel || !writable(channel)) throw new Error('A channel in the lockdown snapshot is unavailable: ' + item.channelId);
+        const current = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+        const allow = current?.allow.bitfield ?? 0n, deny = current?.deny.bitfield ?? 0n;
+        if (allow.toString() !== item.allow || deny.toString() !== item.deny) throw new Error('Channel permissions changed after the preview: ' + item.channelId + '. Preview again.');
+        await channel.permissionOverwrites.edit(guild.roles.everyone, { SendMessages: false }, { reason });
+      }
+    } catch (error) {
+      try { await undoStep(guild, 'lockdown', snapshot, targetId, actorId); }
+      catch (rollbackError) { throw new Error((error instanceof Error ? error.message : 'Lockdown failed') + '; partial lockdown rollback failed: ' + (rollbackError instanceof Error ? rollbackError.message : 'unknown error')); }
+      throw error;
+    }
+    return;
+  }
+  await guild.fetch();
+  if (guild.features.includes('INVITES_DISABLED') !== snapshot.invitesWereDisabled) throw new Error('Invite state changed after the preview. Preview again before pausing invitations.');
+  if (!snapshot.invitesWereDisabled) await guild.disableInvites(true, reason);
+}
+function buttonRow(customId: string, label: string, style: ButtonStyle) {
+  return new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style));
+}
+function canManage(i: ButtonInteraction | ChatInputCommandInteraction) { return i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true; }
+export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Promise<boolean> {
+  if (i.commandName !== 'playbook') return false;
+  const guild = i.guild, es = i.locale.toLowerCase().startsWith('es');
+  if (!guild) { await i.editReply(es ? 'Este comando requiere un servidor.' : 'This command requires a server.'); return true; }
+  if (!canManage(i)) { await i.editReply(es ? 'Necesitas Gestionar servidor.' : 'Manage Server is required.'); return true; }
+  if (!configured()) { await i.editReply(es ? 'Supabase no está configurado; no se ha modificado nada.' : 'Supabase is not configured; no changes were made.'); return true; }
+  const key = i.options.getString('name', true) as PlaybookKey;
+  if (!(key in DEFINITIONS)) { await i.editReply('Unknown playbook.'); return true; }
+  if (buildPlaybookPlan(key).includes('remove-roles') && !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)) {
+    await i.editReply(es ? 'También necesitas Gestionar roles para retirar roles.' : 'Manage Roles is also required to remove roles.');
+    return true;
+  }
+  const targetOption = i.options.getUser('target');
+  try {
+    const target = await resolveTarget(guild, key, targetOption?.id ?? null);
+    const snapshot = await snapshotGuild(guild, key, target);
+    pending.set(i.id, { guildId: guild.id, actorId: i.user.id, key, targetId: target?.id ?? null, createdAt: Date.now() });
+    const item = definition(key, es ? 'es' : 'en');
+    const labels: Record<Step, string> = {
+      'remove-roles': es ? 'Cuarentena: retirar roles gestionables del objetivo' : 'Quarantine: remove manageable roles from target',
+      lockdown: es ? 'Bloquear escritura en canales compatibles' : 'Lock down writable channels',
+      'pause-invites': es ? 'Pausar invitaciones del servidor' : 'Pause server invitations',
+    };
+    const embed = new EmbedBuilder().setColor(0xe67e22).setTitle('Hexguard · ' + item.label)
+      .setDescription((es ? 'Vista previa. Nada se ha modificado. La confirmación volverá a validar los permisos y el estado actual.' : 'Preview only. Nothing has changed. Confirmation will revalidate permissions and current state.') +
+        '\n\n' + buildPlaybookPlan(key).map((step, n) => (n + 1) + '. ' + labels[step]).join('\n'))
+      .addFields(
+        { name: es ? 'Táctica' : 'Tactic', value: formatSecurityTactic(item.tactic, es ? 'es' : 'en'), inline: true },
+        { name: es ? 'Roles a retirar' : 'Roles to remove', value: String(snapshot.removedRoleIds.length), inline: true },
+        { name: es ? 'Canales' : 'Channels', value: String(snapshot.channels.length), inline: true },
+        { name: es ? 'Objetivo' : 'Target', value: target ? '<@' + target.id + '>' : (es ? 'Servidor completo' : 'Whole server'), inline: true },
+      )
+      .setFooter({ text: es ? 'Manual por defecto · Nunca se ejecuta automáticamente' : 'Manual by default · Never runs automatically' });
+    await i.editReply({ embeds: [embed], components: [new ActionRowBuilder<ButtonBuilder>().addComponents(
+      new ButtonBuilder().setCustomId('playbook:confirm:' + i.id).setLabel(es ? 'Confirmar playbook' : 'Confirm playbook').setStyle(ButtonStyle.Danger),
+      new ButtonBuilder().setCustomId('playbook:cancel:' + i.id).setLabel(es ? 'Cancelar' : 'Cancel').setStyle(ButtonStyle.Secondary),
+    )] });
+  } catch (error) {
+    await i.editReply((es ? 'No se pudo preparar el playbook: ' : 'Could not prepare playbook: ') + (error instanceof Error ? error.message : 'Unexpected error'));
+  }
+  return true;
+}
+export async function handlePlaybookButton(i: ButtonInteraction) {
+  const [, mode, id] = i.customId.split(':');
+  if (!i.guild || !canManage(i)) { await i.reply({ content: 'Manage Server access in the originating server is required.', flags: MessageFlags.Ephemeral }); return; }
+  if (mode === 'cancel') {
+    const entry = pending.get(id);
+    if (!entry || entry.actorId !== i.user.id) { await i.reply({ content: 'This playbook preview is unavailable or belongs to another moderator.', flags: MessageFlags.Ephemeral }); return; }
+    pending.delete(id);
+    await i.update({ content: 'Playbook cancelled. No server changes were made.', embeds: [], components: [] });
+    return;
+  }
+  if (mode === 'confirm') {
+    const entry = pending.get(id);
+    if (!entry || entry.guildId !== i.guild.id || entry.actorId !== i.user.id || Date.now() - entry.createdAt > TTL) {
+      pending.delete(id);
+      await i.reply({ content: 'This preview expired. Run /playbook preview again.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+    if (buildPlaybookPlan(entry.key).includes('remove-roles') && !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)) {
+      await i.reply({ content: 'Manage Roles is required to confirm this playbook.', flags: MessageFlags.Ephemeral });
+      return;
+    }
+    pending.delete(id);
+    await i.deferUpdate();
+    let run: Run | null = null;
+    const applied: Step[] = [];
+    try {
+      const target = await resolveTarget(i.guild, entry.key, entry.targetId);
+      const snapshot = await snapshotGuild(i.guild, entry.key, target);
+      run = { id: randomUUID(), guild_id: i.guild.id, playbook_key: entry.key, tactic: getPlaybookTactic(entry.key), actor_id: i.user.id, target_id: entry.targetId, status: 'prepared', snapshot, applied_steps: [] };
+      // Persist every before-state before the first Discord mutation.
+      await saveRun(run);
+      await updateRun(run.id, i.guild.id, { status: 'applying' });
+      for (const step of buildPlaybookPlan(entry.key)) {
+        await applyStep(i.guild, step, snapshot, entry.targetId, i.user.id);
+        applied.push(step);
+        await updateRun(run.id, i.guild.id, { applied_steps: [...applied] });
+      }
+      await updateRun(run.id, i.guild.id, { status: 'applied', applied_steps: [...applied] });
+      const label = definition(entry.key, i.locale.toLowerCase().startsWith('es') ? 'es' : 'en').label;
+      await i.message.edit({ content: 'Playbook applied: ' + label + '. Tactic: ' + run.tactic + '.', embeds: i.message.embeds, components: [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)] });
+    } catch (error) {
+      const failures: string[] = [];
+      if (run) {
+        for (const step of [...applied].reverse()) {
+          try { await undoStep(i.guild, step, run.snapshot, run.target_id, i.user.id); }
+          catch (undoError) { failures.push(step + ': ' + (undoError instanceof Error ? undoError.message : 'rollback failed')); }
+        }
+        await updateRun(run.id, i.guild.id, { status: failures.length ? 'partial' : 'rolled_back', applied_steps: failures.length ? [...applied] : [] }).catch(() => undefined);
+      }
+      await i.message.edit({ content: 'Playbook failed: ' + (error instanceof Error ? error.message : 'Unexpected error') +
+        (failures.length ? '\nRollback incomplete: ' + failures.join('; ') : '\nApplied steps were rolled back where possible.'), embeds: i.message.embeds, components: [] });
+    }
+    return;
+  }
+  if (mode === 'undo') {
+    await i.deferUpdate();
+    try {
+      const run = await getRun(id, i.guild.id);
+      if (!run || !['applied', 'partial'].includes(run.status)) throw new Error('This playbook is unavailable, expired, or already reverted.');
+      if (run.actor_id !== i.user.id && i.user.id !== i.guild.ownerId) throw new Error('Only the moderator who confirmed this playbook or the server owner can undo it.');
+      await updateRun(run.id, i.guild.id, { status: 'reverting' });
+      const remaining: Step[] = [], failures: string[] = [];
+      for (const step of [...run.applied_steps].reverse()) {
+        try { await undoStep(i.guild, step, run.snapshot, run.target_id, i.user.id); }
+        catch (error) { failures.push(step + ': ' + (error instanceof Error ? error.message : 'restore failed')); remaining.push(step); }
+      }
+      await updateRun(run.id, i.guild.id, { status: failures.length ? 'partial' : 'reverted', applied_steps: [...remaining].reverse() });
+      await i.message.edit({ content: failures.length ? 'Playbook partially reverted. Remaining steps need manual review: ' + failures.join('; ') : 'Playbook reverted successfully. All changes were restored in reverse order.', embeds: i.message.embeds, components: [] });
+    } catch (error) {
+      await i.message.edit({ content: 'Could not undo playbook: ' + (error instanceof Error ? error.message : 'Unexpected error'), embeds: i.message.embeds, components: [] });
+    }
+  }
+}
