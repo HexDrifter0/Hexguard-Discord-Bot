@@ -208,7 +208,7 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const token = process.env.ATTACK_SIM_TOKEN;
   if (!token) throw new Error('ATTACK_SIM_TOKEN is not set.');
-  const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
+  const client = new Client({ intents: [GatewayIntentBits.Guilds] });
   try {
     await client.login(token);
     if (!client.isReady()) await once(client, Events.ClientReady);
