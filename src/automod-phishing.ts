@@ -395,7 +395,7 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
       components: [],
     });
   } catch (error) {
-    await i.message.edit({
+    await i.editReply({
       content:
         'AutoMod apply failed: ' +
         (error instanceof Error ? error.message : 'Unexpected error') +
