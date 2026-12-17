@@ -1664,7 +1664,10 @@ client.on(Events.InteractionCreate, async (i) => {
   }
   if (i.isButton() && i.customId.startsWith('dm:')) {
     if (!DM_AI_ENABLED) {
-      await i.reply({ content: 'The Hexguard DM AI assistant is currently disabled.', flags: MessageFlags.Ephemeral });
+      await i.reply({
+        content: 'The Hexguard DM AI assistant is currently disabled.',
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     await handleDmComponent(i);
