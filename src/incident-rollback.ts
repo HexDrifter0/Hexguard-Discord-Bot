@@ -350,6 +350,8 @@ import { captureGuildStructure, type GuildStructureSnapshot } from './snapshots.
 export type IncidentRestoreReport = RestoreReport & {
   membersUpdated: number;
   guildSettingsRestored: number;
+  roleIdMap: Record<string, string>;
+  channelIdMap: Record<string, string>;
 };
 
 const restorePause = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -368,6 +370,8 @@ export async function restoreIncidentStructure(
     failures: [],
     membersUpdated: 0,
     guildSettingsRestored: 0,
+    roleIdMap: {},
+    channelIdMap: {},
   };
   const bot = guild.members.me;
   if (!snapshot) {
@@ -502,6 +506,7 @@ export async function restoreIncidentStructure(
         continue;
       }
     }
+    if (role) report.roleIdMap[wanted.id] = role.id;
     if (
       !role ||
       role.managed ||
@@ -560,6 +565,7 @@ export async function restoreIncidentStructure(
     }
     if (!channel) continue;
     channelMap.set(wanted.id, channel.id);
+    report.channelIdMap[wanted.id] = channel.id;
     if (!('permissionOverwrites' in channel) || !('edit' in channel)) continue;
     try {
       const edit: Record<string, unknown> = {
@@ -680,78 +686,48 @@ export async function undoIncidentRollback(
   data: Record<string, unknown>,
 ): Promise<IncidentRollbackUndoResult> {
   const startedAt = typeof data.startedAt === 'number' ? data.startedAt : Date.now();
-  const pre = data.preIncidentStructure as
-    | {
-        roles?: Array<{ id: string; name: string }>;
-        channels?: Array<{ id: string; name: string; type: number; parent_id: string | null }>;
-      }
-    | undefined;
+  const restoreMap = data.restoration as {
+    roleIdMap?: Record<string, string>;
+    channelIdMap?: Record<string, string>;
+  } | undefined;
   const bot = guild.members.me;
   let removedRestoredRoles = 0;
   let removedRestoredChannels = 0;
   const failures: string[] = [];
 
-  for (const wanted of [...(pre?.channels ?? [])].reverse()) {
-    const matches = guild.channels.cache.filter(
-      (channel) =>
-        !channel.isThread() &&
-        channel.name === wanted.name &&
-        channel.type === wanted.type &&
-        channel.createdTimestamp >= startedAt,
-    );
-    if (matches.size !== 1) {
-      if (matches.size > 1)
-        failures.push('Undo channel ' + wanted.name + ': ambiguous recreated channel');
-      continue;
-    }
-    const channel = matches.first();
-    if (
-      channel &&
-      bot &&
-      channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) &&
-      'delete' in channel
-    ) {
+  for (const [originalId, restoredId] of Object.entries(restoreMap?.channelIdMap ?? {})) {
+    if (originalId === restoredId) continue;
+    const channel = await guild.channels.fetch(restoredId).catch(() => null);
+    if (!channel || channel.createdTimestamp < startedAt) continue;
+    if (bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
       try {
-        await (
-          channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }
-        ).delete('Undo Hexguard automatic incident rollback');
+        await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> })
+          .delete('Undo Hexguard automatic incident rollback');
         removedRestoredChannels++;
       } catch (error) {
-        failures.push(
-          'Undo channel ' +
-            wanted.name +
-            ': ' +
-            (error instanceof Error ? error.message : 'Discord API error'),
-        );
+        failures.push('Undo channel ' + restoredId + ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'));
       }
+    } else {
+      failures.push('Undo channel ' + restoredId + ': missing Manage Channels');
     }
     await restorePause();
   }
 
-  for (const wanted of pre?.roles ?? []) {
-    const matches = guild.roles.cache.filter(
-      (role) => !role.managed && role.name === wanted.name && role.createdTimestamp >= startedAt,
-    );
-    if (matches.size !== 1) {
-      if (matches.size > 1)
-        failures.push('Undo role ' + wanted.name + ': ambiguous recreated role');
-      continue;
-    }
-    const role = matches.first();
-    if (!role || !bot || !role.editable || bot.roles.highest.comparePositionTo(role) <= 0) {
-      failures.push('Undo role ' + wanted.name + ': above Hexguard or not editable');
-      continue;
-    }
-    try {
-      await role.delete('Undo Hexguard automatic incident rollback');
-      removedRestoredRoles++;
-    } catch (error) {
-      failures.push(
-        'Undo role ' +
-          wanted.name +
-          ': ' +
-          (error instanceof Error ? error.message : 'Discord API error'),
-      );
+  for (const [originalId, restoredId] of Object.entries(restoreMap?.roleIdMap ?? {})) {
+    if (originalId === restoredId) continue;
+    const role = await guild.roles.fetch(restoredId).catch(() => null);
+    if (!role || role.createdTimestamp < startedAt) continue;
+    if (!role.managed && role.editable && bot && bot.roles.highest.comparePositionTo(role) > 0) {
+      try {
+        await role.delete('Undo Hexguard automatic incident rollback');
+        removedRestoredRoles++;
+      } catch (error) {
+        failures.push('Undo role ' + restoredId + ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'));
+      }
+    } else {
+      failures.push('Undo role ' + restoredId + ': managed or above Hexguard');
     }
     await restorePause();
   }
@@ -766,6 +742,8 @@ export async function undoIncidentRollback(
     failures: [],
     membersUpdated: 0,
     guildSettingsRestored: 0,
+    roleIdMap: {},
+    channelIdMap: {},
   };
   if (postSnapshot && rawPlan) {
     const extraRestore = rawPlan.cleanup.flatMap((target) => {
