@@ -326,7 +326,9 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
           PermissionFlagsBits.SendMessages,
         ])
       ) {
-        await i.editReply('Hexguard needs View Channel and Send Messages in the verification channel.');
+        await i.editReply(
+          'Hexguard needs View Channel and Send Messages in the verification channel.',
+        );
         return true;
       }
       await saveSettings({
