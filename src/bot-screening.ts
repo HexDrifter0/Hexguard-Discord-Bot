@@ -256,8 +256,11 @@ export function registerBotScreening(client: Client) {
                 .setColor(quarantined ? 0xe74c3c : 0xf1c40f)
                 .setTitle('Hexguard · Bot Screening')
                 .addFields({
-                  name: 'Tactic',
-                  value: formatSecurityTactic(BOT_SCREENING_TACTIC, 'en'),
+                  name: member.guild.preferredLocale.toLowerCase().startsWith('es') ? 'Táctica' : 'Tactic',
+                  value: formatSecurityTactic(
+                    BOT_SCREENING_TACTIC,
+                    member.guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en',
+                  ),
                   inline: true,
                 })
                 .setDescription(
