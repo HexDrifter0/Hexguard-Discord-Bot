@@ -150,6 +150,12 @@ describe('Anti-nuke rolling thresholds and cooldown', () => {
     ).toMatchObject({ immediate: true });
   });
 
+  it('can disable the owner exemption without allowing a trusted-list entry to re-exempt the owner', () => {
+    expect(isAntiNukeTrusted('owner', 'owner', ['owner'], false)).toBe(false);
+    expect(isAntiNukeTrusted('owner', 'owner', ['owner'], true)).toBe(true);
+    expect(isAntiNukeTrusted('trusted', 'owner', ['trusted'], false)).toBe(true);
+  });
+
   it('always trusts the owner and configured trusted users', () => {
     expect(isAntiNukeTrusted('owner', 'owner', [])).toBe(true);
     expect(isAntiNukeTrusted('trusted', 'owner', ['trusted'])).toBe(true);
