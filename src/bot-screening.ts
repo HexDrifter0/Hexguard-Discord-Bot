@@ -37,6 +37,23 @@ export function getDangerousBotPermissions(member: GuildMember): string[] {
     .filter(([, permission]) => member.permissions.has(permission))
     .map(([name]) => name);
 }
+export function shouldQuarantineBot(
+  settings: BotScreeningSettings,
+  adderId: string | null,
+  ownerId: string,
+  hasManageableRoles: boolean,
+): boolean {
+  return settings.enabled && settings.autoQuarantine && hasManageableRoles &&
+    !(settings.ignoreOwnerAdded && adderId === ownerId);
+}
+export async function persistBotRoleSnapshotBeforeRemoval(
+  persist: () => Promise<string>,
+  removeRoles: () => Promise<unknown>,
+): Promise<string> {
+  const caseId = await persist();
+  await removeRoles();
+  return caseId;
+}
 export function getScreenableBotRoles(member: GuildMember): Role[] {
   const highest = member.guild.members.me?.roles.highest;
   if (!highest) return [];
@@ -114,8 +131,10 @@ export function registerBotScreening(client: Client) {
       const adderId = await findAdder(member);
       const ignoredOwner = settings.ignoreOwnerAdded && adderId === member.guild.ownerId;
       const roles = getScreenableBotRoles(member);
-      const shouldQuarantine = settings.autoQuarantine && !ignoredOwner && roles.length > 0;
-      const caseId = await createBotScreeningCase({
+      const shouldQuarantine = shouldQuarantineBot(settings, adderId, member.guild.ownerId, roles.length > 0);
+      let caseId = '';
+      let quarantined = false;
+      const createCase = () => createBotScreeningCase({
         guildId: member.guild.id,
         botId: member.id,
         addedBy: adderId,
@@ -123,19 +142,28 @@ export function registerBotScreening(client: Client) {
         roleIds: shouldQuarantine ? roles.map((role) => role.id) : [],
         status: shouldQuarantine ? 'pending' : 'alerted',
       });
-      let quarantined = false;
       if (shouldQuarantine) {
         try {
-          await member.roles.remove(roles.map((role) => role.id), 'Hexguard Bot Screening: dangerous permissions detected');
+          caseId = await persistBotRoleSnapshotBeforeRemoval(
+            async () => {
+              caseId = await createCase();
+              return caseId;
+            },
+            () => member.roles.remove(roles.map((role) => role.id), 'Hexguard Bot Screening: dangerous permissions detected'),
+          );
           await updateBotScreeningCase(caseId, 'quarantined');
           quarantined = true;
         } catch (error) {
-          await restoreExactRoles(member, roles.map((role) => role.id), 'system-rollback').catch((rollbackError) =>
-            console.error('Bot Screening rollback failed for ' + member.id, rollbackError),
-          );
-          await updateBotScreeningCase(caseId, 'failed');
+          if (caseId) {
+            await restoreExactRoles(member, roles.map((role) => role.id), 'system-rollback').catch((rollbackError) =>
+              console.error('Bot Screening rollback failed for ' + member.id, rollbackError),
+            );
+            await updateBotScreeningCase(caseId, 'failed');
+          }
           console.error('Bot Screening role quarantine failed for ' + member.id, error);
         }
+      } else {
+        caseId = await createCase();
       }
       try {
         await notifyOwner(member, adderId, permissions, caseId, quarantined, ignoredOwner);
