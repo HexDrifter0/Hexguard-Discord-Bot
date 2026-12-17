@@ -401,7 +401,7 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
             const message = await channel.messages
               .fetch(ticket.queue_message_id)
               .catch((error) => {
-              if (isMissingDiscordResource(error)) return null;
+                if (isMissingDiscordResource(error)) return null;
                 throw error;
               });
             if (message) await message.delete();
