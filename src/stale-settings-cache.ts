@@ -1,8 +1,14 @@
 export type SettingsLoader<T> = () => Promise<T>;
-type CacheEntry<T> = { value?: T; loadedAt: number; refreshing?: Promise<T> };
+
+type CacheEntry<T> = {
+  value?: T;
+  loadedAt: number;
+  refreshing?: Promise<T>;
+};
 
 export class StaleSettingsCache<T> {
   private readonly entries = new Map<string, CacheEntry<T>>();
+
   constructor(
     private readonly freshForMs = 10_000,
     private readonly staleForMs = 60_000,
@@ -11,6 +17,7 @@ export class StaleSettingsCache<T> {
 
   async get(key: string, load: SettingsLoader<T>, now = Date.now()): Promise<T> {
     let cached = this.entries.get(key);
+
     if (cached?.value !== undefined && now - cached.loadedAt < this.freshForMs)
       return cached.value;
     if (cached?.refreshing) return cached.value ?? cached.refreshing;
@@ -18,16 +25,20 @@ export class StaleSettingsCache<T> {
       this.refresh(key, cached, load);
       return cached.value;
     }
+
     cached ??= { loadedAt: 0 };
     this.entries.set(key, cached);
-    const pending = load().then((value) => {
-      this.entries.set(key, { value, loadedAt: Date.now() });
-      return value;
-    }).finally(() => {
-      const current = this.entries.get(key);
-      if (current) delete current.refreshing;
-    });
+    const pending = load()
+      .then((value) => {
+        this.entries.set(key, { value, loadedAt: Date.now() });
+        return value;
+      })
+      .finally(() => {
+        const current = this.entries.get(key);
+        if (current) delete current.refreshing;
+      });
     cached.refreshing = pending;
+
     try {
       return await pending;
     } catch (error) {
@@ -38,19 +49,30 @@ export class StaleSettingsCache<T> {
   }
 
   private refresh(key: string, cached: CacheEntry<T>, load: SettingsLoader<T>) {
-    cached.refreshing = load().then((value) => {
-      this.entries.set(key, { value, loadedAt: Date.now() });
-      return value;
-    }).catch((error) => {
-      throw error;
-    }).finally(() => {
-      const current = this.entries.get(key);
-      if (current) delete current.refreshing;
-    });
+    cached.refreshing = load()
+      .then((value) => {
+        this.entries.set(key, { value, loadedAt: Date.now() });
+        return value;
+      })
+      .catch((error) => {
+        throw error;
+      })
+      .finally(() => {
+        const current = this.entries.get(key);
+        if (current) delete current.refreshing;
+      });
     void cached.refreshing.catch(() => undefined);
   }
 
-  invalidate(key: string) { this.entries.delete(key); }
-  clear() { this.entries.clear(); }
-  get size() { return this.entries.size; }
+  invalidate(key: string) {
+    this.entries.delete(key);
+  }
+
+  clear() {
+    this.entries.clear();
+  }
+
+  get size() {
+    return this.entries.size;
+  }
 }

@@ -8,6 +8,7 @@ import {
 } from 'discord.js';
 import { getRaidSettings } from './raid-store.js';
 import { recordDashboardChange } from './dashboard-api.js';
+
 export const RAID_AUTOMOD_REGEX_PATTERNS = [
   '(?:https?://)?(?:www\\.)?discord\\.gg/[A-Za-z0-9-]+',
   '(?:https?://)?(?:www\\.)?discord\\.com/invite/[A-Za-z0-9-]+',
@@ -23,7 +24,10 @@ export function isRaidAutoModContentMatch(content: string, allowList: string[] =
     if (code && allowList.some((item) => item.toLowerCase() === code)) continue;
     return true;
   }
-  return RAID_AUTOMOD_REGEX_PATTERNS.slice(3).some((pattern) => new RegExp(pattern, 'i').test(content));
+
+  return RAID_AUTOMOD_REGEX_PATTERNS.slice(3).some((pattern) =>
+    new RegExp(pattern, 'i').test(content),
+  );
 }
 
 const RULES = [
@@ -31,6 +35,7 @@ const RULES = [
   { name: 'Hexguard · Message spam', triggerType: AutoModerationRuleTriggerType.Spam },
   { name: 'Hexguard · Invite links', triggerType: AutoModerationRuleTriggerType.Keyword },
 ] as const;
+
 export function buildRaidAutoModActions(channelId: string | null) {
   const actions = [
     {
@@ -47,6 +52,7 @@ export function buildRaidAutoModActions(channelId: string | null) {
     } as unknown as (typeof actions)[number]);
   return actions;
 }
+
 export async function ownInviteCodes(guild: Guild): Promise<string[]> {
   const codes = new Set<string>();
   if (guild.vanityURLCode) codes.add(guild.vanityURLCode);
@@ -57,11 +63,13 @@ export async function ownInviteCodes(guild: Guild): Promise<string[]> {
   }
   return [...codes].slice(0, 100);
 }
+
 export async function applyRaidAutoMod(guild: Guild, actorId: string) {
   const settings = await getRaidSettings(guild.id);
   const bot = guild.members.me ?? (await guild.members.fetchMe());
   if (!bot.permissions.has(PermissionFlagsBits.ManageGuild))
     throw new Error('Hexguard needs Manage Server to manage AutoMod rules.');
+
   const existing = await guild.autoModerationRules.fetch();
   const actions = buildRaidAutoModActions(settings.logChannelId ?? guild.systemChannelId);
   const inviteCodes = await ownInviteCodes(guild);
@@ -69,6 +77,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
     const mentionRule = existing.find((rule) => rule.name === RULES[0].name);
     if (mentionRule) await mentionRule.delete('Disable Hexguard mention raid protection');
   }
+
   const options = [
     ...(settings.mentionRaidProtectionEnabled
       ? [
@@ -102,6 +111,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
       enabled: true,
     },
   ];
+
   const ids: string[] = [];
   for (const option of options) {
     const current = existing.find((rule) => rule.name === option.name);
@@ -113,6 +123,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
         });
     ids.push(rule.id);
   }
+
   await recordDashboardChange(
     guild.id,
     { id: actorId, username: 'Discord moderator' },
@@ -122,6 +133,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
   );
   return { ids, inviteCodes };
 }
+
 export async function removeRaidAutoMod(guild: Guild, actorId: string) {
   const existing = await guild.autoModerationRules.fetch();
   const managed = [...existing.values()].filter((rule) =>
@@ -129,6 +141,7 @@ export async function removeRaidAutoMod(guild: Guild, actorId: string) {
   );
   for (const rule of managed)
     await rule.delete('Remove Hexguard anti-raid AutoMod rules by ' + actorId);
+
   await recordDashboardChange(
     guild.id,
     { id: actorId, username: 'Discord moderator' },
@@ -138,7 +151,10 @@ export async function removeRaidAutoMod(guild: Guild, actorId: string) {
   );
   return managed.length;
 }
-export async function handleRaidAutoModCommand(i: ChatInputCommandInteraction): Promise<boolean> {
+
+export async function handleRaidAutoModCommand(
+  i: ChatInputCommandInteraction,
+): Promise<boolean> {
   if (i.commandName !== 'raid') return false;
   const sub = i.options.getSubcommand();
   if (sub !== 'automod-on' && sub !== 'automod-off') return false;
@@ -150,6 +166,7 @@ export async function handleRaidAutoModCommand(i: ChatInputCommandInteraction): 
     await i.editReply('Manage Server is required.');
     return true;
   }
+
   try {
     if (sub === 'automod-on') {
       const result = await applyRaidAutoMod(i.guild, i.user.id);

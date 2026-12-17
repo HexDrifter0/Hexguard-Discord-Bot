@@ -52,6 +52,7 @@ async function deleteBurstMessages(
   const grouped = new Map<string, string[]>();
   for (const ref of refs)
     grouped.set(ref.channelId, [...(grouped.get(ref.channelId) ?? []), ref.id]);
+
   let deleted = 0;
   let missingPermission = false;
   for (const [channelId, ids] of grouped) {
@@ -61,24 +62,29 @@ async function deleteBurstMessages(
         : await message.client.channels.fetch(channelId).catch(() => null);
     if (!fetchedChannel || !('messages' in fetchedChannel) || !('bulkDelete' in fetchedChannel))
       continue;
+
     const channel = fetchedChannel as TextChannel | ThreadChannel;
     const bot = message.guild?.members.me;
     if (!bot || !channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageMessages)) {
       missingPermission = true;
       continue;
     }
+
     const fetched = await channel.messages.fetch({ limit: 100 }).catch(() => null);
     if (!fetched) continue;
     const targets = fetched.filter((entry) => ids.includes(entry.id));
     if (!targets.size) continue;
+
     try {
       await channel.bulkDelete(targets, true);
       deleted += targets.size;
     } catch {
-      for (const entry of targets.values())
+      for (const entry of targets.values()) {
         if (await entry.delete().then(() => true).catch(() => false)) deleted++;
+      }
     }
   }
+
   return { deleted, missingPermission };
 }
 
@@ -88,6 +94,7 @@ async function antiNukeBotResponse(
   settings: AntiNukeSettings,
 ): Promise<string> {
   if (!settings.enabled) return 'Anti-nuke monitoring disabled';
+
   const actionSettings = {
     actionsEnabled: settings.actionsEnabled,
     dryRun: settings.dryRun,
@@ -113,13 +120,15 @@ async function antiNukeBotResponse(
     dryRun: actionSettings.dryRun,
     undoData: null,
   });
+
   let result = plan;
   if (plan.status === 'applied') {
     if (!caseRecord) {
       result = {
         status: 'blocked',
         action: plan.action,
-        reason: 'Case storage is unavailable; automated action was blocked to preserve an audit trail.',
+        reason:
+          'Case storage is unavailable; automated action was blocked to preserve an audit trail.',
         reversible: false,
         undoData: null,
       };
@@ -137,6 +146,7 @@ async function antiNukeBotResponse(
       });
     }
   }
+
   return result.status + ' · ' + result.action + ': ' + result.reason;
 }
 
@@ -144,14 +154,17 @@ export function registerMessageFloodProtection(client: Client) {
   client.on(Events.MessageCreate, async (message: Message) => {
     const guild = message.guild;
     if (!guild || message.author.id === client.user?.id) return;
+
     try {
       const settings = await raidSettingsCache.get(guild.id, () => getRaidSettings(guild.id));
       if (!settings.messageFloodEnabled) return;
+
       const webhook = Boolean(message.webhookId);
       const anti = await antiNukeSettingsCache.get(guild.id, () => getAntiNukeSettings(guild.id));
       const member = webhook
         ? null
         : (message.member ?? (await guild.members.fetch(message.author.id).catch(() => null)));
+
       if (
         !webhook &&
         (message.author.id === guild.ownerId || anti.trustedUserIds.includes(message.author.id))
@@ -176,6 +189,7 @@ export function registerMessageFloodProtection(client: Client) {
         settings,
       );
       if (!detection) return;
+
       const key = guild.id + ':' + detection.authorId;
       const withinCooldown = (cooldowns.get(key) ?? 0) > Date.now();
       let deleted = 0;
@@ -190,17 +204,21 @@ export function registerMessageFloodProtection(client: Client) {
             if (hook) {
               await hook.delete('Hexguard detected webhook spam');
               action = 'webhook_deleted';
-            } else action = 'webhook_not_found';
+            } else {
+              action = 'webhook_not_found';
+            }
           } catch {
             action = 'webhook_delete_failed_permissions_or_api';
           }
         }
+
         if (!webhook || settings.webhookSpamAction !== 'alert_only') {
           const deletion = await deleteBurstMessages(message, detection.messageRefs);
           deleted = deletion.deleted;
           missingManageMessages = deletion.missingPermission;
         }
         if (missingManageMessages) action += '; missing Manage Messages';
+
         if (!webhook && message.author.bot && member) {
           action = await antiNukeBotResponse(message, member, anti);
           if (missingManageMessages) action += '; missing Manage Messages';
@@ -220,13 +238,17 @@ export function registerMessageFloodProtection(client: Client) {
             action += '; timeout_failed_permissions_or_api';
           }
         }
+
         cooldowns.set(key, Date.now() + 30_000);
         while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
-      } else action = 'cooldown';
+      } else {
+        action = 'cooldown';
+      }
 
       if (action.includes('webhook_not_found') && message.webhookId) {
         if (!shouldLogWebhookNotFound(message.webhookId)) return;
       }
+
       await postRaidLog(
         guild,
         'Hexguard · ' + (webhook ? 'Webhook spam detected' : 'Message flood detected'),
