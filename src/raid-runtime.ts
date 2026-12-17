@@ -426,6 +426,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
           logChannelId: log.id,
         };
         await saveRaidSettings(guild.id, settings, i.user.id);
+        await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'raid.enabled', 'Raid Mode enabled', { logChannelId: settings.logChannelId, joinThreshold: settings.joinThreshold, windowSeconds: settings.windowSeconds });
         await sendLog(
           guild,
           settings,
@@ -476,6 +477,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       }
       if (sub === 'off') {
         await saveRaidSettings(guild.id, { ...current, enabled: false }, i.user.id);
+        await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'raid.disabled', 'Raid Mode disabled', {});
         await sendLog(
           guild,
           current,
@@ -511,6 +513,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
     if (i.options.getSubcommand() === 'on') {
       const record = await applyLockdown(guild, i.user.id);
       scheduleUnlock(i.client, record);
+      await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'raid.lockdown.enabled', 'Raid lockdown enabled', { expiresAt: record.expiresAt, channels: record.overwrites.length });
       await sendLog(
         guild,
         await getRaidSettings(guild.id),
@@ -525,6 +528,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       return true;
     }
     const restored = await restoreLockdown(guild, i.user.id);
+    if (restored) await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'raid.lockdown.disabled', 'Raid lockdown reverted', {});
     await i.editReply(
       restored
         ? es
