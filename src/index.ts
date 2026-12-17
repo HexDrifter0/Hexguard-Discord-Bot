@@ -1126,7 +1126,13 @@ async function handleDmComponent(
         .setCustomId('dm:log')
         .setPlaceholder('Choose a log channel')
         .addOptions(channels.map((ch) => ({ label: ('#' + ch.name).slice(0, 100), value: ch.id })));
-      dmSessions.set(userId, { guildId, stage: 'log', adultConfirmed: true, consentedToGemini: true, createdAt: Date.now() });
+      dmSessions.set(userId, {
+        guildId,
+        stage: 'log',
+        adultConfirmed: true,
+        consentedToGemini: true,
+        createdAt: Date.now(),
+      });
       await i.update({
         content:
           'Server selected: **' +
@@ -1191,14 +1197,18 @@ async function handleDmComponent(
     }
     if (mode === 'consent-decline') {
       dmSessions.delete(userId);
-      await i.update({ content: 'Declined. The AI assistant will not process your messages.', components: [] });
+      await i.update({
+        content: 'Declined. The AI assistant will not process your messages.',
+        components: [],
+      });
       return;
     }
     try {
       await saveDmAiConsent(userId, '1.1');
     } catch (error) {
       await i.reply({
-        content: 'The consent record could not be saved, so the AI assistant remains unavailable. Please contact support.',
+        content:
+          'The consent record could not be saved, so the AI assistant remains unavailable. Please contact support.',
         flags: MessageFlags.Ephemeral,
       });
       console.error('Could not persist DM assistant consent:', error);
@@ -1211,7 +1221,8 @@ async function handleDmComponent(
       createdAt: Date.now(),
     });
     await i.update({
-      content: 'Thank you. You confirmed that you are 18 or older and agreed to Google Gemini processing. Send a new DM to choose a server.',
+      content:
+        'Thank you. You confirmed that you are 18 or older and agreed to Google Gemini processing. Send a new DM to choose a server.',
       components: [],
     });
     return;
