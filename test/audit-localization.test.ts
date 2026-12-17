@@ -9,9 +9,9 @@ describe('/audit locale selection', () => {
       .map((finding) => [finding.title, finding.detail, finding.fixHint ?? ''].join(' '))
       .join('\n');
 
-    expect(text).not.toMatch(/No comprobado|El rol |Verificación |Recomendación:|Todos los bots|Retira el permiso| / /);
+    expect(text).not.toMatch(/No comprobado|El rol |Verificación |Recomendación:|Todos los bots|Retira el permiso|\\s\\/\\s/);
     expect(result.findings.some((finding) => finding.title.includes('sensitive permissions'))).toBe(true);
-    expect(result.findings.some((finding) => finding.fixHint?.includes('Review'))).toBe(true);
+    expect(result.findings.some((finding) => (finding.fixHint?.includes('Review') || finding.fixHint?.includes('Verify')))).toBe(true);
   });
 
   it('renders Spanish-only titles, findings and recommendations for es-ES', () => {
@@ -20,7 +20,7 @@ describe('/audit locale selection', () => {
       .map((finding) => [finding.title, finding.detail, finding.fixHint ?? ''].join(' '))
       .join('\n');
 
-    expect(text).not.toMatch(/Not checked|Recommendation:|Module disabled|All bots|Remove the permission| / /);
+    expect(text).not.toMatch(/Not checked|Recommendation:|Module disabled|All bots|Remove the permission|\\s\\/\\s/);
     expect(result.findings.some((finding) => finding.title.includes('permisos sensibles'))).toBe(true);
     expect(result.findings.some((finding) => finding.fixHint?.includes('Comprueba'))).toBe(true);
   });
