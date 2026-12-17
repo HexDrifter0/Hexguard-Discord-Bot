@@ -1005,7 +1005,12 @@ async function handleDmMessage(message: import('discord.js').Message) {
       .setCustomId('dm:server')
       .setPlaceholder('Choose a server')
       .addOptions(guilds.slice(0, 25).map((g) => ({ label: g.name.slice(0, 100), value: g.id })));
-    dmSessions.set(message.author.id, { stage: 'server', createdAt: Date.now() });
+    dmSessions.set(message.author.id, {
+      stage: 'server',
+      adultConfirmed: session.adultConfirmed,
+      consentedToGemini: session.consentedToGemini,
+      createdAt: Date.now(),
+    });
     await channel.send({
       content: 'Choose the server you want help with:',
       components: [new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select)],
