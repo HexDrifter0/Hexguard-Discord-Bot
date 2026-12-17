@@ -920,6 +920,7 @@ export const socQueueCommand = new SlashCommandBuilder()
 
 export const snapshotCommand = new SlashCommandBuilder()
   .setName('snapshot')
+  .setNameLocalizations(names('snapshot'))
   .setDescription('Manage daily structure-only server snapshots')
   .setDescriptionLocalizations(
     descriptions(
@@ -932,6 +933,7 @@ export const snapshotCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('enable')
+      .setNameLocalizations(names('activar'))
       .setDescription('Opt in to daily snapshots (disabled by default)')
       .setDescriptionLocalizations(
         descriptions(
@@ -943,6 +945,7 @@ export const snapshotCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('disable')
+      .setNameLocalizations(names('desactivar'))
       .setDescription('Disable automatic daily snapshots')
       .setDescriptionLocalizations(
         descriptions('Disable automatic daily snapshots', 'Desactiva los snapshots diarios'),
@@ -951,6 +954,7 @@ export const snapshotCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('now')
+      .setNameLocalizations(names('ahora'))
       .setDescription('Save a structure-only snapshot now')
       .setDescriptionLocalizations(
         descriptions('Save a structure-only snapshot now', 'Guarda un snapshot de estructura ahora'),
@@ -959,6 +963,7 @@ export const snapshotCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('list')
+      .setNameLocalizations(names('lista'))
       .setDescription('List the latest retained snapshots')
       .setDescriptionLocalizations(
         descriptions('List the latest retained snapshots', 'Lista los últimos snapshots conservados'),
@@ -967,6 +972,7 @@ export const snapshotCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('status')
+      .setNameLocalizations(names('estado'))
       .setDescription('Show snapshot opt-in and retention status')
       .setDescriptionLocalizations(
         descriptions(
