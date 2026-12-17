@@ -1,10 +1,10 @@
-import type { Rule } from '../types.js';
+import type { Finding, Rule } from '../types.js';
 
 export const toxicPermissionCombos: Rule = {
   id: 'toxic-permission-combos',
   name: 'Permisos combinados peligrosos / Dangerous permission combinations',
   run(g) {
-    const findings = [];
+    const findings: Finding[] = [];
     const everyone = g.roles.find((role) => role.id === g.id);
 
     if (everyone?.permissions.includes('ManageWebhooks')) {
