@@ -11,6 +11,8 @@ import {
   saveAuditHistory,
   consumeDmAiQuota,
   saveDmAiConsent,
+  hasDmAiConsent,
+  revokeDmAiConsent,
   getGuildModules,
   getAntiNukeSettings,
   createAntiNukeCase,
@@ -843,6 +845,10 @@ async function dmGeneratePlan(
   if (!session?.adultConfirmed || !session.consentedToGemini) {
     throw new Error('Confirm that you are 18 or older and agree to Google Gemini processing first.');
   }
+  if (!(await hasDmAiConsent(userId))) {
+    dmSessions.delete(userId);
+    throw new Error('Your Google Gemini consent is no longer active. Start a new DM to review the notice again.');
+  }
   if (!session.logChannelId) throw new Error('Choose a log channel first.');
   const key = process.env.GEMINI_API_KEY;
   if (!key)
@@ -969,7 +975,13 @@ async function handleDmMessage(message: import('discord.js').Message) {
   if (!text) return;
   if (text.toLowerCase() === 'reset') {
     dmSessions.delete(message.author.id);
-    await channel.send('Session cleared. Send another message to choose a server.');
+    try {
+      await revokeDmAiConsent(message.author.id);
+      await channel.send('Session cleared and Gemini consent withdrawn. Send a new message if you want to review the notice again.');
+    } catch (error) {
+      console.error('Could not withdraw DM assistant consent:', error);
+      await channel.send('Session cleared, but the consent record could not be updated. Please contact support.');
+    }
     return;
   }
   let session = dmSession(message.author.id);
