@@ -18,7 +18,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
+      - run: npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml
       - run: npm test
       - run: npm run build
       - name: Check documentation translation attributes
