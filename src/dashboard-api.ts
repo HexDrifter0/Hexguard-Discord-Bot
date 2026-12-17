@@ -486,6 +486,9 @@ export function isMissingGuildDataTableError(error: unknown) {
 
 const GUILD_DATA_TABLES = [
   'antinuke_trusted_roles',
+  'raid_settings',
+  'raid_lockdowns',
+  'raid_events',
   'antinuke_trusted_users',
   'antinuke_cases',
   'antinuke_settings',
@@ -558,6 +561,12 @@ export async function deleteUserData(userId: string) {
       path: 'tickets_cases?assigned_staff_id=eq.' + id,
       method: 'PATCH',
       body: { assigned_staff_id: null },
+    },
+    {
+      label: 'raid_events actor reference',
+      path: 'raid_events?actor_id=eq.' + id,
+      method: 'PATCH',
+      body: { actor_id: 'deleted-user' },
     },
     {
       label: 'antinuke_trusted_users',
