@@ -2012,6 +2012,7 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     if (commandName === 'fix') {
+      const spanish = i.locale === 'es-ES';
       const logChannel = i.options.getChannel(
         i.options.get('log_channel') ? 'log_channel' : 'canal_registro',
         true,
@@ -2023,7 +2024,6 @@ client.on(Events.InteractionCreate, async (i) => {
         await i.editReply(spanish ? 'Selecciona un canal de texto del servidor.' : 'Choose a server text channel.');
         return;
       }
-      const spanish = i.locale === 'es-ES';
       const snap = await collect(i.guild, presences);
       const actions = buildFixActions(snap, spanish ? 'es' : 'en');
       if (!actions.length) {
