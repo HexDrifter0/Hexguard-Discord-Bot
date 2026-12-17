@@ -19,6 +19,7 @@ import {
   revokeDmAiConsent,
   getGuildModules,
   getAntiNukeSettings,
+  setAntiNukeRollbackMode,
   createAntiNukeCase,
   updateAntiNukeCase,
   getAntiNukeCase,
@@ -2496,6 +2497,28 @@ client.on(Events.InteractionCreate, async (i) => {
     if (await handlePlaybookCommand(i)) return;
     if (await handleSocQueueCommand(i)) return;
     const commandName = normalizeCommand(i.commandName);
+    if (commandName === 'antinuke' && i.options.getSubcommand() === 'rollback-mode') {
+      const guild = i.guild;
+      if (!guild || !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+        await i.editReply(
+          i.locale.toLowerCase().startsWith('es')
+            ? 'Necesitas Gestionar servidor para cambiar el modo de rollback.'
+            : 'You need Manage Server to change rollback mode.',
+        );
+        return;
+      }
+      const mode = i.options.getString('mode', true) as 'off' | 'cleanup' | 'cleanup_and_restore';
+      try {
+        await setAntiNukeRollbackMode(guild.id, mode);
+        await i.editReply('Automatic post-incident rollback mode set to **' + mode + '**.');
+      } catch (error) {
+        await i.editReply(
+          'Could not save rollback mode. Apply supabase/antinuke-auto-rollback.sql first. ' +
+          (error instanceof Error ? error.message : ''),
+        );
+      }
+      return;
+    }
     if (commandName === 'antinuke' && i.options.getSubcommand() === 'test-mode') {
       const guild = i.guild;
       if (!guild || !isAntiNukeTestModeOwner(i.user.id, guild.ownerId)) {

@@ -389,6 +389,22 @@ export const antiNukeCommand = new SlashCommandBuilder()
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((subcommand) =>
     subcommand
+      .setName('rollback-mode')
+      .setDescription('Set automatic post-incident rollback mode')
+      .addStringOption((option) =>
+        option
+          .setName('mode')
+          .setDescription('Off, cleanup only, or cleanup and restore')
+          .setRequired(true)
+          .addChoices(
+            { name: 'Off', value: 'off' },
+            { name: 'Cleanup only', value: 'cleanup' },
+            { name: 'Cleanup and restore', value: 'cleanup_and_restore' },
+          ),
+      ),
+  )
+  .addSubcommand((subcommand) =>
+    subcommand
       .setName('test-mode')
       .setNameLocalizations(names('modo_prueba'))
       .setDescription('Toggle owner-inclusive, forced dry-run testing for 15 minutes')

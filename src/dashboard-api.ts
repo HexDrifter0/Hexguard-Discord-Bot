@@ -415,6 +415,18 @@ const antiNukeSettingsLoader = createAntiNukeSettingsLoader<AntiNukeSettings>({
   warn: (...values) => console.warn(...values),
 });
 
+export async function setAntiNukeRollbackMode(
+  guildId: string,
+  rollbackMode: AntiNukeSettings['rollbackMode'],
+) {
+  await db('antinuke_settings?on_conflict=guild_id', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({ guild_id: guildId, rollback_mode: rollbackMode }),
+  });
+  antiNukeSettingsLoader.clear(guildId);
+}
+
 export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return antiNukeFallback;
