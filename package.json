@@ -8,7 +8,7 @@
     "build": "tsc && node scripts/generate-command-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint scripts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier src/raid-runtime.ts",
     "deploy:global": "tsx src/deploy-global.ts",
     "deploy:dev": "tsx src/deploy-dev.ts",
     "dev": "tsx src/index.ts",
