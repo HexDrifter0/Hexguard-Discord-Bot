@@ -195,7 +195,9 @@ export function registerJoinGate(client: Client) {
         !bot.permissions.has(PermissionFlagsBits.ManageRoles) ||
         bot.roles.highest.comparePositionTo(role) <= 0
       ) {
-        console.error('Join Gate cannot assign the configured Pending role in guild ' + member.guild.id);
+        console.error(
+          'Join Gate cannot assign the configured Pending role in guild ' + member.guild.id,
+        );
         return;
       }
       await member.roles.add(role, 'Join Gate: member awaiting button verification');
