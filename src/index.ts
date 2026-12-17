@@ -10,6 +10,7 @@ import 'dotenv/config';
 import {
   startDashboardServer,
   saveAuditHistory,
+  recordDashboardChange,
   consumeDmAiQuota,
   saveDmAiConsent,
   hasDmAiConsent,
@@ -754,6 +755,13 @@ async function handleFixButton(i: ButtonInteraction) {
         );
       const log = await getFixLogChannel(i.guild, pending.logChannelId);
       const applied = await applyFixAction(i.guild, action, i.user.id);
+      await recordDashboardChange(
+        i.guild.id,
+        { id: i.user.id, username: i.user.username },
+        'fix.applied',
+        applied.title,
+        { fixId: action.id, kind: applied.kind, reversible: true },
+      );
       pendingFixes.delete(token);
       const undoToken = i.id + String(index);
       pendingUndos.set(undoToken, {
@@ -800,7 +808,7 @@ async function handleFixButton(i: ButtonInteraction) {
         .setCustomId('fix:undo:' + undoToken)
         .setLabel(i.locale.toLowerCase().startsWith('es') ? 'Deshacer cambio' : 'Undo change')
         .setStyle(ButtonStyle.Secondary);
-      await i.message.edit({
+      await i.editReply({
         content: i.locale.toLowerCase().startsWith('es')
           ? '**Cambio aplicado.**\n' +
             applied.title +
@@ -815,7 +823,7 @@ async function handleFixButton(i: ButtonInteraction) {
         components: [new ActionRowBuilder<ButtonBuilder>().addComponents(undo)],
       });
     } catch (error) {
-      await i.message.edit({
+      await i.editReply({
         content:
           (i.locale.toLowerCase().startsWith('es')
             ? '**No se completó ningún cambio.** '
@@ -859,6 +867,13 @@ async function handleFixButton(i: ButtonInteraction) {
     try {
       const log = await getFixLogChannel(i.guild, pending.logChannelId);
       await undoFixAction(i.guild, pending.applied, i.user.id);
+      await recordDashboardChange(
+        i.guild.id,
+        { id: i.user.id, username: i.user.username },
+        'fix.undone',
+        pending.applied.title,
+        { kind: pending.applied.kind },
+      );
       pendingUndos.delete(token);
       let logStatus = i.locale.toLowerCase().startsWith('es')
         ? 'La reversión quedó registrada.'
@@ -882,14 +897,14 @@ async function handleFixButton(i: ButtonInteraction) {
           ? 'El cambio se revirtió, pero no se pudo enviar el registro.'
           : 'The change was reverted, but the log message could not be delivered.';
       }
-      await i.message.edit({
+      await i.editReply({
         content: i.locale.toLowerCase().startsWith('es')
           ? '**Cambio revertido:** ' + pending.applied.title + '\n' + logStatus
           : '**Change reverted:** ' + pending.applied.title + '\n' + logStatus,
         components: [],
       });
     } catch (error) {
-      await i.message.edit({
+      await i.editReply({
         content:
           (i.locale.toLowerCase().startsWith('es')
             ? '**No se pudo deshacer.** '
