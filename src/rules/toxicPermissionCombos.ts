@@ -79,7 +79,8 @@ export const toxicPermissionCombos: Rule = {
           makeFinding(
             'Manage Roles en un rol de jerarquía alta',
             'Manage Roles on a high-ranking role',
-            `El rol ${role.name} está en la parte superior de la jerarquía y puede gestionar roles inferiores.`,
+            `El rol ${role.name} está en la parte superior de la jerarquía y puede ` +
+              'gestionar roles inferiores.',
             `Role ${role.name} is high in the hierarchy and can manage lower roles.`,
             'Comprueba que sus miembros sean de confianza y limita los roles que puede gestionar.',
             'Verify its members are trusted and limit which roles it can manage.',
