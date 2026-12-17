@@ -113,7 +113,10 @@ export function registerMessageFloodProtection(client: Client) {
         member?.moderatable
       ) {
         try {
-          await member.timeout(settings.timeoutMinutes * 60_000, 'Hexguard message flood protection');
+          await member.timeout(
+            settings.timeoutMinutes * 60_000,
+            'Hexguard message flood protection',
+          );
           action = 'timeout_' + settings.timeoutMinutes + 'm';
         } catch {
           action = 'timeout_failed_permissions_or_api';
