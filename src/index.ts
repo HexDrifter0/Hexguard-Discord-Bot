@@ -494,10 +494,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         );
         if (actionResult.status === 'applied' && settings.rollbackMode !== 'off') {
           const incidentEndAt = Date.now();
-          const incidentStartAt = Math.max(
-            0,
-            incidentEndAt - settings.windowSeconds * 1000,
-          );
+          const incidentStartAt = Math.max(0, incidentEndAt - settings.windowSeconds * 1000);
           let preIncidentSnapshot = null;
           let preIncidentSnapshotId: string | null = null;
           let automaticSnapshotId: string | null = null;
@@ -572,13 +569,20 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
           });
           const rollbackStartedAt = Date.now();
           const cleanup = {
-            channelsDeleted: 0, rolesDeleted: 0, webhooksDeleted: 0,
-            invitesDeleted: 0, emojisDeleted: 0, stickersDeleted: 0,
-            messagesDeleted: 0, failures: [] as string[],
+            channelsDeleted: 0,
+            rolesDeleted: 0,
+            webhooksDeleted: 0,
+            invitesDeleted: 0,
+            emojisDeleted: 0,
+            stickersDeleted: 0,
+            messagesDeleted: 0,
+            failures: [] as string[],
           };
           let restoration = null;
           if (!automaticSnapshotId) {
-            failures.push('Rollback skipped: the mandatory pre-rollback snapshot could not be persisted.');
+            failures.push(
+              'Rollback skipped: the mandatory pre-rollback snapshot could not be persisted.',
+            );
           } else {
             const cleaned = await cleanupIncidentResources(guild, rollbackPlan);
             Object.assign(cleanup, cleaned);

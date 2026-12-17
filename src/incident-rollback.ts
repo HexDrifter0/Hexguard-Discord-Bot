@@ -255,8 +255,10 @@ export async function cleanupIncidentResources(
   }
 
   await guild.channels.fetch().catch((error) => {
-    report.failures.push('Could not fetch guild channels for message cleanup: ' +
-      (error instanceof Error ? error.message : 'Discord API error'));
+    report.failures.push(
+      'Could not fetch guild channels for message cleanup: ' +
+        (error instanceof Error ? error.message : 'Discord API error'),
+    );
   });
   const channels = [...guild.channels.cache.values()].filter(
     (channel) => channel.isTextBased() && 'messages' in channel,
