@@ -66,7 +66,9 @@ export function parseArgs(argv) {
     throw new Error('Scenario ban requires exactly six distinct Discord user IDs in --ids.');
   }
   if (['all', 'nuke'].includes(parsed.scenario) && ids.length > 0 && ids.length !== 6) {
-    throw new Error('Scenarios all/nuke accept either no IDs or exactly six distinct Discord user IDs.');
+    throw new Error(
+      'Scenarios all/nuke accept either no IDs or exactly six distinct Discord user IDs.',
+    );
   }
   return { guildId: parsed.guildId, scenario: parsed.scenario, ids };
 }
@@ -190,12 +192,12 @@ async function runNukeScenario(name, guild, ids, log) {
       'role.create.admin',
       { name: 'sim-admin', permissions: 'Administrator' },
       () =>
-      guild.roles.create({
-        name: 'sim-admin',
-        permissions: [PermissionFlagsBits.Administrator],
-        color: 0xa77a51,
-        reason: 'attack-sim test',
-      }),
+        guild.roles.create({
+          name: 'sim-admin',
+          permissions: [PermissionFlagsBits.Administrator],
+          color: 0xa77a51,
+          reason: 'attack-sim test',
+        }),
     );
     return;
   }
@@ -341,8 +343,7 @@ async function runRaidScenario(name, guild, ids, log) {
       log,
       'raid.webhook.create',
       { channelId: channel.id, name: 'sim-raid-hook' },
-      () =>
-      channel.createWebhook({ name: 'sim-raid-hook', reason: 'attack-sim test' }),
+      () => channel.createWebhook({ name: 'sim-raid-hook', reason: 'attack-sim test' }),
     );
     if (!created.ok) return;
     for (let i = 1; i <= 20; i += 1) {
