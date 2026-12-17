@@ -12,6 +12,7 @@ import {
   type GuildMember,
   type TextChannel,
 } from 'discord.js';
+import { recordDashboardChange } from './dashboard-api.js';
 
 type Settings = {
   guild_id: string;
