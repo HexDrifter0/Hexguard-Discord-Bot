@@ -14,6 +14,7 @@ import {
   buildTicketSummary,
   getTicketCase,
   getTicketSettings,
+  getTicketPanelChannelIds,
   updateTicketCase,
   type TicketCase,
 } from './tickets.js';
@@ -75,6 +76,11 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
         return true;
       }
       const settings = await getTicketSettings(i.guild.id);
+      const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
+      if (panelChannelIds.includes(channel.id)) {
+        await i.editReply('Use a separate channel; ticket intake panels must remain visible to members.');
+        return true;
+      }
       if (!settings.staff_role_ids.length) {
         await i.editReply('Configure ticket staff roles first with /tickets setup.');
         return true;
@@ -167,6 +173,10 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       throw new Error('The selected text channel no longer exists.');
     }
     const settings = await getTicketSettings(i.guild.id);
+    const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
+    if (panelChannelIds.includes(channel.id)) {
+      throw new Error('The SOC queue cannot use a public ticket intake panel channel.');
+    }
     if (!settings.staff_role_ids.length) {
       throw new Error('No ticket staff roles are configured.');
     }
