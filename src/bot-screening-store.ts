@@ -22,7 +22,8 @@ const DEFAULT_SETTINGS: BotScreeningSettings = {
 async function db(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error('Supabase service-role configuration is required for Bot Screening.');
+  if (!base || !key)
+    throw new Error('Supabase service-role configuration is required for Bot Screening.');
   const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/' + path, {
     ...init,
     headers: {
@@ -32,13 +33,24 @@ async function db(path: string, init: RequestInit = {}) {
       ...(init.headers ?? {}),
     },
   });
-  if (!response.ok) throw new Error('Bot Screening storage request failed (' + response.status + '): ' + (await response.text()).slice(0, 400));
+  if (!response.ok)
+    throw new Error(
+      'Bot Screening storage request failed (' +
+        response.status +
+        '): ' +
+        (await response.text()).slice(0, 400),
+    );
   const body = await response.text();
   return body ? JSON.parse(body) : null;
 }
 export async function getBotScreeningSettings(guildId: string): Promise<BotScreeningSettings> {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { ...DEFAULT_SETTINGS };
-  const rows = await db('bot_screening_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=enabled,auto_quarantine,ignore_owner_added,log_channel_id');
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)
+    return { ...DEFAULT_SETTINGS };
+  const rows = await db(
+    'bot_screening_settings?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&select=enabled,auto_quarantine,ignore_owner_added,log_channel_id',
+  );
   const row = rows[0] ?? {};
   return {
     enabled: row.enabled === true,
@@ -47,7 +59,11 @@ export async function getBotScreeningSettings(guildId: string): Promise<BotScree
     logChannelId: typeof row.log_channel_id === 'string' ? row.log_channel_id : null,
   };
 }
-export async function saveBotScreeningSettings(guildId: string, settings: BotScreeningSettings, actorId: string) {
+export async function saveBotScreeningSettings(
+  guildId: string,
+  settings: BotScreeningSettings,
+  actorId: string,
+) {
   await db('bot_screening_settings?on_conflict=guild_id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },

@@ -491,12 +491,33 @@ export const botScreeningCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
-    s.setName('on').setDescription('Enable Bot Screening (alerts only by default)')
-      .addBooleanOption((o) => o.setName('auto_quarantine').setDescription('Remove manageable roles when dangerous permissions are detected (opt-in)'))
-      .addBooleanOption((o) => o.setName('ignore_owner_added').setDescription('Never automatically act on bots added by the server owner (default true)'))
-      .addChannelOption((o) => o.setName('log_channel').setDescription('Optional channel for screening alerts').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)),
+    s
+      .setName('on')
+      .setDescription('Enable Bot Screening (alerts only by default)')
+      .addBooleanOption((o) =>
+        o
+          .setName('auto_quarantine')
+          .setDescription(
+            'Remove manageable roles when dangerous permissions are detected (opt-in)',
+          ),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('ignore_owner_added')
+          .setDescription(
+            'Never automatically act on bots added by the server owner (default true)',
+          ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('log_channel')
+          .setDescription('Optional channel for screening alerts')
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      ),
   )
-  .addSubcommand((s) => s.setName('off').setDescription('Disable Bot Screening and automatic quarantine'))
+  .addSubcommand((s) =>
+    s.setName('off').setDescription('Disable Bot Screening and automatic quarantine'),
+  )
   .addSubcommand((s) => s.setName('status').setDescription('Show Bot Screening configuration'));
 
 export const commands = [

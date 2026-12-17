@@ -88,7 +88,11 @@ import {
 } from './tickets-interactions.js';
 import { handleRaidCommand, registerRaidProtection } from './raid-runtime.js';
 import { isRaidCommandCooldownExempt } from './raid.js';
-import { handleBotScreeningButton, handleBotScreeningCommand, registerBotScreening } from './bot-screening.js';
+import {
+  handleBotScreeningButton,
+  handleBotScreeningCommand,
+  registerBotScreening,
+} from './bot-screening.js';
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
