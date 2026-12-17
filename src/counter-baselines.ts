@@ -72,7 +72,7 @@ export function getSuggestedCounterThreshold(
   const windowFactor = Math.max(1 / 60, windowSeconds / COUNTER_BASELINE_BUCKET_SECONDS);
   const projectedAverage = averageEventsPerMinute * windowFactor;
   const projectedDeviation = Math.max(0, stddevEventsPerMinute) * Math.sqrt(windowFactor);
-  return Math.max(1, Math.min(100, Math.ceil(projectedAverage + 2 * projectedDeviation)));
+  return Math.max(2, Math.min(100, Math.ceil(projectedAverage + 2 * projectedDeviation)));
 }
 
 export async function recordCounterBaselineEvent(
