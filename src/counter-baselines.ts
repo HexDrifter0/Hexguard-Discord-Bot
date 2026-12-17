@@ -5,8 +5,8 @@ export const COUNTER_BASELINE_BUCKET_SECONDS = 60;
 export type CounterBaselineRow = {
   event_kind: string;
   sample_buckets: number;
-  average_events_per_active_minute: number;
-  stddev_events_per_active_minute: number;
+  average_events_per_minute: number;
+  stddev_events_per_minute: number;
 };
 
 export type CounterBaselineSuggestion = {
@@ -127,8 +127,8 @@ export async function getCounterBaselineSuggestions(
       ) {
         return [];
       }
-      const average = Number(row.average_events_per_active_minute);
-      const deviation = Number(row.stddev_events_per_active_minute);
+      const average = Number(row.average_events_per_minute);
+      const deviation = Number(row.stddev_events_per_minute);
       if (!Number.isFinite(average) || average < 0 || !Number.isFinite(deviation) || deviation < 0) {
         return [];
       }
