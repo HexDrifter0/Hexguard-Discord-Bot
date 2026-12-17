@@ -2,6 +2,7 @@ import { Client } from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DASHBOARD_SECURITY,
+  deleteUserData,
   allowedTurnstileOrigin,
   isMissingDashboardChangeHistoryTableError,
   startDashboardServer,
@@ -481,5 +482,33 @@ describe('server data deletion', () => {
       });
       client.destroy();
     }
+  });
+});
+
+describe('personal data deletion', () => {
+  it('deletes user-linked records, cascades ticket transcripts, and anonymizes editor references', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
+    const calls: Array<{ url: string; method: string; body: unknown }> = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({
+        url: String(input),
+        method: init?.method ?? 'GET',
+        body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
+      });
+      return new Response('', { status: 204 });
+    }));
+
+    const result = await deleteUserData('123456789012345678');
+    expect(result.skipped).toEqual([]);
+    expect(calls).toHaveLength(8);
+    expect(calls.some(call => call.url.includes('/dm_ai_usage?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.some(call => call.url.includes('/tickets_cases?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.some(call => call.url.includes('/antinuke_trusted_users?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.some(call => call.url.includes('/antinuke_cases?or=') && decodeURIComponent(call.url).includes('executor_id.eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.some(call => call.url.includes('/dashboard_change_history?actor_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.find(call => call.url.includes('/guild_settings?updated_by=eq.123456789012345678'))?.body).toEqual({ updated_by: 'deleted-user' });
+    expect(calls.find(call => call.url.includes('/antinuke_settings?updated_by=eq.123456789012345678'))?.body).toEqual({ updated_by: null });
+    expect(calls.some(call => call.url.includes('/audit_history?'))).toBe(false);
   });
 });
