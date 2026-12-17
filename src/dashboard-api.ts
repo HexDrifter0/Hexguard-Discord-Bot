@@ -510,6 +510,7 @@ const GUILD_DATA_TABLES = [
   'raid_settings',
   'raid_lockdowns',
   'raid_events',
+  'guild_security_presets',
   'antinuke_trusted_users',
   'antinuke_cases',
   'antinuke_settings',
@@ -633,6 +634,12 @@ export async function deleteUserData(userId: string) {
     {
       label: 'guild_settings editor reference',
       path: 'guild_settings?updated_by=eq.' + id,
+      method: 'PATCH',
+      body: { updated_by: 'deleted-user' },
+    },
+    {
+      label: 'guild_security_presets editor reference',
+      path: 'guild_security_presets?updated_by=eq.' + id,
       method: 'PATCH',
       body: { updated_by: 'deleted-user' },
     },
