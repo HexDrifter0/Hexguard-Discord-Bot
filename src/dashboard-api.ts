@@ -45,7 +45,6 @@ import {
 import { verifyTurnstileToken } from './turnstile.js';
 import {
   securityFingerprint,
-  securityPresetChangedFields,
   securityPresetConflict,
 } from './security-preset-fingerprint.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
