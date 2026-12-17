@@ -197,8 +197,8 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
     await setGuildSnapshotEnabled(guild.id, false, i.user.id);
     await i.editReply(
       spanish
-        ? 'Snapshots diarios desactivados. Las capturas existentes se conservan hasta su borrado o eliminación del servidor.'
-        : 'Daily snapshots disabled. Existing snapshots remain until deleted or server data is removed.',
+        ? 'Snapshots diarios desactivados. Las capturas existentes se conservan hasta su borrado.'
+        : 'Daily snapshots disabled. Existing snapshots are kept until deleted.',
     );
     return;
   }
