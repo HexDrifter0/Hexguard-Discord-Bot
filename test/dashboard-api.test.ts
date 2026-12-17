@@ -628,31 +628,35 @@ describe('Ghost Ping settings persistence', () => {
   it('upserts only the server opt-in configuration using the service-role API', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
-    let request: { url: string; method: string; headers: Headers; body: Record<string, unknown> } | null =
-      null;
+    const requests: Array<{
+      url: string;
+      method: string;
+      headers: Headers;
+      body: Record<string, unknown>;
+    }> = [];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-        request = {
+        requests.push({
           url: String(input),
           method: init?.method ?? 'GET',
           headers: new Headers(init?.headers),
           body: init?.body ? JSON.parse(String(init.body)) : {},
-        };
+        });
         return new Response(null, { status: 204 });
       }),
     );
 
     await saveGhostPingSettings('guild-1', true, 'channel-1', 'admin-1');
 
-    expect(request).not.toBeNull();
-    expect(request!.url).toBe(
+    const request = requests[0]!;
+    expect(request.url).toBe(
       'https://supabase.example/rest/v1/ghost_ping_settings?on_conflict=guild_id',
     );
-    expect(request!.method).toBe('POST');
-    expect(request!.headers.get('Prefer')).toBe('resolution=merge-duplicates,return=minimal');
+    expect(request.method).toBe('POST');
+    expect(request.headers.get('Prefer')).toBe('resolution=merge-duplicates,return=minimal');
     expect(request!.headers.get('Authorization')).toBe('Bearer test-service-role-key');
-    expect(request!.body).toMatchObject({
+    expect(request.body).toMatchObject({
       guild_id: 'guild-1',
       enabled: true,
       log_channel_id: 'channel-1',
@@ -673,7 +677,9 @@ describe('Ghost Ping settings persistence', () => {
       updated_by: 'admin-1',
       updated_at: '2026-12-17T12:00:00.000Z',
     };
-    const fetchMock = vi.fn(async () => new Response(JSON.stringify([row]), { status: 200 }));
+    const fetchMock = vi.fn(async (_input: string | URL | Request) =>
+      new Response(JSON.stringify([row]), { status: 200 }),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getGhostPingSettings()).resolves.toEqual([row]);
