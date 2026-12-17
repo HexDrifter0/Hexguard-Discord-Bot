@@ -86,6 +86,7 @@ type PendingDashboardPreset = {
   activePresetAfter: SecurityPresetName | null;
   previousPreset: SecurityPresetName | null;
   before: SecurityPresetSnapshot;
+  beforeState: SavedSecurityPresetState;
   target: SecurityPresetSnapshot;
   undo: boolean;
   createdAt: number;
@@ -1411,6 +1412,7 @@ export function startDashboardServer(
               activePresetAfter,
               previousPreset,
               before,
+              beforeState: state,
               target,
               undo,
               createdAt: Date.now(),
@@ -1439,8 +1441,11 @@ export function startDashboardServer(
               json(res, 410, { error: 'Security preset preview expired. Request a new preview.' });
               return;
             }
-            const { snapshot: latest } = await getSecurityPresetConfiguration(id);
-            if (JSON.stringify(latest) !== JSON.stringify(pending.before)) {
+            const { snapshot: latest, state: latestState } = await getSecurityPresetConfiguration(id);
+            if (
+              JSON.stringify(latest) !== JSON.stringify(pending.before) ||
+              JSON.stringify(latestState) !== JSON.stringify(pending.beforeState)
+            ) {
               pendingDashboardPresets.delete(token);
               json(res, 409, {
                 error: 'Security settings changed after the preview. Review a fresh preview before confirming.',
