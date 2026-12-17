@@ -405,7 +405,10 @@ export const raidCommand = new SlashCommandBuilder()
   .setNameLocalizations(names('raid'))
   .setDescription('Configure Raid Mode monitoring')
   .setDescriptionLocalizations(
-    descriptions('Configure Raid Mode monitoring', 'Configura la vigilancia anti-raid'),
+    descriptions(
+      'Configure Raid Mode monitoring',
+      'Configura la vigilancia anti-raid y el bloqueo preventivo',
+    ),
   )
   .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild)

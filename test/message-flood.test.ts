@@ -5,7 +5,7 @@ describe('MessageFloodMonitor', () => {
   it('detects six messages in five seconds per user and guild', () => {
     const monitor = new MessageFloodMonitor();
     for (let i = 0; i < 5; i++) expect(monitor.record(message({ messageId: 'm' + i, content: 'message-' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
-    expect(monitor.record(message({ messageId: 'm5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'user-burst', count: 6, messageIds: ['m0','m1','m2','m3','m4','m5'] });
+    expect(monitor.record(message({ messageId: 'm5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'rate', count: 6, messageIds: ['m0','m1','m2','m3','m4','m5'] });
   });
   it('isolates guilds and users', () => {
     const monitor = new MessageFloodMonitor();

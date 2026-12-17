@@ -9,7 +9,7 @@ export const DEFAULT_MESSAGE_FLOOD = {
   timeoutMinutes: 10,
   webhookSpamAction: 'delete-webhook' as 'delete-webhook' | 'alert_only',
 };
-export type FloodKind = 'user-burst' | 'repeated-content' | 'webhook-burst' | 'webhook-everyone';
+export type FloodKind = 'rate' | 'repeated-content' | 'webhook-burst' | 'webhook-everyone';
 export interface FloodMessage {
   guildId: string;
   authorId: string;
@@ -90,6 +90,11 @@ export class MessageFloodMonitor {
         return this.result('webhook-burst', message, recent);
       return null;
     }
+    const burst = entries.filter(
+      (entry) => entry.at > now - settings.messageFloodWindowSeconds * 1000,
+    );
+    if (burst.length >= settings.messageFloodThreshold)
+      return this.result('rate', message, burst);
     const repeatedWindow = entries.filter(
       (entry) =>
         entry.at > now - settings.repeatedMessageWindowSeconds * 1000 && entry.content.length > 0,
@@ -99,11 +104,6 @@ export class MessageFloodMonitor {
     );
     if (repeatedContent.length >= settings.repeatedMessageThreshold)
       return this.result('repeated-content', message, repeatedContent);
-    const burst = entries.filter(
-      (entry) => entry.at > now - settings.messageFloodWindowSeconds * 1000,
-    );
-    if (burst.length >= settings.messageFloodThreshold)
-      return this.result('user-burst', message, burst);
     return null;
   }
   private result(kind: FloodKind, message: FloodMessage, entries: Entry[]): FloodDetection {
