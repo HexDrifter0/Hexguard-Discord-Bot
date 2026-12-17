@@ -17,11 +17,11 @@ export function parseArgs(argv) {
   const parsed = {};
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
-    if (!['--guild-id', '--scenario', '--ids'].includes(flag)) throw new Error(\`Unknown argument: \${flag}\`);
+    if (!['--guild-id', '--scenario', '--ids'].includes(flag)) throw new Error(`Unknown argument: ${flag}`);
     const value = argv[i + 1];
     if (!value || value.startsWith('--')) {
       if (flag === '--ids') { parsed.ids = ''; i += 1; continue; }
-      throw new Error(\`Missing value for \${flag}\`);
+      throw new Error(`Missing value for ${flag}`);
     }
     if (flag === '--guild-id') parsed.guildId = value;
     if (flag === '--scenario') parsed.scenario = value;
@@ -30,7 +30,7 @@ export function parseArgs(argv) {
   }
   if (!parsed.guildId) throw new Error('--guild-id is required');
   if (!parsed.scenario || !SCENARIOS.includes(parsed.scenario)) {
-    throw new Error(\`--scenario must be one of: \${SCENARIOS.join(', ')}\`);
+    throw new Error(`--scenario must be one of: ${SCENARIOS.join(', ')}`);
   }
   if (parsed.guildId !== ALLOWED_GUILD_ID) throw new Error('Requested guild is not the approved Hexguard Test Lab.');
   const ids = parsed.ids ? parsed.ids.split(',').map((id) => id.trim()).filter(Boolean) : [];
@@ -78,8 +78,8 @@ async function runScenario(name, guild, ids, log) {
   if (name === 'channel-delete') {
     const created = [];
     for (let i = 1; i <= 6; i += 1) {
-      const result = await attempt(log, 'channel.create', { name: \`sim-ch-\${i}\` }, () =>
-        guild.channels.create({ name: \`sim-ch-\${i}\`, type: ChannelType.GuildText, reason: 'attack-sim test' }),
+      const result = await attempt(log, 'channel.create', { name: `sim-ch-${i}` }, () =>
+        guild.channels.create({ name: `sim-ch-${i}`, type: ChannelType.GuildText, reason: 'attack-sim test' }),
       );
       if (result.ok) created.push(result.result);
     }
@@ -93,8 +93,8 @@ async function runScenario(name, guild, ids, log) {
 
   if (name === 'role-create') {
     for (let i = 1; i <= 7; i += 1) {
-      await attempt(log, 'role.create', { name: \`sim-role-\${i}\` }, () =>
-        guild.roles.create({ name: \`sim-role-\${i}\`, reason: 'attack-sim test' }),
+      await attempt(log, 'role.create', { name: `sim-role-${i}` }, () =>
+        guild.roles.create({ name: `sim-role-${i}`, reason: 'attack-sim test' }),
       );
     }
     return;
@@ -143,8 +143,8 @@ async function runScenario(name, guild, ids, log) {
       channel = created.result;
     }
     for (let i = 1; i <= 3; i += 1) {
-      await attempt(log, 'webhook.create', { channelId: channel.id, name: \`sim-webhook-\${i}\` }, () =>
-        channel.createWebhook({ name: \`sim-webhook-\${i}\`, reason: 'attack-sim test' }),
+      await attempt(log, 'webhook.create', { channelId: channel.id, name: `sim-webhook-${i}` }, () =>
+        channel.createWebhook({ name: `sim-webhook-${i}`, reason: 'attack-sim test' }),
       );
     }
     return;
