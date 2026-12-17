@@ -31,6 +31,7 @@ function makeFinding(title: string, detail: string, fixHint: string, roleId: str
   };
 }
 
+// prettier-ignore
 export const toxicPermissionCombos: Rule = {
   id: 'toxic-permission-combos',
   name: 'Permisos combinados peligrosos / Dangerous permission combinations',
