@@ -13,10 +13,7 @@ const bilingual = (spanish: string, english: string) => spanish + ' / ' + englis
 
 export const toxicPermissionCombos: Rule = {
   id: 'toxic-permission-combos',
-  name: bilingual(
-    'Combinaciones de permisos peligrosas',
-    'Dangerous permission combinations',
-  ),
+  name: bilingual('Combinaciones de permisos peligrosas', 'Dangerous permission combinations'),
   run(g) {
     const findings: Finding[] = [];
     const everyone = g.roles.find((role) => role.id === g.id);
