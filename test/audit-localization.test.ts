@@ -60,6 +60,8 @@ describe('/audit locale selection', () => {
   });
 });
 
+
+// Command locale selection treats only es-ES as Spanish.
 describe('/score locale selection', () => {
   it('uses Spanish only for es-ES and English for every other locale', () => {
     const findings = [
