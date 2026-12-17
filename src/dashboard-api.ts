@@ -673,10 +673,10 @@ export async function listGuildSnapshots(guildId: string): Promise<GuildSnapshot
 
 export async function createGuildSnapshot(
   guildId: string,
-  snapshot: Record<string, unknown>,
+  snapshot: object,
   byteSize: number,
 ): Promise<GuildSnapshotRecord> {
-  const rows = (await db('guild_snapshots', {
+  const rows = (await db('guild_snapshots?select=id,created_at,byte_size', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify({ guild_id: guildId, snapshot, byte_size: byteSize }),
