@@ -41,3 +41,33 @@ export function isLockdownExpired(expiresAt: string, now = Date.now()) {
   const timestamp = Date.parse(expiresAt);
   return !Number.isFinite(timestamp) || timestamp <= now;
 }
+
+export function isRaidCommandCooldownExempt(commandName: string) {
+  return commandName === 'raid' || commandName === 'lockdown';
+}
+
+export class NewAccountAlertBatch {
+  private memberIds: string[] = [];
+  private total = 0;
+
+  add(memberId: string) {
+    this.total += 1;
+    if (this.memberIds.length < 20) this.memberIds.push(memberId);
+  }
+
+  summary() {
+    return {
+      count: this.total,
+      memberIds: [...this.memberIds],
+      omittedCount: Math.max(0, this.total - this.memberIds.length),
+    };
+  }
+}
+
+export async function persistSnapshotsBeforeMutation<T>(
+  persist: () => Promise<void>,
+  mutate: () => Promise<T>,
+): Promise<T> {
+  await persist();
+  return mutate();
+}
