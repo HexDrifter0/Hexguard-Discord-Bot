@@ -75,31 +75,58 @@ create or replace function public.get_antinuke_counter_baselines(
 returns table (
   event_kind text,
   sample_buckets bigint,
-  average_events_per_active_minute numeric,
-  stddev_events_per_active_minute numeric
+  average_events_per_minute numeric,
+  stddev_events_per_minute numeric
 )
 language sql
 stable
 security definer
 set search_path = public
 as $$
+  with stats as (
+    select
+      samples.event_kind,
+      count(*)::bigint as sample_buckets,
+      min(samples.bucket_start) as first_bucket,
+      sum(samples.event_count::numeric) as total_events,
+      sum(samples.event_count::numeric * samples.event_count::numeric) as total_squared
+    from public.antinuke_counter_samples as samples
+    where samples.guild_id = p_guild_id
+      and samples.bucket_start >= greatest(p_since, now() - interval '30 days')
+      and samples.event_kind in (
+        'channel-delete',
+        'channel-create',
+        'role-delete',
+        'role-create',
+        'ban-kick'
+      )
+    group by samples.event_kind
+    having count(*) >= 20
+  ),
+  rates as (
+    select
+      stats.*,
+      greatest(
+        1,
+        floor(extract(epoch from (now() - stats.first_bucket)) / 60) + 1
+      )::numeric as observed_minutes
+    from stats
+  )
   select
-    samples.event_kind,
-    count(*)::bigint,
-    avg(samples.event_count::numeric),
-    coalesce(stddev_pop(samples.event_count::numeric), 0)
-  from public.antinuke_counter_samples as samples
-  where samples.guild_id = p_guild_id
-    and samples.bucket_start >= greatest(p_since, now() - interval '30 days')
-    and samples.event_kind in (
-      'channel-delete',
-      'channel-create',
-      'role-delete',
-      'role-create',
-      'ban-kick'
+    rates.event_kind,
+    rates.sample_buckets,
+    round(rates.total_events / rates.observed_minutes, 4),
+    round(
+      sqrt(
+        greatest(
+          0,
+          rates.total_squared / rates.observed_minutes
+            - power(rates.total_events / rates.observed_minutes, 2)
+        )
+      ),
+      4
     )
-  group by samples.event_kind
-  having count(*) >= 20;
+  from rates;
 $$;
 
 revoke all on function public.record_antinuke_counter_sample(text, text, timestamptz)
