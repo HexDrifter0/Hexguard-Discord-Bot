@@ -633,7 +633,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
           };
           actionResult = {
             ...actionResult,
-            reversible: actionResult.reversible || Boolean(automaticSnapshotId),
+            reversible: actionResult.reversible,
             undoData: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackData },
             reason:
               actionResult.reason +
@@ -816,7 +816,11 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         }
         const rollbackData = (actionResult.undoData as Record<string, unknown> | null)
           ?.incidentRollback;
-        if (rollbackData && typeof rollbackData === 'object') {
+        if (
+          rollbackData &&
+          typeof rollbackData === 'object' &&
+          Boolean((rollbackData as Record<string, unknown>).automaticSnapshotId)
+        ) {
           row.addComponents(
             new ButtonBuilder()
               .setCustomId('antinuke:rollback-undo:' + caseRecord.id)
