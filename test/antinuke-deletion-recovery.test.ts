@@ -134,13 +134,28 @@ describe('Anti-nuke mass deletion detection and recovery', () => {
       type: number;
       permissionOverwrites: { id: string; type: number; allow: bigint; deny: bigint }[];
     }) => {
+      const overwrites = new Map(
+        options.permissionOverwrites.map((overwrite) => [
+          overwrite.id,
+          {
+            id: overwrite.id,
+            type: overwrite.type,
+            allow: { bitfield: overwrite.allow },
+            deny: { bitfield: overwrite.deny },
+          },
+        ]),
+      );
       const channel = {
         id: 'restored-channel-id',
         name: options.name,
         type: options.type,
         parentId: null,
         isThread: () => false,
-        permissionOverwrites: { cache: new Map() },
+        permissionOverwrites: {
+          cache: overwrites,
+          edit: vi.fn(async () => undefined),
+          delete: vi.fn(async () => undefined),
+        },
       };
       channelCache.set(channel.id, channel);
       return channel;
@@ -212,14 +227,33 @@ describe('Anti-nuke mass deletion detection and recovery', () => {
       roleCache.set(role.id, role);
       return role;
     });
-    const channelCreate = vi.fn(async (options: { name: string; type: number }) => {
+    const channelCreate = vi.fn(async (options: {
+      name: string;
+      type: number;
+      permissionOverwrites: { id: string; type: number; allow: bigint; deny: bigint }[];
+    }) => {
+      const overwrites = new Map(
+        options.permissionOverwrites.map((overwrite) => [
+          overwrite.id,
+          {
+            id: overwrite.id,
+            type: overwrite.type,
+            allow: { bitfield: overwrite.allow },
+            deny: { bitfield: overwrite.deny },
+          },
+        ]),
+      );
       const channel = {
         id: 'restored-channel-id',
         name: options.name,
         type: options.type,
         parentId: null,
         isThread: () => false,
-        permissionOverwrites: { cache: new Map() },
+        permissionOverwrites: {
+          cache: overwrites,
+          edit: vi.fn(async () => undefined),
+          delete: vi.fn(async () => undefined),
+        },
       };
       channelCache.set(channel.id, channel);
       return channel;
