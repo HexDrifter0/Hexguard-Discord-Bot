@@ -1917,7 +1917,8 @@ export function startDashboardServer(
                 changed,
               });
               json(res, 409, {
-                error: 'Security settings changed after the preview. Review a fresh preview before confirming.',
+                error:
+                  'Security settings changed after the preview. Review a fresh preview before confirming.',
                 changed,
               });
               return;
@@ -1968,7 +1969,9 @@ export function startDashboardServer(
               id,
               current.value.user,
               undo ? 'security_preset.reverted' : 'security_preset.applied',
-              undo ? 'Previous security configuration restored' : 'Security preset applied: ' + pending.preset,
+              undo
+                ? 'Previous security configuration restored'
+                : 'Security preset applied: ' + pending.preset,
               {
                 preset: pending.preset,
                 activePreset: activePresetAfter,
