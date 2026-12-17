@@ -323,7 +323,13 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const executorId = entry.executorId;
     if (
       !executorId ||
-      isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds, !testMode, guild.client.user?.id)
+      isAntiNukeTrusted(
+        executorId,
+        guild.ownerId,
+        settings.trustedUserIds,
+        !testMode,
+        guild.client.user?.id,
+      )
     )
       return;
     const executor = await guild.members.fetch(executorId).catch(() => null);
