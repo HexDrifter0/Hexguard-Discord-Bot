@@ -114,7 +114,7 @@ export function registerBotScreening(client: Client) {
       const adderId = await findAdder(member);
       const ignoredOwner = settings.ignoreOwnerAdded && adderId === member.guild.ownerId;
       const roles = getScreenableBotRoles(member);
-      const shouldQuarantine = settings.autoQuarantine && !ignoredOwner;
+      const shouldQuarantine = settings.autoQuarantine && !ignoredOwner && roles.length > 0;
       const caseId = await createBotScreeningCase({
         guildId: member.guild.id,
         botId: member.id,
@@ -123,17 +123,22 @@ export function registerBotScreening(client: Client) {
         roleIds: shouldQuarantine ? roles.map((role) => role.id) : [],
         status: shouldQuarantine ? 'pending' : 'alerted',
       });
-      if (shouldQuarantine && roles.length) {
+      let quarantined = false;
+      if (shouldQuarantine) {
         try {
-          await member.roles.remove(roles, 'Hexguard Bot Screening: dangerous permissions detected');
+          await member.roles.remove(roles.map((role) => role.id), 'Hexguard Bot Screening: dangerous permissions detected');
           await updateBotScreeningCase(caseId, 'quarantined');
+          quarantined = true;
         } catch (error) {
+          await restoreExactRoles(member, roles.map((role) => role.id), 'system-rollback').catch((rollbackError) =>
+            console.error('Bot Screening rollback failed for ' + member.id, rollbackError),
+          );
           await updateBotScreeningCase(caseId, 'failed');
           console.error('Bot Screening role quarantine failed for ' + member.id, error);
         }
       }
       try {
-        await notifyOwner(member, adderId, permissions, caseId, shouldQuarantine && roles.length > 0, ignoredOwner);
+        await notifyOwner(member, adderId, permissions, caseId, quarantined, ignoredOwner);
       } catch (error) {
         console.warn('Bot Screening owner DM could not be delivered for ' + member.guild.id, error);
       }
@@ -142,9 +147,9 @@ export function registerBotScreening(client: Client) {
         : null;
       if (channel?.isTextBased() && 'send' in channel) {
         await channel.send({
-          embeds: [new EmbedBuilder().setColor(shouldQuarantine ? 0xe74c3c : 0xf1c40f)
+          embeds: [new EmbedBuilder().setColor(quarantined ? 0xe74c3c : 0xf1c40f)
             .setTitle('Hexguard · Bot Screening')
-            .setDescription('Detected ' + member.user.tag + ' (' + member.id + '). Added by: ' + (adderId ?? 'unknown') + '. Permissions: ' + permissions.join(', ') + '. ' + (shouldQuarantine ? 'Quarantine requested.' : 'Alert only.'))
+            .setDescription('Detected ' + member.user.tag + ' (' + member.id + '). Added by: ' + (adderId ?? 'unknown') + '. Permissions: ' + permissions.join(', ') + '. ' + (quarantined ? 'Quarantine applied.' : 'Alert only; no roles were changed.'))
             .setTimestamp()],
           allowedMentions: { parse: [] },
         }).catch((error) => console.warn('Bot Screening log delivery failed:', error));
