@@ -697,14 +697,40 @@ export const joinGateCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
-    s.setName('on').setDescription('Enable member verification (opt-in)')
-      .addChannelOption((o) => o.setName('channel').setDescription('Verification channel').addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement).setRequired(true))
-      .addRoleOption((o) => o.setName('pending_role').setDescription('Existing Pending role (created automatically if omitted)'))
-      .addIntegerOption((o) => o.setName('timeout_minutes').setDescription('Timeout before alert (1–1440; default 30)').setMinValue(1).setMaxValue(1440))
-      .addBooleanOption((o) => o.setName('kick_on_timeout').setDescription('Opt in to kicking members after timeout (default false)')),
+    s
+      .setName('on')
+      .setDescription('Enable member verification (opt-in)')
+      .addChannelOption((o) =>
+        o
+          .setName('channel')
+          .setDescription('Verification channel')
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setRequired(true),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('pending_role')
+          .setDescription('Existing Pending role (created automatically if omitted)'),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('timeout_minutes')
+          .setDescription('Timeout before alert (1–1440; default 30)')
+          .setMinValue(1)
+          .setMaxValue(1440),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('kick_on_timeout')
+          .setDescription('Opt in to kicking members after timeout (default false)'),
+      ),
   )
-  .addSubcommand((s) => s.setName('off').setDescription('Disable Join Gate and remove Pending from members'))
-  .addSubcommand((s) => s.setName('status').setDescription('Show Join Gate configuration'));
+  .addSubcommand((s) =>
+    s.setName('off').setDescription('Disable Join Gate and remove Pending from members'),
+  )
+  .addSubcommand((s) =>
+    s.setName('status').setDescription('Show Join Gate configuration'),
+  );
 
 export const commands = [
   joinGateCommand,
