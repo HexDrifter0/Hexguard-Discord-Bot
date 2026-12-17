@@ -20,6 +20,7 @@ import {
   getAntiNukeCase,
   getAntiNukeCaseById,
   addAntiNukeTrustedUser,
+  deleteExpiredAntiNukeCases,
 } from './dashboard-api.js';
 import {
   ActionRowBuilder,
@@ -107,7 +108,16 @@ process.on('unhandledRejection', (reason) => console.error('Unhandled promise re
 process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
 client.on('error', (error) => console.error('Discord client error:', error));
 client.on('shardError', (error) => console.error('Discord shard error:', error));
-client.once(Events.ClientReady, (c) => console.log('Conectado como ' + c.user.tag));
+client.once(Events.ClientReady, (c) => {
+  console.log('Conectado como ' + c.user.tag);
+  const purgeExpiredAntiNukeCases = () => {
+    void deleteExpiredAntiNukeCases().catch((error) => {
+      console.error('Expired Anti-nuke case retention cleanup failed:', error);
+    });
+  };
+  purgeExpiredAntiNukeCases();
+  setInterval(purgeExpiredAntiNukeCases, 60 * 60 * 1000).unref();
+});
 
 const communityGuildId = process.env.COMMUNITY_GUILD_ID;
 const earlySupporterRoleId = process.env.EARLY_SUPPORTER_ROLE_ID;
