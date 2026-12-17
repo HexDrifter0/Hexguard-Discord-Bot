@@ -19,6 +19,7 @@ import {
   RaidJoinWindow,
   type RaidSettings,
   NewAccountAlertBatch,
+  mutateWithRollback,
   persistSnapshotsBeforeMutation,
 } from './raid.js';
 import {
@@ -214,35 +215,32 @@ async function applyLockdown(guild: Guild, actorId: string) {
   };
   await persistSnapshotsBeforeMutation(
     () => saveRaidLockdown(record),
-    async () => {
-      try {
-        for (const snapshot of snapshots) {
-          const channel = channels.get(snapshot.channelId);
-          if (!channel || !writable(channel)) continue;
-          await channel.permissionOverwrites.edit(
-            guild.roles.everyone,
-            { SendMessages: false },
-            { reason: 'Hexguard Raid Mode: temporary 30-minute lockdown' },
-          );
-        }
-        if (!invitesWereDisabled) await guild.disableInvites(true);
-      } catch (error) {
-        const failures = await restoreSnapshots(guild, snapshots);
-        if (!invitesWereDisabled)
-          await guild
-            .disableInvites(false)
-            .catch((e) =>
-              failures.push('invites: ' + (e instanceof Error ? e.message : 'unknown error')),
+    () =>
+      mutateWithRollback(
+        async () => {
+          for (const snapshot of snapshots) {
+            const channel = channels.get(snapshot.channelId);
+            if (!channel || !writable(channel)) continue;
+            await channel.permissionOverwrites.edit(
+              guild.roles.everyone,
+              { SendMessages: false },
+              { reason: 'Hexguard Raid Mode: temporary 30-minute lockdown' },
             );
-        if (!failures.length) await markRaidLockdownRestored(guild.id);
-        throw new Error(
-          'Lockdown failed; rollback ' +
-            (failures.length ? 'incomplete: ' + failures.join('; ') : 'completed') +
-            '. ' +
-            (error instanceof Error ? error.message : 'Unexpected error'),
-        );
-      }
-    },
+          }
+          if (!invitesWereDisabled) await guild.disableInvites(true);
+        },
+        async () => {
+          const failures = await restoreSnapshots(guild, snapshots);
+          if (!invitesWereDisabled)
+            await guild
+              .disableInvites(false)
+              .catch((e) =>
+                failures.push('invites: ' + (e instanceof Error ? e.message : 'unknown error')),
+              );
+          if (!failures.length) await markRaidLockdownRestored(guild.id);
+          return failures;
+        },
+      ),
   );
   await safeRecordRaidEvent(
     guild.id,
