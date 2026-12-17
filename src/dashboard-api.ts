@@ -1,4 +1,5 @@
-import { BUILD_INFO } from './build-info.js';
+import { DM_AI_POLICY_VERSION } from './dm-assistant.js';
+import { BUILD_INFO, runtimeStatus } from './build-info.js';
 import type { SecurityTactic } from './tactics.js';
 import { getCounterBaselineSuggestions } from './counter-baselines.js';
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -1206,7 +1207,7 @@ export function startDashboardServer(
         return;
       }
       if (req.method === 'GET' && url.pathname === '/version') {
-        json(res, 200, BUILD_INFO);
+        json(res, 200, { ...BUILD_INFO, commands: runtimeStatus.commands });
         return;
       }
       if (req.method === 'OPTIONS' && url.pathname === '/auth/turnstile') {
@@ -2456,7 +2457,11 @@ export async function saveDmAiConsent(userId: string, policyVersion: string) {
 
 export async function hasDmAiConsent(userId: string): Promise<boolean> {
   const rows = await db(
-    'dm_ai_consents?user_id=eq.' + encodeURIComponent(userId) + '&select=user_id&limit=1',
+    'dm_ai_consents?user_id=eq.' +
+      encodeURIComponent(userId) +
+      '&policy_version=eq.' +
+      encodeURIComponent(DM_AI_POLICY_VERSION) +
+      '&select=user_id&limit=1',
   );
   return Array.isArray(rows) && rows.length > 0;
 }
