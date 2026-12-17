@@ -24,6 +24,10 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
   const existing = await guild.autoModerationRules.fetch();
   const actions = buildRaidAutoModActions(settings.logChannelId ?? guild.systemChannelId);
   const inviteCodes = await ownInviteCodes(guild);
+  if (!settings.mentionRaidProtectionEnabled) {
+    const mentionRule = existing.find((rule) => rule.name === RULES[0].name);
+    if (mentionRule) await mentionRule.delete('Disable Hexguard mention raid protection');
+  }
   const options = [
     ...(settings.mentionRaidProtectionEnabled ? [{ name: RULES[0].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[0].triggerType, triggerMetadata: { mentionTotalLimit: settings.mentionTotalLimit }, actions, enabled: true }] : []),
     { name: RULES[1].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[1].triggerType, triggerMetadata: {}, actions, enabled: true },

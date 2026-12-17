@@ -1192,7 +1192,7 @@ export async function getSecurityPresetConfiguration(guildId: string): Promise<{
     ),
     (async () => {
       try {
-        return await db('raid_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id,message_flood_enabled,message_flood_threshold,message_flood_window_seconds,repeated_message_threshold,repeated_message_window_seconds,webhook_spam_threshold,webhook_spam_window_seconds,message_flood_timeout_minutes,webhook_spam_action');
+        return await db('raid_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id,mention_raid_protection_enabled,mention_total_limit,message_flood_enabled,message_flood_threshold,message_flood_window_seconds,repeated_message_threshold,repeated_message_window_seconds,webhook_spam_threshold,webhook_spam_window_seconds,message_flood_timeout_minutes,webhook_spam_action');
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (!/42703|PGRST204|column .* does not exist|schema cache/i.test(message)) throw error;
@@ -1599,6 +1599,10 @@ export function startDashboardServer(
             if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max) throw new Error('Invalid ' + key + ' value');
             return value as number;
           };
+          if (data.mentionRaidProtectionEnabled !== undefined && typeof data.mentionRaidProtectionEnabled !== 'boolean') {
+            json(res, 400, { error: 'mentionRaidProtectionEnabled must be boolean' });
+            return;
+          }
           if (data.messageFloodEnabled !== undefined && typeof data.messageFloodEnabled !== 'boolean') {
             json(res, 400, { error: 'messageFloodEnabled must be boolean' });
             return;

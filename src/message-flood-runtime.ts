@@ -6,15 +6,22 @@ import { isAntiNukeMemberTrusted } from './antinuke-actions.js';
 import { postRaidLog } from './raid-runtime.js';
 const monitor = new MessageFloodMonitor();
 const cooldowns = new Map<string, number>();
-async function deleteBurstMessages(message: Message, ids: string[]) {
-  const channel = message.channel as TextChannel | ThreadChannel;
-  if (!('messages' in channel) || !('bulkDelete' in channel)) return 0;
-  const fetched = await channel.messages.fetch({ limit: 100 }).catch(() => null);
-  if (!fetched) return 0;
-  const targets = fetched.filter((entry) => ids.includes(entry.id));
-  if (!targets.size) return 0;
-  try { await channel.bulkDelete(targets, true); return targets.size; }
-  catch { let deleted = 0; for (const entry of targets.values()) { if (await entry.delete().then(() => true).catch(() => false)) deleted++; } return deleted; }
+async function deleteBurstMessages(message: Message, refs: Array<{ id: string; channelId: string }>) {
+  const grouped = new Map<string, string[]>();
+  for (const ref of refs) grouped.set(ref.channelId, [...(grouped.get(ref.channelId) ?? []), ref.id]);
+  let deleted = 0;
+  for (const [channelId, ids] of grouped) {
+    const fetchedChannel = channelId === message.channelId ? message.channel : await message.client.channels.fetch(channelId).catch(() => null);
+    if (!fetchedChannel || !('messages' in fetchedChannel) || !('bulkDelete' in fetchedChannel)) continue;
+    const channel = fetchedChannel as TextChannel | ThreadChannel;
+    const fetched = await channel.messages.fetch({ limit: 100 }).catch(() => null);
+    if (!fetched) continue;
+    const targets = fetched.filter((entry) => ids.includes(entry.id));
+    if (!targets.size) continue;
+    try { await channel.bulkDelete(targets, true); deleted += targets.size; }
+    catch { for (const entry of targets.values()) if (await entry.delete().then(() => true).catch(() => false)) deleted++; }
+  }
+  return deleted;
 }
 export function registerMessageFloodProtection(client: Client) {
   client.on(Events.MessageCreate, async (message: Message) => {
@@ -34,7 +41,7 @@ export function registerMessageFloodProtection(client: Client) {
       if ((cooldowns.get(key) ?? 0) > Date.now()) return;
       cooldowns.set(key, Date.now() + 30_000);
       while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
-      const deleted = webhook && settings.webhookSpamAction === 'alert_only' ? 0 : await deleteBurstMessages(message, detection.messageIds);
+      const deleted = webhook && settings.webhookSpamAction === 'alert_only' ? 0 : await deleteBurstMessages(message, detection.messageRefs);
       let action = webhook ? 'alert_only' : 'messages_deleted';
       if (webhook && settings.webhookSpamAction === 'delete-webhook' && message.webhookId) {
         const hooks = await guild.fetchWebhooks();

@@ -4,7 +4,7 @@ export interface FloodMessage {
   guildId: string; authorId: string; messageId: string; channelId: string;
   content?: string; createdAt?: number; isWebhook?: boolean; isBot?: boolean; mentionEveryone?: boolean;
 }
-export interface FloodDetection { kind: FloodKind; guildId: string; authorId: string; channelId: string; messageIds: string[]; count: number; }
+export interface FloodDetection { kind: FloodKind; guildId: string; authorId: string; channelId: string; messageIds: string[]; messageRefs: Array<{ id: string; channelId: string }>; count: number; }
 type Entry = { id: string; channelId: string; content: string; at: number; mentionEveryone: boolean };
 type Window = { entries: Entry[]; touchedAt: number };
 export const MESSAGE_FLOOD_MAX_KEYS = 2_000;
@@ -39,7 +39,7 @@ export class MessageFloodMonitor {
     return null;
   }
   private result(kind: FloodKind, message: FloodMessage, entries: Entry[]): FloodDetection {
-    return { kind, guildId: message.guildId, authorId: message.authorId, channelId: message.channelId, messageIds: [...new Set(entries.map((entry) => entry.id))], count: entries.length };
+    return { kind, guildId: message.guildId, authorId: message.authorId, channelId: message.channelId, messageIds: [...new Set(entries.map((entry) => entry.id))], messageRefs: entries.map((entry) => ({ id: entry.id, channelId: entry.channelId })), count: entries.length };
   }
   clearGuild(guildId: string) { for (const key of this.windows.keys()) if (key.startsWith(guildId + ':')) this.windows.delete(key); }
   get size() { return this.windows.size; }
