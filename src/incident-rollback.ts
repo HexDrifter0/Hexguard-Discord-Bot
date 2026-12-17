@@ -1,4 +1,4 @@
-import { AuditLogEvent, PermissionFlagsBits, type Guild } from 'discord.js';
+import { AuditLogEvent, type Guild } from 'discord.js';
 
 export type IncidentAuditChange = { key: string; old?: unknown; new?: unknown };
 export type IncidentAuditRecord = {
@@ -284,7 +284,16 @@ export async function restoreIncidentStructure(
     }
   }
 
-  const channels = snapshot.channels.filter((channel) => channelIds.has(channel.id));
+  const channelsById = new Map(snapshot.channels.map((channel) => [channel.id, channel]));
+  const requiredChannelIds = new Set(channelIds);
+  for (const channelId of channelIds) {
+    let parentId = channelsById.get(channelId)?.parent_id ?? null;
+    while (parentId && !requiredChannelIds.has(parentId)) {
+      requiredChannelIds.add(parentId);
+      parentId = channelsById.get(parentId)?.parent_id ?? null;
+    }
+  }
+  const channels = snapshot.channels.filter((channel) => requiredChannelIds.has(channel.id));
   for (const channel of channels) {
     for (const overwrite of channel.overwrites) {
       if (overwrite.type === 0 && overwrite.id !== guild.id) roleIds.add(overwrite.id);
@@ -328,7 +337,6 @@ export async function restoreIncidentStructure(
       await role.edit({
         name: wanted.name, color: wanted.color, hoist: wanted.hoist,
         mentionable: wanted.mentionable,
-        permissions: BigInt(wanted.permissions) & bot.permissions.bitfield,
         reason: 'Hexguard automatic incident rollback',
       });
       await role.setPosition(wanted.position, { reason: 'Hexguard automatic incident rollback' });
