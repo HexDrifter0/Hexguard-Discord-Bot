@@ -27,7 +27,7 @@ where tactic = 'other';
 update public.raid_events
 set tactic = case event_type
   when 'raid.join_burst' then 'join-flood'
-  when 'raid.new_account' then 'join-flood'
+  when 'raid.new_account' then 'new-account-risk'
   else 'other'
 end
 where tactic = 'other';
@@ -41,7 +41,7 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'antinuke_cases_tactic_check') then
     alter table public.antinuke_cases
       add constraint antinuke_cases_tactic_check
-      check (tactic in ('mass-delete', 'mass-create', 'mass-ban-kick', 'permission-escalation', 'webhook-abuse', 'join-flood', 'rogue-bot', 'other'));
+      check (tactic in ('mass-delete', 'mass-create', 'mass-ban-kick', 'permission-escalation', 'webhook-abuse', 'join-flood', 'new-account-risk', 'rogue-bot', 'other'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'raid_events_tactic_check') then
     alter table public.raid_events
