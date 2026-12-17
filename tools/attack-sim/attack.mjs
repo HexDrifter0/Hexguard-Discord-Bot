@@ -380,7 +380,10 @@ async function runCleanup(guild, log) {
       );
       if (hooks.ok) {
         for (const hook of hooks.result.values()) {
-          if (['sim-raid-hook', 'sim-webhook-1', 'sim-webhook-2', 'sim-webhook-3'].includes(hook.name)) {
+          if (
+            hook.owner?.id === guild.members.me?.id &&
+            ['sim-raid-hook', 'sim-webhook-1', 'sim-webhook-2', 'sim-webhook-3'].includes(hook.name)
+          ) {
             await attempt(log, 'cleanup.webhook.delete', { id: hook.id, name: hook.name }, () =>
               hook.delete('attack-sim cleanup'),
             );
