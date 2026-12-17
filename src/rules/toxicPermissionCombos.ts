@@ -31,6 +31,7 @@ function makeFinding(title: string, detail: string, fixHint: string, roleId: str
   };
 }
 
+// prettier-ignore
 function runToxicPermissionCombos(g: GuildSnapshot): Finding[] {
   const findings: Finding[] = [];
   const everyone = g.roles.find((role) => role.id === g.id);
