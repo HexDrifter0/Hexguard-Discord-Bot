@@ -29,6 +29,30 @@ type Pending = {
   alerted_at: string | null;
 };
 
+export const JOIN_GATE_PENDING_RETENTION_DAYS = 7;
+
+export function shouldKickOnJoinGateTimeout(settings: Pick<Settings, 'kick_on_timeout'>) {
+  return settings.kick_on_timeout === true;
+}
+
+export function shouldRemovePendingRole(memberHasPendingRole: boolean) {
+  return memberHasPendingRole;
+}
+
+export function getJoinGatePendingCutoff(now = new Date()) {
+  return new Date(
+    now.getTime() - JOIN_GATE_PENDING_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+}
+
+async function purgeExpiredPending(now = new Date()) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  await db(
+    'join_gate_pending?pending_since=lt.' + encodeURIComponent(getJoinGatePendingCutoff(now)),
+    { method: 'DELETE', headers: { Prefer: 'return=minimal' } },
+  );
+}
+
 async function db(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -151,7 +175,7 @@ async function processTimeouts(client: Client) {
         continue;
       }
       await alertTimeout(member, settings);
-      if (settings.kick_on_timeout && member.id !== guild.ownerId) {
+      if (shouldKickOnJoinGateTimeout(settings) && member.id !== guild.ownerId) {
         const bot = guild.members.me ?? (await guild.members.fetchMe());
         if (bot.permissions.has(PermissionFlagsBits.KickMembers) && member.kickable) {
           await member
@@ -207,15 +231,22 @@ export function registerJoinGate(client: Client) {
       console.error('Join Gate member onboarding failed:', error);
     }
   });
-  client.once(Events.ClientReady, () => {
-    void processTimeouts(client).catch((error) =>
-      console.error('Join Gate timeout sweep failed:', error),
+  client.on(Events.GuildMemberRemove, async (member) => {
+    await removePending(member.guild.id, member.id).catch((error) =>
+      console.error('Join Gate departed-member cleanup failed:', error),
     );
-    setInterval(() => {
-      void processTimeouts(client).catch((error) =>
+  });
+  client.once(Events.ClientReady, () => {
+    const sweep = async () => {
+      await purgeExpiredPending().catch((error) =>
+        console.error('Join Gate retention cleanup failed:', error),
+      );
+      await processTimeouts(client).catch((error) =>
         console.error('Join Gate timeout sweep failed:', error),
       );
-    }, 60_000).unref();
+    };
+    void sweep();
+    setInterval(() => void sweep(), 60_000).unref();
   });
 }
 
@@ -301,6 +332,12 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         await i.editReply('The Pending role must be a normal, manageable role below Hexguard.');
         return true;
       }
+      if (!channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel)) {
+        await i.editReply(
+          'The Pending role must be able to view the verification channel. Add a View Channel allow overwrite for Pending and try again.',
+        );
+        return true;
+      }
       const timeout = i.options.getInteger('timeout_minutes') ?? 30;
       const kick = i.options.getBoolean('kick_on_timeout') ?? false;
       if (kick && !bot.permissions.has(PermissionFlagsBits.KickMembers)) {
@@ -346,7 +383,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
       const pendingRole = await guild.roles.fetch(settings.pending_role_id).catch(() => null);
       if (pendingRole) {
         for (const member of members.values()) {
-          if (member.roles.cache.has(pendingRole.id)) {
+          if (shouldRemovePendingRole(member.roles.cache.has(pendingRole.id))) {
             await member.roles
               .remove(pendingRole, 'Join Gate disabled: remove Pending status')
               .catch((error) =>
