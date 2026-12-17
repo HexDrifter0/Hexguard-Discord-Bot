@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue.js';
+import { getUnconfiguredAdministratorRoleIds, isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue.js';
 
 describe('private SOC queue access policy', () => {
   it('allows only Hexguard and configured staff roles, never @everyone or ordinary members', () => {
@@ -18,4 +18,14 @@ describe('private SOC queue access policy', () => {
 it('rejects public ticket-intake channels as SOC queue destinations', () => {
   expect(isSocQueueChannelAllowed('public-intake', ['public-intake'])).toBe(false);
   expect(isSocQueueChannelAllowed('private-soc', ['public-intake'])).toBe(true);
+});
+
+it('requires Administrator roles to be explicitly included in staff access', () => {
+  const roles = [
+    { id: 'admin-role', permissions: { has: () => true } },
+    { id: 'member-role', permissions: { has: () => false } },
+  ];
+
+  expect(getUnconfiguredAdministratorRoleIds(roles, ['staff-role'])).toEqual(['admin-role']);
+  expect(getUnconfiguredAdministratorRoleIds(roles, ['admin-role'])).toEqual([]);
 });
