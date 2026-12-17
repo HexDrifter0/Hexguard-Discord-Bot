@@ -198,7 +198,10 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
     }
     const allRoles = await i.guild.roles.fetch();
-    if (hasUnconfiguredAdministratorRole(allRoles.values(), settings.staff_role_ids)) {
+    const administratorRoleIds = allRoles
+      .filter((role) => role.permissions.has(PermissionFlagsBits.Administrator))
+      .map((role) => role.id);
+    if (hasUnconfiguredAdministratorRole(administratorRoleIds, settings.staff_role_ids)) {
       throw new Error(
         'Add every Administrator role to the configured ticket staff roles. Discord Administrator bypasses channel visibility overwrites.',
       );
