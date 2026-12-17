@@ -459,13 +459,13 @@ describe('server data deletion', () => {
       const body = (await deleted.json()) as { deletedTables: string[]; skippedTables: string[] };
       expect(body.deletedTables).toEqual([
         'antinuke_trusted_roles', 'raid_settings', 'raid_lockdowns', 'raid_events',
-        'antinuke_cases', 'tickets_cases', 'tickets_departments', 'tickets_settings',
+        'guild_security_presets', 'antinuke_cases', 'tickets_cases', 'tickets_departments', 'tickets_settings',
         'audit_history', 'guild_settings',
       ]);
       expect(body.skippedTables).toEqual([
         'antinuke_trusted_users', 'antinuke_settings', 'dashboard_change_history',
       ]);
-      expect(deletes).toHaveLength(13);
+      expect(deletes).toHaveLength(14);
       expect(deletes.every((url) => url.includes('guild_id=eq.123'))).toBe(true);
       expect(deletes.some((url) => url.includes('dm_ai_usage'))).toBe(false);
       expect(deletes.some((url) => url.includes('tickets_transcripts'))).toBe(false);
@@ -504,7 +504,7 @@ describe('personal data deletion', () => {
 
     const result = await deleteUserData('123456789012345678');
     expect(result.skipped).toEqual([]);
-    expect(calls).toHaveLength(12);
+    expect(calls).toHaveLength(13);
     expect(calls.some(call => call.url.includes('/dm_ai_usage?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/dm_ai_consents?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/tickets_cases?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
@@ -516,6 +516,10 @@ describe('personal data deletion', () => {
     expect(calls.find(call => call.url.includes('/antinuke_cases?reverted_by=eq.123456789012345678'))).toMatchObject({
       method: 'PATCH',
       body: { reverted_by: 'deleted-user' },
+    });
+    expect(calls.find(call => call.url.includes('/guild_security_presets?updated_by=eq.123456789012345678'))).toMatchObject({
+      method: 'PATCH',
+      body: { updated_by: 'deleted-user' },
     });
     expect(calls.find(call => call.url.includes('/dashboard_change_history?actor_id=eq.123456789012345678'))).toMatchObject({
       method: 'PATCH',
