@@ -32,9 +32,22 @@ const permissionLabels: Record<string, string> = {
   MoveMembers: 'Mover miembros',
 };
 
-const permissionNames = Object.fromEntries(
-  Object.entries(permissionLabels).map(([english, spanish]) => [spanish, english]),
-);
+const permissionNames: Record<string, string> = {
+  Administrador: 'Administrator',
+  'Gestionar servidor': 'Manage Server',
+  'Gestionar roles': 'Manage Roles',
+  'Gestionar canales': 'Manage Channels',
+  'Banear miembros': 'Ban Members',
+  'Expulsar miembros': 'Kick Members',
+  'Moderar miembros': 'Moderate Members',
+  'Gestionar mensajes': 'Manage Messages',
+  'Gestionar webhooks': 'Manage Webhooks',
+  'Gestionar hilos': 'Manage Threads',
+  'Gestionar apodos': 'Manage Nicknames',
+  'Silenciar miembros': 'Mute Members',
+  'Ensordecer miembros': 'Deafen Members',
+  'Mover miembros': 'Move Members',
+};
 
 const categoryNames: Record<string, { es: string; en: string }> = {
   roles: { es: 'Roles', en: 'Roles' },
