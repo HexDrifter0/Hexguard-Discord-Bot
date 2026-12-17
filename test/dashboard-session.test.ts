@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   decryptDashboardSession,
   encryptDashboardSession,
@@ -38,10 +38,13 @@ describe('stateless dashboard sessions', () => {
     expect(decryptDashboardSession(cookie, secret, session.expiresAt)).toBeNull();
   });
 
-  it('remains valid in a fresh module instance because no process state is required', () => {
+  it('remains valid after resetting the module cache', async () => {
     const cookie = encryptDashboardSession(session, secret);
-    // A second independent decrypt has no access to any issuer-side Map or cache.
-    expect(decryptDashboardSession(cookie, secret, 1_900_000_000_000)).toEqual(session);
+    vi.resetModules();
+    const freshModule = await import('../src/dashboard-session.js');
+    expect(freshModule.decryptDashboardSession(cookie, secret, 1_900_000_000_000)).toEqual(
+      session,
+    );
   });
 });
 
