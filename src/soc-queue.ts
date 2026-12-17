@@ -10,6 +10,7 @@ import {
   type ChatInputCommandInteraction,
   type Client,
   type Guild,
+  type Message,
   type TextChannel,
 } from 'discord.js';
 import {
@@ -96,8 +97,8 @@ export function buildSocQueueMetricsEmbed(
       },
       {
         name: spanish
-          ? 'Resueltos (' + SOC_QUEUE_RETENTION_DAYS + ' días)'
-          : 'Resolved (' + SOC_QUEUE_RETENTION_DAYS + ' days)',
+          ? `Resueltos (${SOC_QUEUE_RETENTION_DAYS} días)`
+          : `Resolved (${SOC_QUEUE_RETENTION_DAYS} days)`,
         value: String(metrics.resolved),
         inline: true,
       },
@@ -363,14 +364,13 @@ export async function syncSocQueuePanel(guild: Guild) {
     embeds: [buildSocQueueMetricsEmbed(metrics)],
     allowedMentions: { parse: [] as const },
   };
-  const existing = settings.soc_queue_panel_message_id
-    ? await channel.messages
-        .fetch(settings.soc_queue_panel_message_id)
-        .catch((error) => {
-          if (isMissingDiscordResource(error)) return null;
-          throw error;
-        })
-    : null;
+  let existing: Message | null = null;
+  if (settings.soc_queue_panel_message_id) {
+    existing = await channel.messages.fetch(settings.soc_queue_panel_message_id).catch((error) => {
+      if (isMissingDiscordResource(error)) return null;
+      throw error;
+    });
+  }
   if (existing) {
     await existing.edit(payload);
     return;
@@ -384,12 +384,13 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
   let removed = 0;
   for (const ticket of expired) {
     try {
-      const guild =
-        client.guilds.cache.get(ticket.guild_id) ??
-        (await client.guilds.fetch(ticket.guild_id).catch((error) => {
+      let guild: Guild | null = client.guilds.cache.get(ticket.guild_id) ?? null;
+      if (!guild) {
+        guild = await client.guilds.fetch(ticket.guild_id).catch((error) => {
           if (isMissingDiscordResource(error)) return null;
           throw error;
-        }));
+        });
+      }
       if (guild) {
         const settings = await getTicketSettings(ticket.guild_id);
         if (settings.soc_queue_channel_id) {
@@ -424,8 +425,10 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
 
 async function setSocQueueChannel(guildId: string, channelId: string) {
   const current = await getTicketSettings(guildId);
-  const panelMessageId =
-    current.soc_queue_channel_id === channelId ? current.soc_queue_panel_message_id : null;
+  let panelMessageId: string | null = null;
+  if (current.soc_queue_channel_id === channelId) {
+    panelMessageId = current.soc_queue_panel_message_id;
+  }
   await updateSocQueueSettings(guildId, {
     soc_queue_channel_id: channelId,
     soc_queue_enabled: true,
