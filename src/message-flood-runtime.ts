@@ -1,6 +1,5 @@
 import {
   Events,
-  PermissionFlagsBits,
   type Client,
   type Message,
   type TextChannel,
@@ -92,13 +91,14 @@ export function registerMessageFloodProtection(client: Client) {
       );
       if (!detection) return;
       const key = guild.id + ':' + detection.authorId;
-      if ((cooldowns.get(key) ?? 0) > Date.now()) return;
-      cooldowns.set(key, Date.now() + 30_000);
-      while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
+      const withinCooldown = (cooldowns.get(key) ?? 0) > Date.now();
       const deleted =
         webhook && settings.webhookSpamAction === 'alert_only'
           ? 0
           : await deleteBurstMessages(message, detection.messageRefs);
+      if (withinCooldown) return;
+      cooldowns.set(key, Date.now() + 30_000);
+      while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
       let action = webhook ? 'alert_only' : 'messages_deleted';
       if (webhook && settings.webhookSpamAction === 'delete-webhook' && message.webhookId) {
         const hooks = await guild.fetchWebhooks();
