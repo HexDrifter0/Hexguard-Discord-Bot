@@ -6,9 +6,9 @@ import {
   EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
-  type Client,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
+  type Client,
   type Guild,
   type TextChannel,
 } from 'discord.js';
@@ -424,9 +424,8 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
 
 async function setSocQueueChannel(guildId: string, channelId: string) {
   const current = await getTicketSettings(guildId);
-  const panelMessageId = current.soc_queue_channel_id === channelId
-    ? current.soc_queue_panel_message_id
-    : null;
+  const panelMessageId =
+    current.soc_queue_channel_id === channelId ? current.soc_queue_panel_message_id : null;
   await updateSocQueueSettings(guildId, {
     soc_queue_channel_id: channelId,
     soc_queue_enabled: true,
