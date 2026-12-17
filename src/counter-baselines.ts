@@ -32,15 +32,18 @@ async function db(path: string, init: RequestInit = {}) {
   if (!base || !key) {
     throw new Error('Supabase service-role configuration is required for counter baselines.');
   }
-  const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/' + path, {
-    ...init,
-    headers: {
-      apikey: key,
-      Authorization: 'Bearer ' + key,
-      'Content-Type': 'application/json',
-      ...(init.headers ?? {}),
+  const response = await fetch(
+    base.replace(/\/$/, '') + '/rest/v1/' + path,
+    {
+      ...init,
+      headers: {
+        apikey: key,
+        Authorization: 'Bearer ' + key,
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
     },
-  });
+  );
   if (!response.ok) {
     throw new Error(
       'Counter baseline storage request failed (' +
@@ -90,14 +93,17 @@ export async function recordCounterBaselineEvent(
       1000,
   ).toISOString();
   try {
-    await db('rpc/record_antinuke_counter_sample', {
-      method: 'POST',
-      body: JSON.stringify({
-        p_guild_id: guildId,
-        p_event_kind: eventKind,
-        p_bucket_start: bucketStart,
-      }),
-    });
+    await db(
+      'rpc/record_antinuke_counter_sample',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          p_guild_id: guildId,
+          p_event_kind: eventKind,
+          p_bucket_start: bucketStart,
+        }),
+      },
+    );
     return true;
   } catch (error) {
     if (isMissingSchemaError(error)) {
@@ -122,10 +128,13 @@ export async function getCounterBaselineSuggestions(
     now - COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   ).toISOString();
   try {
-    const rows = (await db('rpc/get_antinuke_counter_baselines', {
-      method: 'POST',
-      body: JSON.stringify({ p_guild_id: guildId, p_since: since }),
-    })) as CounterBaselineRow[];
+    const rows = (await db(
+      'rpc/get_antinuke_counter_baselines',
+      {
+        method: 'POST',
+        body: JSON.stringify({ p_guild_id: guildId, p_since: since }),
+      },
+    )) as CounterBaselineRow[];
     if (!Array.isArray(rows)) return [];
     return rows.flatMap((row) => {
       if (
@@ -166,10 +175,13 @@ export async function deleteExpiredCounterBaselineSamples(now = new Date()): Pro
     now.getTime() - COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
   ).toISOString();
   try {
-    await db('antinuke_counter_samples?bucket_start=lt.' + encodeURIComponent(cutoff), {
-      method: 'DELETE',
-      headers: { Prefer: 'return=minimal' },
-    });
+    await db(
+      'antinuke_counter_samples?bucket_start=lt.' + encodeURIComponent(cutoff),
+      {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' },
+      },
+    );
   } catch (error) {
     if (!isMissingSchemaError(error)) throw error;
   }
