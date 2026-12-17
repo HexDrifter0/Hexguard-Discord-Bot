@@ -123,6 +123,7 @@ const intents = [
 ];
 if (presences) intents.push(GatewayIntentBits.GuildPresences);
 const client = new Client({ intents, partials: [Partials.Channel, Partials.Message] });
+registerJoinGate(client);
 const ghostPingMonitor = new GhostPingMonitor();
 const ghostPingAlertBatches = new Map<
   string,
@@ -1535,6 +1536,10 @@ async function handleDmComponent(
 }
 
 client.on(Events.InteractionCreate, async (i) => {
+  if (i.isButton() && i.customId.startsWith('joingate:verify:')) {
+    await handleJoinGateButton(i);
+    return;
+  }
   if (i.isButton() && i.customId.startsWith('playbook:')) {
     await handlePlaybookButton(i);
     return;
@@ -1909,6 +1914,7 @@ client.on(Events.InteractionCreate, async (i) => {
       );
       return;
     }
+    if (await handleJoinGateCommand(i)) return;
     if (await handleRaidCommand(i)) return;
     if (await handleBotScreeningCommand(i)) return;
     if (await handlePlaybookCommand(i)) return;
