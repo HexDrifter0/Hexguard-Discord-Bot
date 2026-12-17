@@ -114,3 +114,36 @@ describe('Anti-nuke case retention', () => {
     expect(decodeURIComponent(requests[1]?.url ?? '')).toContain(cutoff);
   });
 });
+
+
+describe('server self-service privacy deletion', () => {
+  it('removes Join Gate and AutoMod settings for the selected server', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
+    const requests: Array<{ url: string; method: string }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+        requests.push({ url: String(input), method: init?.method ?? 'GET' });
+        return new Response(null, { status: 204 });
+      }),
+    );
+
+    const { deleteGuildData } = await import('../src/dashboard-api.js');
+    await deleteGuildData('guild-123');
+
+    for (const table of [
+      'join_gate_settings',
+      'join_gate_pending',
+      'automod_phishing_settings',
+    ]) {
+      expect(
+        requests.some(
+          (request) =>
+            request.method === 'DELETE' &&
+            request.url.includes('/' + table + '?guild_id=eq.guild-123'),
+        ),
+      ).toBe(true);
+    }
+  });
+});
