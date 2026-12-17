@@ -62,7 +62,8 @@ export function planIncidentRollback(input: {
       entry.createdTimestamp < input.startAt ||
       entry.createdTimestamp > input.endAt ||
       !entry.targetId
-    ) continue;
+    )
+      continue;
 
     const resource = CREATE_ACTIONS.get(entry.action);
     if (resource) {
@@ -79,10 +80,14 @@ export function planIncidentRollback(input: {
       const added = entry.changes.find((change) => change.key === '$add')?.new;
       const removed = entry.changes.find((change) => change.key === '$remove')?.new;
       const addBack = Array.isArray(removed)
-        ? removed.flatMap((role) => role && typeof role === 'object' && 'id' in role ? [String(role.id)] : [])
+        ? removed.flatMap((role) =>
+            role && typeof role === 'object' && 'id' in role ? [String(role.id)] : [],
+          )
         : [];
       const remove = Array.isArray(added)
-        ? added.flatMap((role) => role && typeof role === 'object' && 'id' in role ? [String(role.id)] : [])
+        ? added.flatMap((role) =>
+            role && typeof role === 'object' && 'id' in role ? [String(role.id)] : [],
+          )
         : [];
       if (addBack.length || remove.length) {
         memberRoleChanges.push({ memberId: entry.targetId, addBack, remove });
@@ -156,8 +161,14 @@ export async function cleanupIncidentResources(
   options: { delayMs?: number; now?: number } = {},
 ): Promise<IncidentCleanupReport> {
   const report: IncidentCleanupReport = {
-    channelsDeleted: 0, rolesDeleted: 0, webhooksDeleted: 0, invitesDeleted: 0,
-    emojisDeleted: 0, stickersDeleted: 0, messagesDeleted: 0, failures: [],
+    channelsDeleted: 0,
+    rolesDeleted: 0,
+    webhooksDeleted: 0,
+    invitesDeleted: 0,
+    emojisDeleted: 0,
+    stickersDeleted: 0,
+    messagesDeleted: 0,
+    failures: [],
   };
   const delayMs = Math.max(150, options.delayMs ?? 350);
   const reason = 'Hexguard automatic post-incident rollback for actor ' + plan.actorId;
@@ -165,7 +176,9 @@ export async function cleanupIncidentResources(
   const canManageRoles = Boolean(bot?.permissions.has(PermissionFlagsBits.ManageRoles));
   const canManageChannels = Boolean(bot?.permissions.has(PermissionFlagsBits.ManageChannels));
   const canManageWebhooks = Boolean(bot?.permissions.has(PermissionFlagsBits.ManageWebhooks));
-  const canManageGuildExpressions = Boolean(bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions));
+  const canManageGuildExpressions = Boolean(
+    bot?.permissions.has(PermissionFlagsBits.ManageGuildExpressions),
+  );
   const canManageGuild = Boolean(bot?.permissions.has(PermissionFlagsBits.ManageGuild));
 
   for (const target of plan.cleanup) {
@@ -173,15 +186,28 @@ export async function cleanupIncidentResources(
       if (target.resource === 'channel') {
         if (!canManageChannels) throw new Error('Missing Manage Channels');
         const channel = await guild.channels.fetch(target.id);
-        if (channel && bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
-          await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }).delete(reason);
+        if (
+          channel &&
+          bot &&
+          channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) &&
+          'delete' in channel
+        ) {
+          await (
+            channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }
+          ).delete(reason);
           report.channelsDeleted++;
         }
       } else if (target.resource === 'role') {
         if (!canManageRoles) throw new Error('Missing Manage Roles');
         const role = await guild.roles.fetch(target.id);
-        if (role && !role.managed && role.editable && role.id !== guild.id &&
-          bot && bot.roles.highest.comparePositionTo(role) > 0) {
+        if (
+          role &&
+          !role.managed &&
+          role.editable &&
+          role.id !== guild.id &&
+          bot &&
+          bot.roles.highest.comparePositionTo(role) > 0
+        ) {
           await role.delete(reason);
           report.rolesDeleted++;
         } else if (role) throw new Error('Role is managed or above Hexguard');
@@ -189,24 +215,41 @@ export async function cleanupIncidentResources(
         if (!canManageWebhooks) throw new Error('Missing Manage Webhooks');
         const hooks = await guild.fetchWebhooks();
         const hook = hooks.get(target.id);
-        if (hook) { await hook.delete(reason); report.webhooksDeleted++; }
+        if (hook) {
+          await hook.delete(reason);
+          report.webhooksDeleted++;
+        }
       } else if (target.resource === 'invite') {
         if (!canManageGuild) throw new Error('Missing Manage Server');
         const invites = await guild.invites.fetch();
         const invite = invites.get(target.id);
-        if (invite) { await invite.delete(reason); report.invitesDeleted++; }
+        if (invite) {
+          await invite.delete(reason);
+          report.invitesDeleted++;
+        }
       } else if (target.resource === 'emoji') {
         if (!canManageGuildExpressions) throw new Error('Missing Manage Expressions');
         const emoji = await guild.emojis.fetch(target.id);
-        if (emoji) { await emoji.delete(reason); report.emojisDeleted++; }
+        if (emoji) {
+          await emoji.delete(reason);
+          report.emojisDeleted++;
+        }
       } else if (target.resource === 'sticker') {
         if (!canManageGuildExpressions) throw new Error('Missing Manage Expressions');
         const sticker = await guild.stickers.fetch(target.id);
-        if (sticker) { await sticker.delete(reason); report.stickersDeleted++; }
+        if (sticker) {
+          await sticker.delete(reason);
+          report.stickersDeleted++;
+        }
       }
     } catch (error) {
-      report.failures.push(target.resource + ' ' + target.id + ': ' +
-        (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        target.resource +
+          ' ' +
+          target.id +
+          ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
     await wait(delayMs);
   }
@@ -216,27 +259,49 @@ export async function cleanupIncidentResources(
   );
   for (const channel of channels) {
     try {
-      const messages = await (channel as typeof channel & {
-        messages: { fetch: (options: { limit: number }) => Promise<Map<string, { author: { id: string }; createdTimestamp: number }>> };
-        bulkDelete: (messages: string[], filterOld?: boolean, reason?: string) => Promise<unknown>;
-      }).messages.fetch({ limit: 100 });
+      const messages = await (
+        channel as typeof channel & {
+          messages: {
+            fetch: (options: {
+              limit: number;
+            }) => Promise<Map<string, { author: { id: string }; createdTimestamp: number }>>;
+          };
+          bulkDelete: (
+            messages: string[],
+            filterOld?: boolean,
+            reason?: string,
+          ) => Promise<unknown>;
+        }
+      ).messages.fetch({ limit: 100 });
       const now = options.now ?? Date.now();
       const ids = [...messages.entries()]
-        .filter(([, message]) =>
-          message.author.id === plan.actorId &&
-          message.createdTimestamp >= plan.startAt &&
-          message.createdTimestamp <= plan.endAt &&
-          now - message.createdTimestamp < 14 * 24 * 60 * 60 * 1000,
+        .filter(
+          ([, message]) =>
+            message.author.id === plan.actorId &&
+            message.createdTimestamp >= plan.startAt &&
+            message.createdTimestamp <= plan.endAt &&
+            now - message.createdTimestamp < 14 * 24 * 60 * 60 * 1000,
         )
         .map(([id]) => id);
       if (ids.length) {
-        await (channel as typeof channel & { bulkDelete: (messages: string[], filterOld?: boolean, reason?: string) => Promise<unknown> })
-          .bulkDelete(ids, true, reason);
+        await (
+          channel as typeof channel & {
+            bulkDelete: (
+              messages: string[],
+              filterOld?: boolean,
+              reason?: string,
+            ) => Promise<unknown>;
+          }
+        ).bulkDelete(ids, true, reason);
         report.messagesDeleted += ids.length;
       }
     } catch (error) {
-      report.failures.push('messages in channel ' + channel.id + ': ' +
-        (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'messages in channel ' +
+          channel.id +
+          ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
     await wait(delayMs);
   }
@@ -261,11 +326,18 @@ export async function restoreIncidentStructure(
   snapshot: GuildStructureSnapshot | null,
 ): Promise<IncidentRestoreReport> {
   const report: IncidentRestoreReport = {
-    rolesCreated: 0, rolesUpdated: 0, channelsCreated: 0, overwritesRestored: 0,
-    failures: [], membersUpdated: 0, guildSettingsRestored: 0,
+    rolesCreated: 0,
+    rolesUpdated: 0,
+    channelsCreated: 0,
+    overwritesRestored: 0,
+    failures: [],
+    membersUpdated: 0,
+    guildSettingsRestored: 0,
   };
   if (!snapshot) {
-    report.failures.push('No pre-incident structure snapshot is available; restoration was skipped.');
+    report.failures.push(
+      'No pre-incident structure snapshot is available; restoration was skipped.',
+    );
     return report;
   }
 
@@ -273,10 +345,16 @@ export async function restoreIncidentStructure(
   const channelIds = new Set<string>();
   const guildKeys = new Set<string>();
   for (const entry of plan.restore) {
-    if (entry.action === RestoreAuditLogEvent.RoleDelete || entry.action === RestoreAuditLogEvent.RoleUpdate) {
+    if (
+      entry.action === RestoreAuditLogEvent.RoleDelete ||
+      entry.action === RestoreAuditLogEvent.RoleUpdate
+    ) {
       if (entry.targetId) roleIds.add(entry.targetId);
     }
-    if (entry.action === RestoreAuditLogEvent.ChannelDelete || entry.action === RestoreAuditLogEvent.ChannelUpdate) {
+    if (
+      entry.action === RestoreAuditLogEvent.ChannelDelete ||
+      entry.action === RestoreAuditLogEvent.ChannelUpdate
+    ) {
       if (entry.targetId) channelIds.add(entry.targetId);
     }
     if (entry.action === RestoreAuditLogEvent.GuildUpdate) {
@@ -311,7 +389,9 @@ export async function restoreIncidentStructure(
       report.overwritesRestored = applied.overwritesRestored;
       report.failures.push(...applied.failures);
     } catch (error) {
-      report.failures.push('Snapshot restore: ' + (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'Snapshot restore: ' + (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
   }
 
@@ -319,49 +399,70 @@ export async function restoreIncidentStructure(
   for (const wanted of roles) {
     let role = guild.roles.cache.get(wanted.id) ?? null;
     if (!role) {
-      const matches = guild.roles.cache.filter((candidate) =>
-        !candidate.managed && candidate.name === wanted.name,
+      const matches = guild.roles.cache.filter(
+        (candidate) => !candidate.managed && candidate.name === wanted.name,
       );
       if (matches.size === 1) role = matches.first() ?? null;
       else {
-        report.failures.push('role ' + wanted.name + ': recreated role could not be identified uniquely');
+        report.failures.push(
+          'role ' + wanted.name + ': recreated role could not be identified uniquely',
+        );
         continue;
       }
     }
-    if (!role || role.managed || !role.editable || !bot ||
-      bot.roles.highest.comparePositionTo(role) <= 0) {
+    if (
+      !role ||
+      role.managed ||
+      !role.editable ||
+      !bot ||
+      bot.roles.highest.comparePositionTo(role) <= 0
+    ) {
       report.failures.push('role ' + wanted.name + ': above Hexguard or not editable');
       continue;
     }
     try {
       await role.edit({
-        name: wanted.name, color: wanted.color, hoist: wanted.hoist,
+        name: wanted.name,
+        color: wanted.color,
+        hoist: wanted.hoist,
         mentionable: wanted.mentionable,
         reason: 'Hexguard automatic incident rollback',
       });
       await role.setPosition(wanted.position, { reason: 'Hexguard automatic incident rollback' });
       report.rolesUpdated++;
     } catch (error) {
-      report.failures.push('role ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'role ' +
+          wanted.name +
+          ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
     await restorePause();
   }
 
   const channelMap = new Map<string, string>();
-  const orderedChannels = [...channels].sort((a, b) =>
-    Number(a.type !== 4) - Number(b.type !== 4) || a.position - b.position,
+  const orderedChannels = [...channels].sort(
+    (a, b) => Number(a.type !== 4) - Number(b.type !== 4) || a.position - b.position,
   );
   for (const wanted of orderedChannels) {
     let channel = guild.channels.cache.get(wanted.id) ?? null;
-    const parentId = wanted.parent_id ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id) : null;
+    const parentId = wanted.parent_id
+      ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id)
+      : null;
     if (!channel) {
-      const matches = guild.channels.cache.filter((candidate) =>
-        !candidate.isThread() && candidate.name === wanted.name && candidate.type === wanted.type &&
-        (candidate.parentId ?? null) === parentId,
+      const matches = guild.channels.cache.filter(
+        (candidate) =>
+          !candidate.isThread() &&
+          candidate.name === wanted.name &&
+          candidate.type === wanted.type &&
+          (candidate.parentId ?? null) === parentId,
       );
       if (matches.size === 1) channel = matches.first() ?? null;
       else {
-        report.failures.push('channel ' + wanted.name + ': recreated channel could not be identified uniquely');
+        report.failures.push(
+          'channel ' + wanted.name + ': recreated channel could not be identified uniquely',
+        );
         continue;
       }
     }
@@ -370,15 +471,24 @@ export async function restoreIncidentStructure(
     if (!('permissionOverwrites' in channel) || !('edit' in channel)) continue;
     try {
       const edit: Record<string, unknown> = {
-        name: wanted.name, position: wanted.position, nsfw: wanted.nsfw,
+        name: wanted.name,
+        position: wanted.position,
+        nsfw: wanted.nsfw,
         reason: 'Hexguard automatic incident rollback',
       };
       if ('topic' in channel) edit.topic = wanted.topic;
       if ('rateLimitPerUser' in channel) edit.rateLimitPerUser = wanted.slowmode;
       if (wanted.parent_id) edit.parent = channelMap.get(wanted.parent_id) ?? wanted.parent_id;
-      await (channel as unknown as { edit: (options: Record<string, unknown>) => Promise<unknown> }).edit(edit);
+      await (
+        channel as unknown as { edit: (options: Record<string, unknown>) => Promise<unknown> }
+      ).edit(edit);
     } catch (error) {
-      report.failures.push('channel ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'channel ' +
+          wanted.name +
+          ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
     await restorePause();
   }
@@ -391,8 +501,12 @@ export async function restoreIncidentStructure(
     }
     const manageable = (id: string) => {
       const role = guild.roles.cache.get(id);
-      return Boolean(role && !role.managed && role.id !== guild.id &&
-        bot.roles.highest.comparePositionTo(role) > 0);
+      return Boolean(
+        role &&
+          !role.managed &&
+          role.id !== guild.id &&
+          bot.roles.highest.comparePositionTo(role) > 0,
+      );
     };
     try {
       const add = change.addBack.filter(manageable);
@@ -401,8 +515,12 @@ export async function restoreIncidentStructure(
       if (remove.length) await member.roles.remove(remove, 'Hexguard automatic incident rollback');
       if (add.length || remove.length) report.membersUpdated++;
     } catch (error) {
-      report.failures.push('member ' + change.memberId + ' roles: ' +
-        (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'member ' +
+          change.memberId +
+          ' roles: ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
     await restorePause();
   }
@@ -433,7 +551,13 @@ export async function restoreIncidentStructure(
     };
     const values: Record<string, unknown> = {};
     for (const key of guildKeys) if (key in names) values[names[key]!] = source[key];
-    for (const key of ['afkChannel', 'systemChannel', 'rulesChannel', 'publicUpdatesChannel', 'safetyAlertsChannel']) {
+    for (const key of [
+      'afkChannel',
+      'systemChannel',
+      'rulesChannel',
+      'publicUpdatesChannel',
+      'safetyAlertsChannel',
+    ]) {
       const id = values[key];
       if (typeof id === 'string' && channelMap.has(id)) values[key] = channelMap.get(id);
     }
@@ -443,7 +567,9 @@ export async function restoreIncidentStructure(
         report.guildSettingsRestored++;
       }
     } catch (error) {
-      report.failures.push('guild settings: ' + (error instanceof Error ? error.message : 'Discord API error'));
+      report.failures.push(
+        'guild settings: ' + (error instanceof Error ? error.message : 'Discord API error'),
+      );
     }
   }
   return report;
@@ -462,38 +588,61 @@ export async function undoIncidentRollback(
   data: Record<string, unknown>,
 ): Promise<IncidentRollbackUndoResult> {
   const startedAt = typeof data.startedAt === 'number' ? data.startedAt : Date.now();
-  const pre = data.preIncidentStructure as {
-    roles?: Array<{ id: string; name: string }>;
-    channels?: Array<{ id: string; name: string; type: number; parent_id: string | null }>;
-  } | undefined;
+  const pre = data.preIncidentStructure as
+    | {
+        roles?: Array<{ id: string; name: string }>;
+        channels?: Array<{ id: string; name: string; type: number; parent_id: string | null }>;
+      }
+    | undefined;
   const bot = guild.members.me;
   let removedRestoredRoles = 0;
   let removedRestoredChannels = 0;
   const failures: string[] = [];
 
   for (const wanted of [...(pre?.channels ?? [])].reverse()) {
-    const matches = guild.channels.cache.filter((channel) =>
-      !channel.isThread() && channel.name === wanted.name && channel.type === wanted.type &&
-      channel.createdTimestamp >= startedAt,
+    const matches = guild.channels.cache.filter(
+      (channel) =>
+        !channel.isThread() &&
+        channel.name === wanted.name &&
+        channel.type === wanted.type &&
+        channel.createdTimestamp >= startedAt,
     );
     if (matches.size !== 1) {
-      if (matches.size > 1) failures.push('Undo channel ' + wanted.name + ': ambiguous recreated channel');
+      if (matches.size > 1)
+        failures.push('Undo channel ' + wanted.name + ': ambiguous recreated channel');
       continue;
     }
     const channel = matches.first();
-    if (channel && bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
-      try { await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }).delete('Undo Hexguard automatic incident rollback'); removedRestoredChannels++; }
-      catch (error) { failures.push('Undo channel ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error')); }
+    if (
+      channel &&
+      bot &&
+      channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) &&
+      'delete' in channel
+    ) {
+      try {
+        await (
+          channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }
+        ).delete('Undo Hexguard automatic incident rollback');
+        removedRestoredChannels++;
+      } catch (error) {
+        failures.push(
+          'Undo channel ' +
+            wanted.name +
+            ': ' +
+            (error instanceof Error ? error.message : 'Discord API error'),
+        );
+      }
     }
     await restorePause();
   }
 
   for (const wanted of pre?.roles ?? []) {
-    const matches = guild.roles.cache.filter((role) =>
-      !role.managed && role.name === wanted.name && role.createdTimestamp >= startedAt,
+    const matches = guild.roles.cache.filter(
+      (role) => !role.managed && role.name === wanted.name && role.createdTimestamp >= startedAt,
     );
     if (matches.size !== 1) {
-      if (matches.size > 1) failures.push('Undo role ' + wanted.name + ': ambiguous recreated role');
+      if (matches.size > 1)
+        failures.push('Undo role ' + wanted.name + ': ambiguous recreated role');
       continue;
     }
     const role = matches.first();
@@ -501,35 +650,69 @@ export async function undoIncidentRollback(
       failures.push('Undo role ' + wanted.name + ': above Hexguard or not editable');
       continue;
     }
-    try { await role.delete('Undo Hexguard automatic incident rollback'); removedRestoredRoles++; }
-    catch (error) { failures.push('Undo role ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error')); }
+    try {
+      await role.delete('Undo Hexguard automatic incident rollback');
+      removedRestoredRoles++;
+    } catch (error) {
+      failures.push(
+        'Undo role ' +
+          wanted.name +
+          ': ' +
+          (error instanceof Error ? error.message : 'Discord API error'),
+      );
+    }
     await restorePause();
   }
 
   const postSnapshot = data.postIncidentSnapshot as GuildStructureSnapshot | undefined;
   const rawPlan = data.plan as IncidentRollbackPlan | undefined;
   let restored: IncidentRestoreReport = {
-    rolesCreated: 0, rolesUpdated: 0, channelsCreated: 0, overwritesRestored: 0,
-    failures: [], membersUpdated: 0, guildSettingsRestored: 0,
+    rolesCreated: 0,
+    rolesUpdated: 0,
+    channelsCreated: 0,
+    overwritesRestored: 0,
+    failures: [],
+    membersUpdated: 0,
+    guildSettingsRestored: 0,
   };
   if (postSnapshot && rawPlan) {
     const extraRestore = rawPlan.cleanup.flatMap((target) => {
-      if (target.resource === 'channel') return [{
-        id: 'undo-cleaned-channel-' + target.id, action: RestoreAuditLogEvent.ChannelDelete,
-        executorId: rawPlan.actorId, targetId: target.id, createdTimestamp: rawPlan.endAt, changes: [],
-      }];
-      if (target.resource === 'role') return [{
-        id: 'undo-cleaned-role-' + target.id, action: RestoreAuditLogEvent.RoleDelete,
-        executorId: rawPlan.actorId, targetId: target.id, createdTimestamp: rawPlan.endAt, changes: [],
-      }];
+      if (target.resource === 'channel')
+        return [
+          {
+            id: 'undo-cleaned-channel-' + target.id,
+            action: RestoreAuditLogEvent.ChannelDelete,
+            executorId: rawPlan.actorId,
+            targetId: target.id,
+            createdTimestamp: rawPlan.endAt,
+            changes: [],
+          },
+        ];
+      if (target.resource === 'role')
+        return [
+          {
+            id: 'undo-cleaned-role-' + target.id,
+            action: RestoreAuditLogEvent.RoleDelete,
+            executorId: rawPlan.actorId,
+            targetId: target.id,
+            createdTimestamp: rawPlan.endAt,
+            changes: [],
+          },
+        ];
       return [];
     });
     const reverseMembers = rawPlan.memberRoleChanges.map((change) => ({
-      memberId: change.memberId, addBack: change.remove, remove: change.addBack,
+      memberId: change.memberId,
+      addBack: change.remove,
+      remove: change.addBack,
     }));
     restored = await restoreIncidentStructure(
       guild,
-      { ...rawPlan, restore: [...rawPlan.restore, ...extraRestore], memberRoleChanges: reverseMembers },
+      {
+        ...rawPlan,
+        restore: [...rawPlan.restore, ...extraRestore],
+        memberRoleChanges: reverseMembers,
+      },
       postSnapshot,
     );
   } else {

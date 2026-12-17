@@ -137,7 +137,13 @@ import { handleAutoModPhishingButton, handleAutoModPhishingCommand } from './aut
 import { handleSnapshotCommand, maintainDailySnapshots } from './snapshots.js';
 import { handleSnapshotRestoreButton } from './snapshot-restore.js';
 import { captureGuildStructure, snapshotByteSize, MAX_SNAPSHOT_BYTES } from './snapshots.js';
-import { IncidentAuditJournal, planIncidentRollback, cleanupIncidentResources, restoreIncidentStructure, undoIncidentRollback } from './incident-rollback.js';
+import {
+  IncidentAuditJournal,
+  planIncidentRollback,
+  cleanupIncidentResources,
+  restoreIncidentStructure,
+  undoIncidentRollback,
+} from './incident-rollback.js';
 import { limitsFor } from './plans.js';
 import { isPro, syncEntitlement } from './entitlements.js';
 import {
@@ -501,8 +507,10 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               preIncidentSnapshot = await getGuildSnapshot(guild.id, prior.id);
             }
           } catch (error) {
-            failures.push('Could not load a pre-incident snapshot: ' +
-              (error instanceof Error ? error.message : 'snapshot storage unavailable'));
+            failures.push(
+              'Could not load a pre-incident snapshot: ' +
+                (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+            );
           }
           let postIncidentSnapshot = null;
           try {
@@ -512,14 +520,21 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               const saved = await createGuildSnapshot(guild.id, postIncidentSnapshot, bytes);
               automaticSnapshotId = saved.id;
             } else {
-              failures.push('Automatic pre-rollback snapshot exceeded the 24 KiB limit; snapshot not persisted.');
+              failures.push(
+                'Automatic pre-rollback snapshot exceeded the 24 KiB limit; snapshot not persisted.',
+              );
             }
           } catch (error) {
-            failures.push('Automatic pre-rollback snapshot failed: ' +
-              (error instanceof Error ? error.message : 'snapshot storage unavailable'));
+            failures.push(
+              'Automatic pre-rollback snapshot failed: ' +
+                (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+            );
           }
           const journalEntries = incidentAuditJournal.get(
-            guild.id, executorId, incidentStartAt, incidentEndAt,
+            guild.id,
+            executorId,
+            incidentStartAt,
+            incidentEndAt,
           );
           let fetchedEntries: typeof journalEntries = [];
           try {
@@ -531,15 +546,20 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               targetId: item.targetId,
               createdTimestamp: item.createdTimestamp,
               changes: item.changes.map((change) => ({
-                key: change.key, old: change.old, new: change.new,
+                key: change.key,
+                old: change.old,
+                new: change.new,
               })),
             }));
           } catch (error) {
-            failures.push('Could not refresh executor audit entries: ' +
-              (error instanceof Error ? error.message : 'audit log unavailable'));
+            failures.push(
+              'Could not refresh executor audit entries: ' +
+                (error instanceof Error ? error.message : 'audit log unavailable'),
+            );
           }
           const uniqueEntries = new Map<string, (typeof journalEntries)[number]>();
-          for (const item of [...journalEntries, ...fetchedEntries]) uniqueEntries.set(item.id, item);
+          for (const item of [...journalEntries, ...fetchedEntries])
+            uniqueEntries.set(item.id, item);
           const rollbackPlan = planIncidentRollback({
             guildId: guild.id,
             actorId: executorId,
@@ -559,14 +579,18 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             );
             failures.push(...restoration.failures);
           }
-          const deletedRoleIds = new Set(rollbackPlan.restore
-            .filter((item) => item.action === AuditLogEvent.RoleDelete)
-            .map((item) => item.targetId)
-            .filter((id): id is string => Boolean(id)));
-          const deletedChannelIds = new Set(rollbackPlan.restore
-            .filter((item) => item.action === AuditLogEvent.ChannelDelete)
-            .map((item) => item.targetId)
-            .filter((id): id is string => Boolean(id)));
+          const deletedRoleIds = new Set(
+            rollbackPlan.restore
+              .filter((item) => item.action === AuditLogEvent.RoleDelete)
+              .map((item) => item.targetId)
+              .filter((id): id is string => Boolean(id)),
+          );
+          const deletedChannelIds = new Set(
+            rollbackPlan.restore
+              .filter((item) => item.action === AuditLogEvent.ChannelDelete)
+              .map((item) => item.targetId)
+              .filter((id): id is string => Boolean(id)),
+          );
           const rollbackData = {
             mode: settings.rollbackMode,
             actorId: executorId,
@@ -594,19 +618,29 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             ...actionResult,
             reversible: actionResult.reversible || Boolean(automaticSnapshotId),
             undoData: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackData },
-            reason: actionResult.reason + ' Automatic rollback: ' +
-              cleanup.channelsDeleted + ' channels, ' + cleanup.rolesDeleted +
-              ' roles, ' + cleanup.webhooksDeleted + ' webhooks and ' +
-              cleanup.messagesDeleted + ' messages cleaned; ' +
-              (restoration?.channelsCreated ?? 0) + ' channels and ' +
-              (restoration?.rolesCreated ?? 0) + ' roles restored.',
+            reason:
+              actionResult.reason +
+              ' Automatic rollback: ' +
+              cleanup.channelsDeleted +
+              ' channels, ' +
+              cleanup.rolesDeleted +
+              ' roles, ' +
+              cleanup.webhooksDeleted +
+              ' webhooks and ' +
+              cleanup.messagesDeleted +
+              ' messages cleaned; ' +
+              (restoration?.channelsCreated ?? 0) +
+              ' channels and ' +
+              (restoration?.rolesCreated ?? 0) +
+              ' roles restored.',
           };
           const logChannel =
             (settings.logChannelId ? guild.channels.cache.get(settings.logChannelId) : null) ??
             guild.channels.cache.find((channel) => channel.name === 'hex-logs') ??
             null;
           if (logChannel?.isTextBased() && 'send' in logChannel) {
-            const changed = (restoration?.rolesUpdated ?? 0) +
+            const changed =
+              (restoration?.rolesUpdated ?? 0) +
               (restoration?.overwritesRestored ?? 0) +
               (restoration?.membersUpdated ?? 0) +
               (restoration?.guildSettingsRestored ?? 0);
@@ -616,16 +650,35 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               .addFields(
                 { name: 'Actor', value: executorId, inline: true },
                 { name: 'Mode', value: settings.rollbackMode, inline: true },
-                { name: 'Channels / roles cleaned', value: cleanup.channelsDeleted + ' / ' + cleanup.rolesDeleted, inline: true },
-                { name: 'Webhooks / messages cleaned', value: cleanup.webhooksDeleted + ' / ' + cleanup.messagesDeleted, inline: true },
-                { name: 'Channels / roles restored', value: (restoration?.channelsCreated ?? 0) + ' / ' + (restoration?.rolesCreated ?? 0), inline: true },
+                {
+                  name: 'Channels / roles cleaned',
+                  value: cleanup.channelsDeleted + ' / ' + cleanup.rolesDeleted,
+                  inline: true,
+                },
+                {
+                  name: 'Webhooks / messages cleaned',
+                  value: cleanup.webhooksDeleted + ' / ' + cleanup.messagesDeleted,
+                  inline: true,
+                },
+                {
+                  name: 'Channels / roles restored',
+                  value:
+                    (restoration?.channelsCreated ?? 0) + ' / ' + (restoration?.rolesCreated ?? 0),
+                  inline: true,
+                },
                 { name: 'Changes reverted', value: String(changed), inline: true },
-                { name: 'Failures', value: failures.length ? failures.slice(0, 8).join('\n').slice(0, 1024) : 'None', inline: false },
+                {
+                  name: 'Failures',
+                  value: failures.length ? failures.slice(0, 8).join('\n').slice(0, 1024) : 'None',
+                  inline: false,
+                },
               )
               .setTimestamp();
-            await logChannel.send({ embeds: [logEmbed], allowedMentions: { parse: [] } }).catch((error) => {
-              console.warn('Incident rollback log could not be delivered:', error);
-            });
+            await logChannel
+              .send({ embeds: [logEmbed], allowedMentions: { parse: [] } })
+              .catch((error) => {
+                console.warn('Incident rollback log could not be delivered:', error);
+              });
           } else {
             failures.push('No #hex-logs or configured Anti-nuke log channel is available.');
           }
@@ -744,7 +797,8 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               .setStyle(ButtonStyle.Secondary),
           );
         }
-        const rollbackData = (actionResult.undoData as Record<string, unknown> | null)?.incidentRollback;
+        const rollbackData = (actionResult.undoData as Record<string, unknown> | null)
+          ?.incidentRollback;
         if (rollbackData && typeof rollbackData === 'object') {
           row.addComponents(
             new ButtonBuilder()
@@ -2090,23 +2144,39 @@ client.on(Events.InteractionCreate, async (i) => {
       const undoData = record.undo_data as Record<string, unknown> | null;
       const rollbackData = undoData?.incidentRollback;
       if (!rollbackData || typeof rollbackData !== 'object') {
-        await i.reply({ content: 'Rollback undo data is unavailable for this case.', flags: MessageFlags.Ephemeral });
+        await i.reply({
+          content: 'Rollback undo data is unavailable for this case.',
+          flags: MessageFlags.Ephemeral,
+        });
         return;
       }
       await i.deferUpdate();
       try {
-        const result = await undoIncidentRollback(caseGuild, rollbackData as Record<string, unknown>);
+        const result = await undoIncidentRollback(
+          caseGuild,
+          rollbackData as Record<string, unknown>,
+        );
         const report = result.restored;
         const nonRestorable = result.nonRestorable.length
           ? ' Not restorable: ' + result.nonRestorable.join(', ') + '.'
           : '';
-        const summary = 'Undo rollback finished. Restored ' + report.channelsCreated +
-          ' channels and ' + report.rolesCreated + ' roles; removed ' +
-          result.removedRestoredChannels + ' restored channels and ' +
-          result.removedRestoredRoles + ' restored roles.' + nonRestorable +
+        const summary =
+          'Undo rollback finished. Restored ' +
+          report.channelsCreated +
+          ' channels and ' +
+          report.rolesCreated +
+          ' roles; removed ' +
+          result.removedRestoredChannels +
+          ' restored channels and ' +
+          result.removedRestoredRoles +
+          ' restored roles.' +
+          nonRestorable +
           (report.failures.length ? ' Failures: ' + report.failures.slice(0, 5).join('; ') : '');
         await updateAntiNukeCase(caseId!, {
-          undo_data: { ...undoData, incidentRollbackUndo: { at: new Date().toISOString(), summary } },
+          undo_data: {
+            ...undoData,
+            incidentRollbackUndo: { at: new Date().toISOString(), summary },
+          },
         });
         await i.editReply({ content: summary.slice(0, 1900), components: [] });
         const settings = await getAntiNukeSettings(caseGuild.id);
@@ -2114,16 +2184,24 @@ client.on(Events.InteractionCreate, async (i) => {
           ? caseGuild.channels.cache.get(settings.logChannelId)
           : caseGuild.channels.cache.find((channel) => channel.name === 'hex-logs');
         if (log?.isTextBased() && 'send' in log) {
-          await log.send({
-            embeds: [new EmbedBuilder().setTitle('Hexguard · Incident rollback undo')
-              .setDescription(summary.slice(0, 3500)).setColor(report.failures.length ? 0xe67e22 : 0x2ecc71)
-              .setTimestamp()],
-            allowedMentions: { parse: [] },
-          }).catch(() => undefined);
+          await log
+            .send({
+              embeds: [
+                new EmbedBuilder()
+                  .setTitle('Hexguard · Incident rollback undo')
+                  .setDescription(summary.slice(0, 3500))
+                  .setColor(report.failures.length ? 0xe67e22 : 0x2ecc71)
+                  .setTimestamp(),
+              ],
+              allowedMentions: { parse: [] },
+            })
+            .catch(() => undefined);
         }
       } catch (error) {
         await i.editReply({
-          content: 'Undo rollback failed: ' + (error instanceof Error ? error.message : 'Discord API error'),
+          content:
+            'Undo rollback failed: ' +
+            (error instanceof Error ? error.message : 'Discord API error'),
           components: i.message.components as never,
         });
       }
@@ -2514,7 +2592,7 @@ client.on(Events.InteractionCreate, async (i) => {
       } catch (error) {
         await i.editReply(
           'Could not save rollback mode. Apply supabase/antinuke-auto-rollback.sql first. ' +
-          (error instanceof Error ? error.message : ''),
+            (error instanceof Error ? error.message : ''),
         );
       }
       return;
