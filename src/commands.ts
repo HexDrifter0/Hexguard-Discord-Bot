@@ -1,0 +1,1098 @@
+import {
+  ChannelType,
+  InteractionContextType,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} from 'discord.js';
+const manage = PermissionFlagsBits.ManageGuild;
+const names = (es: string) => ({ 'es-ES': es });
+const descriptions = (en: string, es: string) => ({ 'en-US': en, 'es-ES': es });
+export const auditCommand = new SlashCommandBuilder()
+  .setName('audit')
+  .setNameLocalizations(names('auditoria'))
+  .setDescription('Audit server security configuration')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Audit server security configuration',
+      'Audita la configuración de seguridad del servidor',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('full')
+      .setNameLocalizations(names('completa'))
+      .setDescription('Run the full server audit')
+      .setDescriptionLocalizations(
+        descriptions('Run the full server audit', 'Ejecuta la auditoría completa del servidor'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('roles')
+      .setNameLocalizations(names('roles'))
+      .setDescription('Audit roles and permissions')
+      .setDescriptionLocalizations(
+        descriptions('Audit roles and permissions', 'Audita roles y permisos'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('channels')
+      .setNameLocalizations(names('canales'))
+      .setDescription('Audit channels and permission overwrites')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Audit channels and permission overwrites',
+          'Audita canales y sobrescrituras de permisos',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('bots')
+      .setNameLocalizations(names('bots'))
+      .setDescription('List bots, integrations and permissions')
+      .setDescriptionLocalizations(
+        descriptions(
+          'List bots, integrations and permissions',
+          'Lista bots, integraciones y permisos',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('webhooks')
+      .setNameLocalizations(names('webhooks'))
+      .setDescription('Audit server webhooks')
+      .setDescriptionLocalizations(
+        descriptions('Audit server webhooks', 'Audita los webhooks del servidor'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('settings')
+      .setNameLocalizations(names('ajustes'))
+      .setDescription('Audit server security settings')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Audit server security settings',
+          'Audita los ajustes de seguridad del servidor',
+        ),
+      ),
+  );
+export const checkCommand = new SlashCommandBuilder()
+  .setName('check')
+  .setNameLocalizations(names('comprobar'))
+  .setDescription('Inspect one specific role or channel')
+  .setDescriptionLocalizations(
+    descriptions('Inspect one specific role or channel', 'Inspecciona un rol o canal concreto'),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('role')
+      .setNameLocalizations(names('rol'))
+      .setDescription("Review a role's permissions")
+      .setDescriptionLocalizations(
+        descriptions("Review a role's permissions", 'Revisa los permisos de un rol'),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('role')
+          .setNameLocalizations(names('rol'))
+          .setDescription('Role to inspect')
+          .setDescriptionLocalizations(descriptions('Role to inspect', 'Rol que quieres revisar'))
+          .setRequired(true),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('channel')
+      .setNameLocalizations(names('canal'))
+      .setDescription("Review a channel's visibility and overwrites")
+      .setDescriptionLocalizations(
+        descriptions(
+          "Review a channel's visibility and overwrites",
+          'Revisa la visibilidad y los permisos de un canal',
+        ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('channel')
+          .setNameLocalizations(names('canal'))
+          .setDescription('Channel to inspect')
+          .setDescriptionLocalizations(
+            descriptions('Channel to inspect', 'Canal que quieres revisar'),
+          )
+          .addChannelTypes(
+            ChannelType.GuildText,
+            ChannelType.GuildAnnouncement,
+            ChannelType.GuildForum,
+            ChannelType.GuildVoice,
+          )
+          .setRequired(true),
+      ),
+  );
+export const scoreCommand = new SlashCommandBuilder()
+  .setName('score')
+  .setNameLocalizations(names('puntuacion'))
+  .setDescription('Show the server security configuration score')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Show the server security configuration score',
+      'Muestra la puntuación de seguridad del servidor',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild);
+export const reportCommand = new SlashCommandBuilder()
+  .setName('report')
+  .setNameLocalizations(names('informe'))
+  .setDescription('Export the server audit report')
+  .setDescriptionLocalizations(
+    descriptions('Export the server audit report', 'Exporta el informe de auditoría del servidor'),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('export')
+      .setNameLocalizations(names('exportar'))
+      .setDescription('Export the complete report as JSON')
+      .setDescriptionLocalizations(
+        descriptions('Export the complete report as JSON', 'Exporta el informe completo en JSON'),
+      ),
+  );
+export const fixCommand = new SlashCommandBuilder()
+  .setName('fix')
+  .setNameLocalizations(names('arreglar'))
+  .setDescription('Preview and confirm reversible security fixes')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Preview and confirm reversible security fixes',
+      'Previsualiza y confirma arreglos de seguridad reversibles',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addChannelOption((o) =>
+    o
+      .setName('log_channel')
+      .setNameLocalizations(names('canal_registro'))
+      .setDescription('Channel for logging confirmed changes')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Channel for logging confirmed changes',
+          'Canal donde registrar los cambios confirmados',
+        ),
+      )
+      .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+      .setRequired(true),
+  );
+export const settingsCommand = new SlashCommandBuilder()
+  .setName('settings')
+  .setNameLocalizations(names('ajustes'))
+  .setDescription('Show relevant server configuration settings')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Show relevant server configuration settings',
+      'Muestra los ajustes relevantes del servidor',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild);
+export const helpCommand = new SlashCommandBuilder()
+  .setName('help')
+  .setNameLocalizations(names('ayuda'))
+  .setDescription('Show the Hexguard command overview')
+  .setDescriptionLocalizations(
+    descriptions('Show the Hexguard command overview', 'Muestra los comandos de Hexguard'),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild);
+
+export const ticketsCommand = new SlashCommandBuilder()
+  .setName('tickets')
+  .setNameLocalizations(names('tickets'))
+  .setDescription('Set up private security support tickets')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Set up private security support tickets',
+      'Configura los tickets privados de seguridad',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('setup')
+      .setNameLocalizations(names('configurar'))
+      .setDescription('Create the department panels')
+      .setDescriptionLocalizations(
+        descriptions('Create the department panels', 'Crea los paneles por departamento'),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('appeals')
+          .setNameLocalizations(names('apelaciones'))
+          .setDescription('Read-only channel for ban appeals')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Read-only channel for ban appeals',
+              'Canal de solo lectura para apelaciones',
+            ),
+          )
+          .addChannelTypes(ChannelType.GuildText)
+          .setRequired(true),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('reports')
+          .setNameLocalizations(names('informes'))
+          .setDescription('Read-only channel for security reports')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Read-only channel for security reports',
+              'Canal de solo lectura para informes',
+            ),
+          )
+          .addChannelTypes(ChannelType.GuildText)
+          .setRequired(true),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('support')
+          .setNameLocalizations(names('soporte'))
+          .setDescription('Read-only channel for support')
+          .setDescriptionLocalizations(
+            descriptions('Read-only channel for support', 'Canal de solo lectura para soporte'),
+          )
+          .addChannelTypes(ChannelType.GuildText)
+          .setRequired(true),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('decisions_channel')
+          .setNameLocalizations(names('canal_decisiones'))
+          .setDescription('Optional public channel for ticket decisions')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Optional public channel for ticket decisions',
+              'Canal público opcional para decisiones',
+            ),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setRequired(false),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('staff_role_1')
+          .setNameLocalizations(names('rol_staff_1'))
+          .setDescription('Ticket staff role')
+          .setDescriptionLocalizations(
+            descriptions('Ticket staff role', 'Rol del equipo de soporte'),
+          )
+          .setRequired(false),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('staff_role_2')
+          .setNameLocalizations(names('rol_staff_2'))
+          .setDescription('Additional staff role')
+          .setDescriptionLocalizations(
+            descriptions('Additional staff role', 'Rol adicional del equipo'),
+          )
+          .setRequired(false),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('staff_role_3')
+          .setNameLocalizations(names('rol_staff_3'))
+          .setDescription('Additional staff role')
+          .setDescriptionLocalizations(
+            descriptions('Additional staff role', 'Rol adicional del equipo'),
+          )
+          .setRequired(false),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('staff_role_4')
+          .setNameLocalizations(names('rol_staff_4'))
+          .setDescription('Additional staff role')
+          .setDescriptionLocalizations(
+            descriptions('Additional staff role', 'Rol adicional del equipo'),
+          )
+          .setRequired(false),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('staff_role_5')
+          .setNameLocalizations(names('rol_staff_5'))
+          .setDescription('Additional staff role')
+          .setDescriptionLocalizations(
+            descriptions('Additional staff role', 'Rol adicional del equipo'),
+          )
+          .setRequired(false),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Set a department status and update its status embed')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Set a department status and update its status embed',
+          'Cambia el estado de un departamento y actualiza su embed',
+        ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('department')
+          .setNameLocalizations(names('departamento'))
+          .setDescription('Ticket department')
+          .setDescriptionLocalizations(descriptions('Ticket department', 'Departamento de tickets'))
+          .setRequired(true)
+          .addChoices(
+            { name: 'Ban appeal', value: 'appeal' },
+            { name: 'Security report', value: 'report' },
+            { name: 'Support', value: 'support' },
+          ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('status')
+          .setNameLocalizations(names('estado'))
+          .setDescription('Department availability')
+          .setDescriptionLocalizations(
+            descriptions('Department availability', 'Disponibilidad del departamento'),
+          )
+          .setRequired(true)
+          .addChoices({ name: 'Open', value: 'open' }, { name: 'Paused', value: 'paused' }),
+      ),
+  );
+
+export const antiNukeCommand = new SlashCommandBuilder()
+  .setName('antinuke')
+  .setNameLocalizations(names('antinuke'))
+  .setDescription('Run a safe 15-minute Anti-nuke test mode')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Run a safe 15-minute Anti-nuke test mode',
+      'Ejecuta un modo de prueba Anti-nuke seguro durante 15 minutos',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((subcommand) =>
+    subcommand
+      .setName('test-mode')
+      .setNameLocalizations(names('modo_prueba'))
+      .setDescription('Toggle owner-inclusive, forced dry-run testing for 15 minutes')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Toggle owner-inclusive, forced dry-run testing for 15 minutes',
+          'Activa o detiene una prueba de 15 minutos que incluye al propietario y fuerza dry-run',
+        ),
+      ),
+  );
+
+export const raidCommand = new SlashCommandBuilder()
+  .setName('raid')
+  .setNameLocalizations(names('raid'))
+  .setDescription('Configure Raid Mode monitoring')
+  .setDescriptionLocalizations(
+    descriptions('Configure Raid Mode monitoring', 'Configura la vigilancia anti-raid'),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('on')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Enable Raid Mode')
+      .setDescriptionLocalizations(descriptions('Enable Raid Mode', 'Activa Raid Mode'))
+      .addIntegerOption((o) =>
+        o
+          .setName('join_threshold')
+          .setDescription('Joins needed to detect a burst (default 8)')
+          .setMinValue(2)
+          .setMaxValue(50),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('window_seconds')
+          .setDescription('Join window in seconds (default 10)')
+          .setMinValue(5)
+          .setMaxValue(60),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('min_account_age_days')
+          .setDescription('Minimum account age in days (default 7)')
+          .setMinValue(0)
+          .setMaxValue(365),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('log_channel')
+          .setDescription('Channel for Raid Mode alerts')
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('auto_lockdown')
+          .setDescription('Automatically lock on a detected join burst (default off)'),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('new_account_action')
+          .setDescription('Response to accounts below the age limit')
+          .addChoices(
+            { name: 'Alerts only', value: 'alert_only' },
+            { name: '10-minute timeout', value: 'timeout' },
+          ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('off')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable Raid Mode')
+      .setDescriptionLocalizations(descriptions('Disable Raid Mode', 'Desactiva Raid Mode')),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show Raid Mode status')
+      .setDescriptionLocalizations(
+        descriptions('Show Raid Mode status', 'Muestra el estado de Raid Mode'),
+      ),
+  );
+export const lockdownCommand = new SlashCommandBuilder()
+  .setName('lockdown')
+  .setNameLocalizations(names('bloqueo'))
+  .setDescription('Apply or undo a temporary server lockdown')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Apply or undo a temporary server lockdown',
+      'Activa o deshace un bloqueo temporal',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('on')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Block writing and pause invites for 30 minutes')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Block writing and pause invites for 30 minutes',
+          'Bloquea escritura y pausa invitaciones durante 30 minutos',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('off')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Undo the active lockdown and restore previous settings')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Undo the active lockdown and restore previous settings',
+          'Deshace el bloqueo y restaura los ajustes anteriores',
+        ),
+      ),
+  );
+
+export const botScreeningCommand = new SlashCommandBuilder()
+  .setName('botscreening')
+  .setNameLocalizations(names('revisionbots'))
+  .setDescription('Configure screening for newly added bots')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Configure screening for newly added bots',
+      'Configura la vigilancia de nuevos bots',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('on')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Enable Bot Screening (alerts only by default)')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Enable Bot Screening (alerts only by default)',
+          'Activa Bot Screening (solo alertas por defecto)',
+        ),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('auto_quarantine')
+          .setDescription(
+            'Remove manageable roles when dangerous permissions are detected (opt-in)',
+          )
+          .setDescriptionLocalizations(
+            descriptions(
+              'Remove manageable roles when dangerous permissions are detected (opt-in)',
+              'Retira los roles gestionables si se detectan permisos peligrosos (opcional)',
+            ),
+          ),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('ignore_owner_added')
+          .setDescription(
+            'Never automatically act on bots added by the server owner (default true)',
+          )
+          .setDescriptionLocalizations(
+            descriptions(
+              'Never automatically act on bots added by the server owner (default true)',
+              'No actuar automáticamente sobre bots añadidos por el propietario (activado por defecto)',
+            ),
+          ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('log_channel')
+          .setDescription('Optional channel for screening alerts')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Optional channel for screening alerts',
+              'Canal opcional para alertas de vigilancia',
+            ),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('off')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable Bot Screening and automatic quarantine')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Disable Bot Screening and automatic quarantine',
+          'Desactiva Bot Screening y la cuarentena automática',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show Bot Screening configuration')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Show Bot Screening configuration',
+          'Muestra la configuración de Bot Screening',
+        ),
+      ),
+  );
+
+export const setupCommand = new SlashCommandBuilder()
+  .setName('setup')
+  .setNameLocalizations(names('configurar'))
+  .setDescription('Start the guided server security setup')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Start the guided server security setup',
+      'Inicia el asistente guiado de configuración de seguridad',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild);
+
+export const ghostPingsCommand = new SlashCommandBuilder()
+  .setName('ghost-pings')
+  .setNameLocalizations(names('ghost-pings'))
+  .setDescription('Opt in to short-lived Ghost Ping detection')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Opt in to short-lived Ghost Ping detection',
+      'Activa la detección temporal de ghost pings',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('on')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Enable detection and choose its alert channel')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Enable detection and choose its alert channel',
+          'Activa la detección y elige el canal de alertas',
+        ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('log_channel')
+          .setNameLocalizations(names('canal_registro'))
+          .setDescription('Channel for Ghost Ping alerts')
+          .setDescriptionLocalizations(
+            descriptions('Channel for Ghost Ping alerts', 'Canal para alertas de ghost pings'),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setRequired(true),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('off')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable Ghost Ping detection')
+      .setDescriptionLocalizations(
+        descriptions('Disable Ghost Ping detection', 'Desactiva la detección de ghost pings'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show Ghost Ping detection status')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Show Ghost Ping detection status',
+          'Muestra el estado de la detección de ghost pings',
+        ),
+      ),
+  );
+
+export const playbookCommand = new SlashCommandBuilder()
+  .setName('playbook')
+  .setNameLocalizations(names('playbook'))
+  .setDescription('Preview and confirm a reversible security playbook')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Preview and confirm a reversible security playbook',
+      'Previsualiza y confirma un playbook de seguridad reversible',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('preview')
+      .setNameLocalizations(names('previsualizar'))
+      .setDescription('Preview a named playbook')
+      .setDescriptionLocalizations(
+        descriptions('Preview a named playbook', 'Previsualiza un playbook'),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('name')
+          .setNameLocalizations(names('nombre'))
+          .setDescription('Playbook to preview')
+          .setDescriptionLocalizations(
+            descriptions('Playbook to preview', 'Playbook que quieres previsualizar'),
+          )
+          .addChoices(
+            {
+              name: 'Contain nuke',
+              name_localizations: { 'es-ES': 'Contener nuke', 'es-419': 'Contener nuke' },
+              value: 'contain-nuke',
+            },
+            {
+              name: 'Contain raid',
+              name_localizations: { 'es-ES': 'Contener raid', 'es-419': 'Contener raid' },
+              value: 'contain-raid',
+            },
+            {
+              name: 'Suspicious bot',
+              name_localizations: { 'es-ES': 'Bot sospechoso', 'es-419': 'Bot sospechoso' },
+              value: 'suspicious-bot',
+            },
+          )
+          .setRequired(true),
+      )
+      .addUserOption((o) =>
+        o
+          .setName('target')
+          .setNameLocalizations(names('objetivo'))
+          .setDescription('Human target for nuke containment or bot target for screening')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Human target for nuke containment or bot target for screening',
+              'Objetivo humano para nuke o bot para vigilancia',
+            ),
+          ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('undo')
+      .setNameLocalizations(names('deshacer'))
+      .setDescription('Undo a previously applied playbook by its run ID')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Undo a previously applied playbook by its run ID',
+          'Deshace un playbook aplicado mediante su ID de ejecución',
+        ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('run_id')
+          .setNameLocalizations(names('id_ejecucion'))
+          .setDescription('Run ID shown after a playbook is applied')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Run ID shown after a playbook is applied',
+              'ID mostrado al aplicar el playbook',
+            ),
+          )
+          .setRequired(true),
+      ),
+  );
+
+export const joinGateCommand = new SlashCommandBuilder()
+  .setName('joingate')
+  .setNameLocalizations(names('controlacceso'))
+  .setDescription('Configure opt-in member verification')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Configure opt-in member verification',
+      'Configura la verificación opcional de miembros',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('on')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Enable member verification (opt-in)')
+      .setDescriptionLocalizations(
+        descriptions('Enable member verification (opt-in)', 'Activa la verificación de miembros'),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('channel')
+          .setNameLocalizations(names('canal'))
+          .setDescription('Verification channel')
+          .setDescriptionLocalizations(
+            descriptions('Verification channel', 'Canal de verificación'),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+          .setRequired(true),
+      )
+      .addRoleOption((o) =>
+        o
+          .setName('pending_role')
+          .setNameLocalizations(names('rol_pendiente'))
+          .setDescription('Existing Pending role (created automatically if omitted)')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Existing Pending role (created automatically if omitted)',
+              'Rol Pending existente (se crea automáticamente si se omite)',
+            ),
+          ),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('timeout_minutes')
+          .setNameLocalizations(names('minutos_limite'))
+          .setDescription('Timeout before alert (1–1440; default 30)')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Timeout before alert (1–1440; default 30)',
+              'Tiempo antes del aviso (1–1440; por defecto 30)',
+            ),
+          )
+          .setMinValue(1)
+          .setMaxValue(1440),
+      )
+      .addBooleanOption((o) =>
+        o
+          .setName('kick_on_timeout')
+          .setNameLocalizations(names('expulsar_tras_limite'))
+          .setDescription('Opt in to kicking members after timeout (default false)')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Opt in to kicking members after timeout (default false)',
+              'Permite expulsar tras el límite (desactivado por defecto)',
+            ),
+          ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('off')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable Join Gate and remove Pending from members')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Disable Join Gate and remove Pending from members',
+          'Desactiva Join Gate y retira Pending de los miembros',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show Join Gate configuration')
+      .setDescriptionLocalizations(
+        descriptions('Show Join Gate configuration', 'Muestra la configuración de Join Gate'),
+      ),
+  );
+
+export const autoModPhishingCommand = new SlashCommandBuilder()
+  .setName('automod-phishing')
+  .setNameLocalizations(names('automodphishing'))
+  .setDescription('Preview and manage native Discord phishing/scam AutoMod rules')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Preview and manage native Discord phishing/scam AutoMod rules',
+      'Previsualiza y gestiona reglas nativas de AutoMod contra phishing y estafas',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('preview')
+      .setNameLocalizations(names('previsualizar'))
+      .setDescription('Preview curated phishing/scam rules before applying')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Preview curated phishing/scam rules before applying',
+          'Previsualiza reglas seleccionadas contra phishing y estafas',
+        ),
+      )
+      .addStringOption((o) =>
+        o
+          .setName('action')
+          .setNameLocalizations(names('accion'))
+          .setDescription('Native AutoMod response')
+          .setDescriptionLocalizations(
+            descriptions('Native AutoMod response', 'Respuesta nativa de AutoMod'),
+          )
+          .setRequired(true)
+          .addChoices(
+            { name: 'Block matching messages', value: 'block' },
+            { name: 'Alert moderators only', value: 'alert' },
+            { name: 'Block and alert', value: 'block_and_alert' },
+          ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('alert_channel')
+          .setNameLocalizations(names('canal_alertas'))
+          .setDescription('Required for alert actions')
+          .setDescriptionLocalizations(
+            descriptions('Required for alert actions', 'Obligatorio para acciones de alerta'),
+          )
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('remove')
+      .setNameLocalizations(names('eliminar'))
+      .setDescription('Remove only AutoMod rules created by Hexguard')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Remove only AutoMod rules created by Hexguard',
+          'Elimina únicamente las reglas de AutoMod creadas por Hexguard',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show Hexguard phishing AutoMod status')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Show Hexguard phishing AutoMod status',
+          'Muestra el estado de AutoMod contra phishing de Hexguard',
+        ),
+      ),
+  );
+
+export const socQueueCommand = new SlashCommandBuilder()
+  .setName('soc-queue')
+  .setNameLocalizations(names('cola_soc'))
+  .setDescription('Configure the private SOC incident queue')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Configure the private SOC incident queue',
+      'Configura la cola privada de incidentes del SOC',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('setup')
+      .setNameLocalizations(names('configurar'))
+      .setDescription('Preview and secure a private SOC queue channel')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Preview and secure a private SOC queue channel',
+          'Previsualiza y protege un canal privado para la cola SOC',
+        ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('channel')
+          .setNameLocalizations(names('canal'))
+          .setDescription('Text channel to secure and use as the SOC queue')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Text channel to secure and use as the SOC queue',
+              'Canal de texto que se protegerá y usará como cola SOC',
+            ),
+          )
+          .addChannelTypes(ChannelType.GuildText)
+          .setRequired(true),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('disable')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable queue mirroring without deleting cases or channel')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Disable queue mirroring without deleting cases or channel',
+          'Desactiva la cola sin borrar casos ni el canal',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show private SOC queue status')
+      .setDescriptionLocalizations(
+        descriptions('Show private SOC queue status', 'Muestra el estado de la cola SOC privada'),
+      ),
+  );
+
+export const snapshotCommand = new SlashCommandBuilder()
+  .setName('snapshot')
+  .setNameLocalizations(names('snapshot'))
+  .setDescription('Manage daily structure-only server snapshots')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Manage daily structure-only server snapshots',
+      'Gestiona snapshots diarios de la estructura del servidor',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('enable')
+      .setNameLocalizations(names('activar'))
+      .setDescription('Opt in to daily snapshots (disabled by default)')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Opt in to daily snapshots (disabled by default)',
+          'Activa los snapshots diarios (desactivados por defecto)',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('disable')
+      .setNameLocalizations(names('desactivar'))
+      .setDescription('Disable automatic daily snapshots')
+      .setDescriptionLocalizations(
+        descriptions('Disable automatic daily snapshots', 'Desactiva los snapshots diarios'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('now')
+      .setNameLocalizations(names('ahora'))
+      .setDescription('Save a structure-only snapshot now')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Save a structure-only snapshot now',
+          'Guarda un snapshot de estructura ahora',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('list')
+      .setNameLocalizations(names('lista'))
+      .setDescription('List the latest retained snapshots')
+      .setDescriptionLocalizations(
+        descriptions(
+          'List the latest retained snapshots',
+          'Lista los últimos snapshots conservados',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('restore')
+      .setNameLocalizations(names('restaurar'))
+      .setDescription('Preview and confirm a guided restore from a snapshot')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Preview and confirm a guided restore from a snapshot',
+          'Previsualiza y confirma una restauración guiada desde un snapshot',
+        ),
+      )
+      .addIntegerOption((o) =>
+        o
+          .setName('number')
+          .setNameLocalizations(names('numero'))
+          .setDescription('Snapshot number from /snapshot list (1 = latest)')
+          .setDescriptionLocalizations(
+            descriptions(
+              'Snapshot number from /snapshot list (1 = latest)',
+              'Número del snapshot en /snapshot list (1 = el último)',
+            ),
+          )
+          .setMinValue(1)
+          .setMaxValue(7),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setNameLocalizations(names('estado'))
+      .setDescription('Show snapshot opt-in and retention status')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Show snapshot opt-in and retention status',
+          'Muestra el estado y la conservación de snapshots',
+        ),
+      ),
+  );
+
+export const commands = [
+  joinGateCommand,
+  autoModPhishingCommand,
+  socQueueCommand,
+  snapshotCommand,
+  botScreeningCommand,
+  playbookCommand,
+  ghostPingsCommand,
+  setupCommand,
+  auditCommand,
+  checkCommand,
+  scoreCommand,
+  reportCommand,
+  fixCommand,
+  settingsCommand,
+  helpCommand,
+  ticketsCommand,
+  antiNukeCommand,
+  raidCommand,
+  lockdownCommand,
+];

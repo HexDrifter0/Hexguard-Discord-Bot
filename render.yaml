@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: hexguard
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: SESSION_SECRET
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: OAUTH_REDIRECT_URI
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: COMMUNITY_GUILD_ID
+        value: "1582433462713847818"
+      - key: EARLY_SUPPORTER_ROLE_ID
+        value: "1582892158921482372"
+      - key: BETA_TESTER_ROLE_ID
+        sync: false
+      - key: BETA_TESTER_CAP
+        value: "100"
+      - key: ENABLE_DM_AI
+        value: 'false'
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_AI_TOKEN
+        sync: false
+      - key: ENABLE_PRESENCES
+        value: "false"
+      - key: REGISTER_COMMANDS
+        value: "true"

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://hexguard.pages.dev/sitemap.xml
