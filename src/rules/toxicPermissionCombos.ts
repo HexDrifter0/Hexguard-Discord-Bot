@@ -9,7 +9,28 @@ const STAFF_PERMISSIONS = [
   'KickMembers',
 ] as const;
 
-const bilingual = (spanish: string, english: string) => spanish + ' / ' + english;
+const bilingual = (es: string, en: string) => es + ' / ' + en;
+
+function makeFinding(
+  titleEs: string,
+  titleEn: string,
+  detailEs: string,
+  detailEn: string,
+  fixEs: string,
+  fixEn: string,
+  roleId: string,
+): Finding {
+  return {
+    rule: 'toxic-permission-combos',
+    severity: 'info',
+    weight: 0,
+    category: 'roles',
+    title: bilingual(titleEs, titleEn),
+    detail: bilingual(detailEs, detailEn),
+    fixHint: bilingual(fixEs, fixEn),
+    roleId,
+  };
+}
 
 export const toxicPermissionCombos: Rule = {
   id: 'toxic-permission-combos',
@@ -19,31 +40,23 @@ export const toxicPermissionCombos: Rule = {
     const everyone = g.roles.find((role) => role.id === g.id);
 
     if (everyone?.permissions.includes('ManageWebhooks')) {
-      findings.push({
-        rule: 'toxic-permission-combos',
-        severity: 'info',
-        weight: 0,
-        category: 'roles',
-        title: bilingual(
+      findings.push(
+        makeFinding(
           'Manage Webhooks está habilitado para @everyone',
           '@everyone has Manage Webhooks',
-        ),
-        detail: bilingual(
-          'Cualquier miembro puede gestionar webhooks con los permisos efectivos correspondientes.',
-          'Any member may manage webhooks when the effective channel permissions allow it.',
-        ),
-        fixHint: bilingual(
+          'Cualquier miembro puede gestionar webhooks.',
+          'Any member may manage webhooks.',
           'Retira Manage Webhooks de @everyone y concédelo solo a roles de confianza.',
           'Remove Manage Webhooks from @everyone and grant it only to trusted roles.',
+          everyone.id,
         ),
-        roleId: everyone.id,
-      });
+      );
     }
 
     const humanRoleIds = new Set(
       g.members.filter((member) => !member.bot).flatMap((member) => member.roleIds),
     );
-    const highestHumanStaffPosition = Math.max(
+    const highestStaffPosition = Math.max(
       0,
       ...g.roles
         .filter(
@@ -59,28 +72,20 @@ export const toxicPermissionCombos: Rule = {
         role.id !== g.id &&
         !role.managed &&
         role.permissions.includes('ManageRoles') &&
-        role.position >= highestHumanStaffPosition &&
-        highestHumanStaffPosition > 0
+        highestStaffPosition > 0 &&
+        role.position >= highestStaffPosition
       ) {
-        findings.push({
-          rule: 'toxic-permission-combos',
-          severity: 'info',
-          weight: 0,
-          category: 'roles',
-          title: bilingual(
+        findings.push(
+          makeFinding(
             'Manage Roles en un rol de jerarquía alta',
             'Manage Roles on a high-ranking role',
+            `El rol ${role.name} está en la parte superior de la jerarquía y puede gestionar roles inferiores.`,
+            `Role ${role.name} is high in the hierarchy and can manage lower roles.`,
+            'Comprueba que sus miembros sean de confianza y limita los roles que puede gestionar.',
+            'Verify its members are trusted and limit which roles it can manage.',
+            role.id,
           ),
-          detail: bilingual(
-            `El rol ${role.name} está en la parte superior de la jerarquía del equipo y puede gestionar roles inferiores.`,
-            `Role ${role.name} sits at the top of the staff hierarchy and can manage lower roles.`,
-          ),
-          fixHint: bilingual(
-            'Comprueba que sus miembros sean de confianza y que no pueda administrar roles sensibles innecesarios.',
-            'Verify its members are trusted and that it cannot manage unnecessary sensitive roles.',
-          ),
-          roleId: role.id,
-        });
+        );
       }
     }
 
@@ -111,25 +116,17 @@ export const toxicPermissionCombos: Rule = {
       );
 
       for (const role of assignableAdminRoles) {
-        findings.push({
-          rule: 'toxic-permission-combos',
-          severity: 'info',
-          weight: 0,
-          category: 'roles',
-          title: bilingual(
+        findings.push(
+          makeFinding(
             'Un bot puede asignar un rol con Administrator',
             'A bot can assign an Administrator role',
+            `El bot ${bot.name} puede gestionar roles y está por encima de ${role.name}.`,
+            `Bot ${bot.name} can manage roles and is ranked above ${role.name}.`,
+            'Baja el rol del bot o retira permisos de gestión que no necesite.',
+            'Move the bot role lower or remove unnecessary role-management permissions.',
+            role.id,
           ),
-          detail: bilingual(
-            `El bot ${bot.name} tiene Manage Roles o Administrator y su jerarquía está por encima del rol ${role.name}.`,
-            `Bot ${bot.name} has Manage Roles or Administrator and its role hierarchy is above ${role.name}.`,
-          ),
-          fixHint: bilingual(
-            'Baja el rol del bot por debajo de los roles administrativos o retira permisos de gestión que no necesite.',
-            'Move the bot role below administrative roles or remove unnecessary role-management permissions.',
-          ),
-          roleId: role.id,
-        });
+        );
       }
     }
 
