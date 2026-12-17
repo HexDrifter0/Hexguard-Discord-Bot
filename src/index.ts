@@ -1,4 +1,5 @@
 import { BUILD_INFO, runtimeStatus } from './build-info.js';
+import { extractJsonObject, runWorkersAi } from './workers-ai.js';
 import { randomBytes } from 'node:crypto';
 import {
   claimEarlySupporterSlot,
@@ -47,18 +48,17 @@ import {
 } from 'discord.js';
 import { collect } from './collect.js';
 import {
-  AntiNukeTestModeManager,
-  buildAntiNukeTestModeLogCopy,
-  isAntiNukeTestModeOwner,
-} from './antinuke-test-mode.js';
-imp
-import {
   planAntiNukeAction,
   executeAntiNukeAction,
   undoAntiNukeAction,
   isAntiNukeMemberTrusted,
   type AntiNukeResponseAction,
 } from './antinuke-actions.js';
+import {
+  AntiNukeTestModeManager,
+  buildAntiNukeTestModeLogCopy,
+  isAntiNukeTestModeOwner,
+} from './antinuke-test-mode.js';
 import {
   AntiNukeWindow,
   getAntiNukeSeverity,
@@ -70,7 +70,6 @@ import {
 } from './antinuke.js';
 import { filterFindings, runAudit } from './audit.js';
 import { buildAuditPages } from './embed.js';
-import { formatScoreSummary } from './audit-localization.js';
 import { buildHelpEmbed } from './commandHelp.js';
 import { commands } from './commands.js';
 import { handleSetupWizard } from './setup-wizard.js';
@@ -83,7 +82,12 @@ import {
   getFixLogChannel,
   type AppliedFix,
 } from './fix-executor.js';
-import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
+import {
+  DM_AI_POLICY_VERSION,
+  isSpanishRequest,
+  noFixesReply,
+  selectAllowedFixIds,
+} from './dm-assistant.js';
 import { isDmAiEnabled } from './dm-ai-config.js';
 import {
   getTicketSchemaErrorMessage,
@@ -122,6 +126,7 @@ import {
   registerBotScreening,
 } from './bot-screening.js';
 
+import { formatScoreSummary } from './audit-localization.js';
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
 // Global commands are synchronised on every start (a hash check skips unchanged sets).
