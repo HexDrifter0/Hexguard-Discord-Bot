@@ -682,7 +682,15 @@ export async function claimTicketCase(id: number, staffId: string): Promise<bool
 export async function updateTicketCase(
   id: number,
   changes: Partial<
-    Pick<TicketCase, 'status' | 'thread_id' | 'queue_message_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'>
+    Pick<
+      TicketCase,
+      | 'status'
+      | 'thread_id'
+      | 'queue_message_id'
+      | 'assigned_staff_id'
+      | 'decision_reason'
+      | 'closed_at'
+    >
   >,
 ) {
   await ticketsDb('tickets_cases?id=eq.' + id, {
@@ -732,3 +740,4 @@ export async function createTicketTranscript(
     body: JSON.stringify({ case_id: caseId, content, message_count: messageCount }),
   });
 }
+
