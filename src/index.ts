@@ -636,7 +636,11 @@ function rowsForFixes(actions: FixAction[], token: string) {
           .setStyle(ButtonStyle.Primary),
       ),
     );
-    rows.push(roasync function handleFixButton(i: ButtonInteraction) {
+    rows.push(row);
+  }
+  return rows;
+}
+async function handleFixButton(i: ButtonInteraction) {
   if (!i.inGuild() || !i.guild) return;
   const parts = i.customId.split(':');
   const mode = parts[1];
@@ -923,11 +927,6 @@ function rowsForFixes(actions: FixAction[], token: string) {
             : '**Could not undo.** ') +
           formatFixError(error, i.locale === 'es-ES'),
         components: [],
-      });
-    }
-  }
-}
-],
       });
     }
   }
