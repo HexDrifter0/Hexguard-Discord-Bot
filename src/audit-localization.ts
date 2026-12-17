@@ -617,3 +617,32 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
 export function localizeAuditFindings(findings: Finding[], locale: AuditLocale): Finding[] {
   return findings.map((finding) => localizeFinding(finding, locale));
 }
+
+export function formatScoreSummary(
+  score: number,
+  findings: Pick<Finding, 'severity'>[],
+  locale: AuditLocale,
+): string {
+  const critical = findings.filter((finding) => finding.severity === 'critical').length;
+  const warnings = findings.filter((finding) => finding.severity === 'warning').length;
+  const ok = findings.filter((finding) => finding.severity === 'ok').length;
+  return locale === 'es'
+    ? '**Puntuación de configuración: ' +
+        score +
+        '/100**\\n' +
+        critical +
+        ' críticos · ' +
+        warnings +
+        ' avisos · ' +
+        ok +
+        ' correctos.\\nPonderación según severidad y alcance de roles.'
+    : '**Configuration score: ' +
+        score +
+        '/100**\\n' +
+        critical +
+        ' critical · ' +
+        warnings +
+        ' warnings · ' +
+        ok +
+        ' OK.\\nWeighted by severity and role reach.';
+}
