@@ -637,10 +637,12 @@ function formatFixError(error: unknown, spanish: boolean) {
     );
     return englishToSpanish[message] ?? message;
   }
-  return translations[message] ??
+  return (
+    translations[message] ??
     (/[áéíóúñ¿¡]/i.test(message)
       ? 'The change could not be completed safely. Run /fix again and review the current server state.'
-      : message);
+      : message)
+  );
 }
 
 async function handleFixButton(i: ButtonInteraction) {
@@ -650,9 +652,10 @@ async function handleFixButton(i: ButtonInteraction) {
   const token = parts[2];
   if (!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
     await i.reply({
-      content: i.locale === 'es-ES'
-        ? 'Necesitas el permiso Gestionar servidor.'
-        : 'You need the Manage Server permission.',
+      content:
+        i.locale === 'es-ES'
+          ? 'Necesitas el permiso Gestionar servidor.'
+          : 'You need the Manage Server permission.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -668,9 +671,10 @@ async function handleFixButton(i: ButtonInteraction) {
     ) {
       pendingFixes.delete(token);
       await i.reply({
-        content: i.locale === 'es-ES'
-          ? 'La sesión ha caducado por reinicio o vencimiento. Ejecuta /fix de nuevo.'
-          : 'This session expired after a restart or timeout. Run /fix again.',
+        content:
+          i.locale === 'es-ES'
+            ? 'La sesión ha caducado por reinicio o vencimiento. Ejecuta /fix de nuevo.'
+            : 'This session expired after a restart or timeout. Run /fix again.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -750,9 +754,10 @@ async function handleFixButton(i: ButtonInteraction) {
     }
     pendingFixes.delete(token);
     await i.update({
-      content: i.locale === 'es-ES'
-        ? 'Cancelado. No se ha cambiado nada.'
-        : 'Cancelled. No server changes were made.',
+      content:
+        i.locale === 'es-ES'
+          ? 'Cancelado. No se ha cambiado nada.'
+          : 'Cancelled. No server changes were made.',
       components: [],
     });
     return;
@@ -805,9 +810,7 @@ async function handleFixButton(i: ButtonInteraction) {
           embeds: [
             new EmbedBuilder()
               .setTitle(
-                i.locale === 'es-ES'
-                  ? 'Hexguard · cambio aplicado'
-                  : 'Hexguard · change applied',
+                i.locale === 'es-ES' ? 'Hexguard · cambio aplicado' : 'Hexguard · change applied',
               )
               .setDescription(
                 '**' +
@@ -826,9 +829,10 @@ async function handleFixButton(i: ButtonInteraction) {
           ],
         });
       } catch {
-        logStatus = i.locale === 'es-ES'
-          ? 'El cambio se aplicó, pero no se pudo enviar el registro.'
-          : 'The change was applied, but the log message could not be delivered.';
+        logStatus =
+          i.locale === 'es-ES'
+            ? 'El cambio se aplicó, pero no se pudo enviar el registro.'
+            : 'The change was applied, but the log message could not be delivered.';
       }
       const undo = new ButtonBuilder()
         .setCustomId('fix:undo:' + undoToken)
@@ -853,8 +857,7 @@ async function handleFixButton(i: ButtonInteraction) {
         content:
           (i.locale === 'es-ES'
             ? '**No se completó ningún cambio.** '
-            : '**No change completed.** ') +
-          formatFixError(error, i.locale === 'es-ES'),
+            : '**No change completed.** ') + formatFixError(error, i.locale === 'es-ES'),
         components: [],
       });
     }
@@ -870,9 +873,10 @@ async function handleFixButton(i: ButtonInteraction) {
     ) {
       pendingUndos.delete(token);
       await i.reply({
-        content: i.locale === 'es-ES'
-          ? 'La sesión para deshacer caducó por reinicio o vencimiento. Ejecuta /fix de nuevo.'
-          : 'The undo session expired after a restart or timeout. Run /fix again.',
+        content:
+          i.locale === 'es-ES'
+            ? 'La sesión para deshacer caducó por reinicio o vencimiento. Ejecuta /fix de nuevo.'
+            : 'The undo session expired after a restart or timeout. Run /fix again.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -882,9 +886,10 @@ async function handleFixButton(i: ButtonInteraction) {
       !i.memberPermissions.has(PermissionFlagsBits.ManageRoles)
     ) {
       await i.reply({
-        content: i.locale === 'es-ES'
-          ? 'Necesitas Gestionar roles para deshacer este cambio.'
-          : 'You need Manage Roles to undo this change.',
+        content:
+          i.locale === 'es-ES'
+            ? 'Necesitas Gestionar roles para deshacer este cambio.'
+            : 'You need Manage Roles to undo this change.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -894,17 +899,14 @@ async function handleFixButton(i: ButtonInteraction) {
       const log = await getFixLogChannel(i.guild, pending.logChannelId);
       await undoFixAction(i.guild, pending.applied, i.user.id);
       pendingUndos.delete(token);
-      let logStatus = i.locale === 'es-ES'
-        ? 'La reversión quedó registrada.'
-        : 'The reversal was logged.';
+      let logStatus =
+        i.locale === 'es-ES' ? 'La reversión quedó registrada.' : 'The reversal was logged.';
       try {
         await log.send({
           embeds: [
             new EmbedBuilder()
               .setTitle(
-                i.locale === 'es-ES'
-                  ? 'Hexguard · cambio revertido'
-                  : 'Hexguard · change reverted',
+                i.locale === 'es-ES' ? 'Hexguard · cambio revertido' : 'Hexguard · change reverted',
               )
               .setDescription('**' + pending.applied.title + '**\nActor: <@' + i.user.id + '>')
               .setColor(0x2ecc71)
@@ -912,9 +914,10 @@ async function handleFixButton(i: ButtonInteraction) {
           ],
         });
       } catch {
-        logStatus = i.locale === 'es-ES'
-          ? 'El cambio se revirtió, pero no se pudo enviar el registro.'
-          : 'The change was reverted, but the log message could not be delivered.';
+        logStatus =
+          i.locale === 'es-ES'
+            ? 'El cambio se revirtió, pero no se pudo enviar el registro.'
+            : 'The change was reverted, but the log message could not be delivered.';
       }
       await i.message.edit({
         content: i.locale === 'es-ES'
@@ -925,9 +928,7 @@ async function handleFixButton(i: ButtonInteraction) {
     } catch (error) {
       await i.message.edit({
         content:
-          (i.locale === 'es-ES'
-            ? '**No se pudo deshacer.** '
-            : '**Could not undo.** ') +
+          (i.locale === 'es-ES' ? '**No se pudo deshacer.** ' : '**Could not undo.** ') +
           (error instanceof Error ? error.message : 'Unexpected error'),
         components: [],
       });
