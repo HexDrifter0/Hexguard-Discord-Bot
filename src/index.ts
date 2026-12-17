@@ -1858,10 +1858,9 @@ client.on(Events.InteractionCreate, async (i) => {
       ) {
         auditReports.delete(reportId);
         await i.reply({
-          content:
-            i.locale.toLowerCase().startsWith('es')
-              ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
-              : 'This report expired. Run /audit again.',
+          content: i.locale.toLowerCase().startsWith('es')
+            ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
+            : 'This report expired. Run /audit again.',
           flags: MessageFlags.Ephemeral,
         });
         return;
