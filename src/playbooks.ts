@@ -271,9 +271,7 @@ async function createSnapshot(
     snapshot.removedRoleIds = target.roles.cache
       .filter(
         (role) =>
-          role.id !== guild.id &&
-          !role.managed &&
-          bot.roles.highest.comparePositionTo(role) > 0,
+          role.id !== guild.id && !role.managed && bot.roles.highest.comparePositionTo(role) > 0,
       )
       .map((role) => role.id);
 
@@ -315,10 +313,7 @@ async function createSnapshot(
     }
   }
 
-  if (
-    steps.includes('pause-invites') &&
-    !bot.permissions.has(PermissionFlagsBits.ManageGuild)
-  ) {
+  if (steps.includes('pause-invites') && !bot.permissions.has(PermissionFlagsBits.ManageGuild)) {
     throw new Error('Hexguard needs Manage Server to pause invitations.');
   }
 
@@ -408,7 +403,10 @@ async function undoStep(
       throw new Error('The target member is unavailable; roles were not restored.');
     }
     if (
-      !isSameRoleSnapshot(target.roles.cache.map((role) => role.id), snapshot.expectedRoleIds)
+      !isSameRoleSnapshot(
+        target.roles.cache.map((role) => role.id),
+        snapshot.expectedRoleIds,
+      )
     ) {
       throw new Error('The target roles changed after the playbook; no roles were overwritten.');
     }
@@ -439,7 +437,10 @@ async function applyStep(
     const target = targetId ? await guild.members.fetch(targetId) : null;
     if (!target) throw new Error('The target member is unavailable.');
     if (
-      !isSameRoleSnapshot(target.roles.cache.map((role) => role.id), snapshot.previousRoleIds)
+      !isSameRoleSnapshot(
+        target.roles.cache.map((role) => role.id),
+        snapshot.previousRoleIds,
+      )
     ) {
       throw new Error(
         'The target roles changed after the preview. No role changes were made; preview again.',
@@ -568,9 +569,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       lockdown: isSpanish
         ? 'Bloquear escritura en canales compatibles'
         : 'Lock down writable channels',
-      'pause-invites': isSpanish
-        ? 'Pausar invitaciones del servidor'
-        : 'Pause server invitations',
+      'pause-invites': isSpanish ? 'Pausar invitaciones del servidor' : 'Pause server invitations',
     };
     const description = isSpanish
       ? 'Vista previa. Nada se ha modificado. La confirmación volverá a validar los permisos y el estado actual.'
@@ -582,7 +581,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
         description +
           '\n\n' +
           buildPlaybookPlan(key)
-            .map((step, index) => (index + 1) + '. ' + labels[step])
+            .map((step, index) => index + 1 + '. ' + labels[step])
             .join('\n'),
       )
       .addFields(
@@ -800,7 +799,8 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       });
       await i.message.edit({
         content: failures.length
-          ? 'Playbook partially reverted. Remaining steps need manual review: ' + failures.join('; ')
+          ? 'Playbook partially reverted. Remaining steps need manual review: ' +
+            failures.join('; ')
           : 'Playbook reverted successfully. All changes were restored in reverse order.',
         embeds: i.message.embeds,
         components: [],
