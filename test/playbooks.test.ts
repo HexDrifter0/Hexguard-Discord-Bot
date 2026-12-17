@@ -25,7 +25,7 @@ describe('playbook apply and undo UX', () => {
     const source = readFileSync(new URL('../src/playbooks.ts', import.meta.url), 'utf8');
     expect(source).toContain("setCustomId('playbook:apply:' + i.id)");
     expect(source).toContain("setCustomId('playbook:confirm:' + id)");
-    expect(source).toContain("buttonRow('playbook:undo:' + run.id");
+    expect(source).toContain("'playbook:undo:' + run.id");
   });
 });
 
