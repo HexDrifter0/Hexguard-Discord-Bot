@@ -336,13 +336,19 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
           reason: 'Join Gate Pending verification role',
         });
       }
-      if (role.id === guild.id || role.managed || !isPendingRoleBelowBot(bot.roles.highest.position, role.position)) {
+      if (
+        role.id === guild.id ||
+        role.managed ||
+        !isPendingRoleBelowBot(bot.roles.highest.position, role.position)
+      ) {
         await i.editReply('The Pending role must be a normal, manageable role below Hexguard.');
         return true;
       }
-      if (!canPendingViewVerificationChannel(
-        channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel) ?? false,
-      )) {
+      if (
+        !canPendingViewVerificationChannel(
+          channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel) ?? false,
+        )
+      ) {
         await i.editReply(
           'The Pending role must be able to view the verification channel. Add a View Channel allow overwrite for Pending and try again.',
         );
