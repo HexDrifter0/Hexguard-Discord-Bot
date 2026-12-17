@@ -36,7 +36,7 @@ describe('Join Gate pending-record cleanup', () => {
   it('deletes pending records when a member verifies or leaves', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
-    const fetchMock = vi.fn(async () => new Response(null, { status: 204 }));
+    const fetchMock = vi.fn(async (_input: string | URL | Request) => new Response(null, { status: 204 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await removePending('guild-1', 'user-1');
