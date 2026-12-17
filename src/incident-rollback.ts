@@ -242,3 +242,200 @@ export async function cleanupIncidentResources(
   }
   return report;
 }
+
+import { AuditLogEvent as RestoreAuditLogEvent, type Guild as DiscordGuild } from 'discord.js';
+import { applyRestore, type RestoreReport } from './snapshot-restore.js';
+import type { GuildStructureSnapshot } from './snapshots.js';
+
+export type IncidentRestoreReport = RestoreReport & {
+  membersUpdated: number;
+  guildSettingsRestored: number;
+};
+
+const restorePause = (ms = 350) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Restores only objects referenced by this actor's delete/update audit entries. */
+export async function restoreIncidentStructure(
+  guild: DiscordGuild,
+  plan: IncidentRollbackPlan,
+  snapshot: GuildStructureSnapshot | null,
+): Promise<IncidentRestoreReport> {
+  const report: IncidentRestoreReport = {
+    rolesCreated: 0, rolesUpdated: 0, channelsCreated: 0, overwritesRestored: 0,
+    failures: [], membersUpdated: 0, guildSettingsRestored: 0,
+  };
+  if (!snapshot) {
+    report.failures.push('No pre-incident structure snapshot is available; restoration was skipped.');
+    return report;
+  }
+
+  const roleIds = new Set<string>();
+  const channelIds = new Set<string>();
+  const guildKeys = new Set<string>();
+  for (const entry of plan.restore) {
+    if (entry.action === RestoreAuditLogEvent.RoleDelete || entry.action === RestoreAuditLogEvent.RoleUpdate) {
+      if (entry.targetId) roleIds.add(entry.targetId);
+    }
+    if (entry.action === RestoreAuditLogEvent.ChannelDelete || entry.action === RestoreAuditLogEvent.ChannelUpdate) {
+      if (entry.targetId) channelIds.add(entry.targetId);
+    }
+    if (entry.action === RestoreAuditLogEvent.GuildUpdate) {
+      for (const change of entry.changes) guildKeys.add(change.key);
+    }
+  }
+
+  const channels = snapshot.channels.filter((channel) => channelIds.has(channel.id));
+  for (const channel of channels) {
+    for (const overwrite of channel.overwrites) {
+      if (overwrite.type === 0 && overwrite.id !== guild.id) roleIds.add(overwrite.id);
+    }
+  }
+  const roles = snapshot.roles.filter((role) => roleIds.has(role.id));
+  const targeted: GuildStructureSnapshot = { ...snapshot, roles, channels };
+
+  if (roles.length || channels.length) {
+    try {
+      const applied = await applyRestore(guild, targeted, 'automatic incident rollback');
+      report.rolesCreated = applied.rolesCreated;
+      report.rolesUpdated = applied.rolesUpdated;
+      report.channelsCreated = applied.channelsCreated;
+      report.overwritesRestored = applied.overwritesRestored;
+      report.failures.push(...applied.failures);
+    } catch (error) {
+      report.failures.push('Snapshot restore: ' + (error instanceof Error ? error.message : 'Discord API error'));
+    }
+  }
+
+  const bot = guild.members.me;
+  for (const wanted of roles) {
+    let role = guild.roles.cache.get(wanted.id) ?? null;
+    if (!role) {
+      const matches = guild.roles.cache.filter((candidate) =>
+        !candidate.managed && candidate.name === wanted.name,
+      );
+      if (matches.size === 1) role = matches.first() ?? null;
+      else {
+        report.failures.push('role ' + wanted.name + ': recreated role could not be identified uniquely');
+        continue;
+      }
+    }
+    if (!role || role.managed || !role.editable || !bot ||
+      bot.roles.highest.comparePositionTo(role) <= 0) {
+      report.failures.push('role ' + wanted.name + ': above Hexguard or not editable');
+      continue;
+    }
+    try {
+      await role.edit({
+        name: wanted.name, color: wanted.color, hoist: wanted.hoist,
+        mentionable: wanted.mentionable,
+        permissions: BigInt(wanted.permissions) & bot.permissions.bitfield,
+        reason: 'Hexguard automatic incident rollback',
+      });
+      await role.setPosition(wanted.position, { reason: 'Hexguard automatic incident rollback' });
+      report.rolesUpdated++;
+    } catch (error) {
+      report.failures.push('role ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error'));
+    }
+    await restorePause();
+  }
+
+  const channelMap = new Map<string, string>();
+  const orderedChannels = [...channels].sort((a, b) =>
+    Number(a.type !== 4) - Number(b.type !== 4) || a.position - b.position,
+  );
+  for (const wanted of orderedChannels) {
+    let channel = guild.channels.cache.get(wanted.id) ?? null;
+    const parentId = wanted.parent_id ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id) : null;
+    if (!channel) {
+      const matches = guild.channels.cache.filter((candidate) =>
+        !candidate.isThread() && candidate.name === wanted.name && candidate.type === wanted.type &&
+        (candidate.parentId ?? null) === parentId,
+      );
+      if (matches.size === 1) channel = matches.first() ?? null;
+      else {
+        report.failures.push('channel ' + wanted.name + ': recreated channel could not be identified uniquely');
+        continue;
+      }
+    }
+    channelMap.set(wanted.id, channel.id);
+    if (!('permissionOverwrites' in channel) || !('edit' in channel)) continue;
+    try {
+      const edit: Record<string, unknown> = {
+        name: wanted.name, position: wanted.position, nsfw: wanted.nsfw,
+        reason: 'Hexguard automatic incident rollback',
+      };
+      if ('topic' in channel) edit.topic = wanted.topic;
+      if ('rateLimitPerUser' in channel) edit.rateLimitPerUser = wanted.slowmode;
+      if (wanted.parent_id) edit.parent = channelMap.get(wanted.parent_id) ?? wanted.parent_id;
+      await (channel as unknown as { edit: (options: Record<string, unknown>) => Promise<unknown> }).edit(edit);
+    } catch (error) {
+      report.failures.push('channel ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error'));
+    }
+    await restorePause();
+  }
+
+  for (const change of plan.memberRoleChanges) {
+    const member = await guild.members.fetch(change.memberId).catch(() => null);
+    if (!member || !bot) {
+      report.failures.push('member ' + change.memberId + ': member or bot role unavailable');
+      continue;
+    }
+    const manageable = (id: string) => {
+      const role = guild.roles.cache.get(id);
+      return Boolean(role && !role.managed && role.id !== guild.id &&
+        bot.roles.highest.comparePositionTo(role) > 0);
+    };
+    try {
+      const add = change.addBack.filter(manageable);
+      const remove = change.remove.filter(manageable);
+      if (add.length) await member.roles.add(add, 'Hexguard automatic incident rollback');
+      if (remove.length) await member.roles.remove(remove, 'Hexguard automatic incident rollback');
+      if (add.length || remove.length) report.membersUpdated++;
+    } catch (error) {
+      report.failures.push('member ' + change.memberId + ' roles: ' +
+        (error instanceof Error ? error.message : 'Discord API error'));
+    }
+    await restorePause();
+  }
+
+  if (guildKeys.size) {
+    const settings = snapshot.settings;
+    const source: Record<string, unknown> = {
+      verification_level: settings.verification_level,
+      default_message_notifications: settings.default_message_notifications,
+      explicit_content_filter: settings.explicit_content_filter,
+      afk_timeout: settings.afk_timeout,
+      afk_channel_id: settings.afk_channel_id,
+      system_channel_id: settings.system_channel_id,
+      rules_channel_id: settings.rules_channel_id,
+      public_updates_channel_id: settings.public_updates_channel_id,
+      safety_alerts_channel_id: settings.safety_alerts_channel_id,
+    };
+    const names: Record<string, string> = {
+      verification_level: 'verificationLevel',
+      default_message_notifications: 'defaultMessageNotifications',
+      explicit_content_filter: 'explicitContentFilter',
+      afk_timeout: 'afkTimeout',
+      afk_channel_id: 'afkChannel',
+      system_channel_id: 'systemChannel',
+      rules_channel_id: 'rulesChannel',
+      public_updates_channel_id: 'publicUpdatesChannel',
+      safety_alerts_channel_id: 'safetyAlertsChannel',
+    };
+    const values: Record<string, unknown> = {};
+    for (const key of guildKeys) if (key in names) values[names[key]!] = source[key];
+    for (const key of ['afkChannel', 'systemChannel', 'rulesChannel', 'publicUpdatesChannel', 'safetyAlertsChannel']) {
+      const id = values[key];
+      if (typeof id === 'string' && channelMap.has(id)) values[key] = channelMap.get(id);
+    }
+    try {
+      if (Object.keys(values).length) {
+        await guild.edit(values as never, 'Hexguard automatic incident rollback');
+        report.guildSettingsRestored++;
+      }
+    } catch (error) {
+      report.failures.push('guild settings: ' + (error instanceof Error ? error.message : 'Discord API error'));
+    }
+  }
+  return report;
+}
