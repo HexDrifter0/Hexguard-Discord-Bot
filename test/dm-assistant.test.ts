@@ -50,7 +50,7 @@ describe('DM assistant safety policy', () => {
     expect(privacy).toContain('data-es="Versión 1.6 · Vigente desde el 17 de diciembre de 2026"');
     expect(privacy).toContain('Version 1.6, effective 17 December 2026.');
     expect(privacy).toContain('Versión 1.6, vigente desde el 17 de diciembre de 2026.');
-    expect(assistantDisclosures).not.toMatch(/\bdisabled\b|not offered|desactivado|no se ofrece/i);
+    expect(assistantDisclosures).not.toMatch(/\bdisabled\b|not offered|desactivado|no se ofrece|\bdormant\b|prior enabled deployment|versión activada/i);
     expect(assistantDisclosures).toContain('Article 6(1)(a) GDPR');
     expect(assistantDisclosures).toContain('Article 7 LOPDGDD');
     expect(assistantDisclosures).toContain('aged 14 or over');
