@@ -528,8 +528,11 @@ async function confirmSecurityPreset(){
   const status=preview?.querySelector("#security-preset-confirm-error");
   if(status){status.textContent=error.message;status.classList.remove("hidden")}
   const again=preview?.querySelector("#security-preset-preview-again");
-  if(again&&[409,410].includes(error.status))again.classList.remove("hidden");
-  if(button)button.disabled=false;
+  if([409,410].includes(error.status)){
+   presetPreviewToken="";
+   if(again)again.classList.remove("hidden");
+   if(button)button.disabled=true;
+  }else if(button)button.disabled=false;
  }
 }
 function renderAntiNukeSettings(data){
