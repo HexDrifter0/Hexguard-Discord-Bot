@@ -2243,6 +2243,13 @@ export function startDashboardServer(
       json(res, 404, { error: 'Not found' });
     } catch (error) {
       console.error('Dashboard API error:', error);
+      if (isMissingSecurityPresetSchemaError(error)) {
+        json(res, 409, {
+          error:
+            'Apply supabase/antinuke-actions.sql, supabase/raid-mode.sql and supabase/security-presets.sql manually before using security presets.',
+        });
+        return;
+      }
       if (error instanceof DiscordApiError) {
         const retryAfterSeconds = error.retryAfterMs === null ? null : error.retryAfterMs / 1000;
         json(res, error.status === 429 ? 429 : 502, {
