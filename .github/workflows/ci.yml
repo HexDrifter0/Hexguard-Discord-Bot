@@ -16,6 +16,15 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Generate Prettier-formatted PR sources (temporary)
+        if: github.event_name == 'pull_request'
+        run: |
+          npx prettier --write src/message-flood-runtime.ts src/message-flood.ts src/raid-automod.ts src/stale-settings-cache.ts
+          for file in src/message-flood-runtime.ts src/message-flood.ts src/raid-automod.ts src/stale-settings-cache.ts; do
+            echo "<<<FILE:$file>>>"
+            cat "$file"
+            echo "<<<END:$file>>>"
+          done
       - run: npm run typecheck
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
