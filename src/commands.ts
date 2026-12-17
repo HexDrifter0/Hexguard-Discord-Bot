@@ -957,7 +957,10 @@ export const snapshotCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('ahora'))
       .setDescription('Save a structure-only snapshot now')
       .setDescriptionLocalizations(
-        descriptions('Save a structure-only snapshot now', 'Guarda un snapshot de estructura ahora'),
+        descriptions(
+          'Save a structure-only snapshot now',
+          'Guarda un snapshot de estructura ahora',
+        ),
       ),
   )
   .addSubcommand((s) =>
@@ -966,7 +969,10 @@ export const snapshotCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('lista'))
       .setDescription('List the latest retained snapshots')
       .setDescriptionLocalizations(
-        descriptions('List the latest retained snapshots', 'Lista los últimos snapshots conservados'),
+        descriptions(
+          'List the latest retained snapshots',
+          'Lista los últimos snapshots conservados',
+        ),
       ),
   )
   .addSubcommand((s) =>
