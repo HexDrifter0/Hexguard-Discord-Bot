@@ -449,16 +449,16 @@ function renderSecurityPresets(data){
  for(const [key,title,description] of presets){
   const card=node("article","module-card"),head=node("div","module-card-head"),copy=node("div");
   copy.append(node("h3","",title),node("p","",description));
-  const button=node("button","",t("Preview changes","Previsualizar cambios"));button.type="button";button.addEventListener("click",()=>previewSecurityPreset(key));
+  const button=node("button","",t("Preview changes","Previsualizar cambios"));button.type="button";button.dataset.securityPreset=key;button.addEventListener("click",()=>previewSecurityPreset(key));
   head.append(copy);card.append(head,button);grid.append(card);
  }
  root.append(grid);
- const previous=node("button","",t("Preview return to previous preset","Previsualizar vuelta al modo anterior"));previous.type="button";previous.disabled!==data.previousAvailable;previous.disabled=!data.previousAvailable;previous.addEventListener("click",()=>previewSecurityPreset("previous"));root.append(previous);
+ const previous=node("button","",t("Preview return to previous preset","Previsualizar vuelta al modo anterior"));previous.type="button";previous.dataset.securityPreset="previous";previous.disabled=!data.previousAvailable;previous.addEventListener("click",()=>previewSecurityPreset("previous"));root.append(previous);
  root.append(node("p","status muted",""));
 }
 async function previewSecurityPreset(preset){
  if(!selected)return;
- const root=$("security-presets");presetPreviewToken="";
+ const root=$("security-presets");presetPreviewToken="";root.querySelectorAll(".fix-preview").forEach(item=>item.remove());root.querySelectorAll(".status.error").forEach(item=>item.remove());
  try{
   const data=await api("/api/guilds/"+selected+"/presets/preview",{method:"POST",headers:{"X-CSRF-Token":csrf,"Accept-Language":language},body:JSON.stringify({preset,logChannelId:$("security-preset-log-channel")?.value||null,quarantineRoleId:$("security-preset-quarantine-role")?.value||null})});
   presetPreviewToken=data.token;
