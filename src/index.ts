@@ -48,6 +48,12 @@ import {
 } from 'discord.js';
 import { collect } from './collect.js';
 import {
+  AntiNukeTestModeManager,
+  buildAntiNukeTestModeLogCopy,
+  isAntiNukeTestModeOwner,
+} from './antinuke-test-mode.js';
+imp
+import {
   planAntiNukeAction,
   executeAntiNukeAction,
   undoAntiNukeAction,
@@ -253,6 +259,7 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
 });
 
 const antiNukeWindow = new AntiNukeWindow();
+const antiNukeTestMode = new AntiNukeTestModeManager();
 const configuredReminderMinutes = Number(process.env.ANTINUKE_OWNER_REMINDER_MINUTES ?? 30);
 const OWNER_REMINDER_MS =
   Number.isSafeInteger(configuredReminderMinutes) &&
@@ -314,14 +321,24 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     });
     const settings = await getAntiNukeSettings(guild.id);
     if (!settings.enabled) return;
+    const testMode = antiNukeTestMode.isActive(guild.id);
     const executorId = entry.executorId;
     if (
       !executorId ||
-      isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds, guild.client.user?.id)
+      isAntiNukeTrusted(
+        executorId,
+        guild.ownerId,
+        settings.trustedUserIds,
+        !testMode,
+        guild.client.user?.id,
+      )
     )
       return;
     const executor = await guild.members.fetch(executorId).catch(() => null);
-    if (executor && isAntiNukeMemberTrusted(executor, guild.ownerId, settings.trustedRoleIds))
+    if (
+      executor &&
+      isAntiNukeMemberTrusted(executor, guild.ownerId, settings.trustedRoleIds, !testMode)
+    )
       return;
     const alert = antiNukeWindow.record(
       guild.id,
@@ -336,7 +353,8 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
 
     const actionSettings = {
       actionsEnabled: settings.actionsEnabled,
-      dryRun: settings.dryRun,
+      dryRun: testMode || settings.dryRun,
+      forceDryRun: testMode,
       responseAction: settings.responseAction,
       quarantineRoleId: settings.quarantineRoleId,
       timeoutMinutes: settings.timeoutMinutes,
@@ -357,11 +375,11 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
       action: plan.action,
       actionStatus: plan.status === 'applied' ? 'pending' : plan.status,
       actionReason: plan.reason,
-      dryRun: settings.dryRun,
+      dryRun: actionSettings.dryRun,
       undoData: null,
     });
     let actionResult = plan;
-    if (plan.status === 'applied') {
+    if (plan.status === 'applied' && !testMode) {
       if (!caseRecord) {
         actionResult = {
           status: 'blocked',
@@ -399,9 +417,10 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               : 0x7289da,
       )
       .setTitle(
-        locale === 'es'
-          ? 'Hexguard · informe de caso Anti-nuke'
-          : 'Hexguard · Anti-nuke case report',
+        (testMode ? '[TEST] ' : '') +
+          (locale === 'es'
+            ? 'Hexguard · informe de caso Anti-nuke'
+            : 'Hexguard · Anti-nuke case report'),
       )
       .addFields(
         {
@@ -549,7 +568,7 @@ const dmSessions = new Map<
     logChannelId?: string;
     stage: 'consent' | 'server' | 'log' | 'prompt' | 'processing' | 'confirm' | 'undo';
     adultConfirmed?: boolean;
-    consentedToGemini?: boolean;
+    consentedToAi?: boolean;
     actionIds?: string[];
     summary?: string;
     createdAt: number;
@@ -937,21 +956,20 @@ async function dmGeneratePlan(
   channel: import('discord.js').DMChannel,
 ) {
   const session = dmSession(userId);
-  if (!session?.adultConfirmed || !session.consentedToGemini) {
+  if (!session?.adultConfirmed || !session.consentedToAi) {
     throw new Error(
-      'Confirm that you are 18 or older and agree to Google Gemini processing first.',
+      'Confirm that you are 18 or older and agree to Cloudflare Workers AI processing first.',
     );
   }
   if (!(await hasDmAiConsent(userId))) {
     dmSessions.delete(userId);
     throw new Error(
-      'Your Google Gemini consent is no longer active. Start a new DM to review the notice again.',
+      'Your AI assistant consent is no longer active. Start a new DM to review the notice again.',
     );
   }
   if (!session.logChannelId) throw new Error('Choose a log channel first.');
-  const key = process.env.GEMINI_API_KEY;
-  if (!key)
-    throw new Error('The assistant is not configured yet: GEMINI_API_KEY is missing on Render.');
+  if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_AI_TOKEN)
+    throw new Error('The assistant is not configured yet.');
   session.stage = 'processing';
   session.createdAt = Date.now();
   dmSessions.set(userId, session);
@@ -970,7 +988,7 @@ async function dmGeneratePlan(
     return;
   }
   if (!(await consumeDmAiQuota(userId, DM_DAILY_LIMIT)))
-    throw new Error('Daily Gemini limit reached (10 requests). Try again tomorrow.');
+    throw new Error('Daily assistant limit reached (10 requests). Try again tomorrow.');
   const catalog = actions.map((a) => ({
     id: a.id,
     title: a.title,
@@ -983,30 +1001,12 @@ async function dmGeneratePlan(
     '\nAvailable /fix actions (JSON): ' +
     JSON.stringify(catalog) +
     '\nReturn ONLY JSON with shape {"summary":"short plan in English","actionIds":["exact-id"]}. Select at most 5 relevant IDs. If none match, return actionIds []. Do not output commands or free-form operations.';
-  const response = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json' },
-      }),
-    },
-  );
-  if (!response.ok)
-    throw new Error(
-      'Gemini request failed (' + response.status + '). Check AI Studio quota and API key.',
-    );
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const raw = payload.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+  const raw = await runWorkersAi(prompt);
   let parsed: { summary?: string; actionIds?: unknown };
   try {
-    parsed = JSON.parse(raw);
+    parsed = extractJsonObject(raw) as { summary?: string; actionIds?: unknown };
   } catch {
-    throw new Error('Gemini returned an invalid plan. Please rephrase the request.');
+    throw new Error('The assistant returned an invalid plan. Please rephrase the request.');
   }
   const allowed = new Map(actions.map((a) => [a.id, a]));
   const unique = selectAllowedFixIds(
@@ -1079,7 +1079,7 @@ async function handleDmMessage(message: import('discord.js').Message) {
     try {
       await revokeDmAiConsent(message.author.id);
       await channel.send(
-        'Session cleared and Gemini consent withdrawn. Send a new message if you want to review the notice again.',
+        'Session cleared and AI assistant consent withdrawn. Send a new message if you want to review the notice again.',
       );
     } catch (error) {
       console.error('Could not withdraw DM assistant consent:', error);
@@ -1102,7 +1102,7 @@ async function handleDmMessage(message: import('discord.js').Message) {
     dmSessions.set(message.author.id, { stage: 'consent', createdAt: Date.now() });
     await channel.send({
       content:
-        'Before using the optional AI assistant, confirm that you are **18 or older** and agree that the messages you send for this feature, together with the available /fix action catalogue, will be transmitted to **Google Gemini** to prepare a plan. Hexguard keeps the active session in memory for up to 30 minutes and does not save the DM conversation transcript. Google processes the request under its API terms; with unpaid services, Google may use prompts and responses to improve products and human reviewers may review them. Do not submit sensitive or confidential information. The operator must use Paid Services where Google requires them. You can decline or send **reset** at any time.',
+        'Before using the optional AI assistant, confirm that you are **18 or older** and agree that the messages you send for this feature, together with the available /fix action catalogue, will be transmitted to **Cloudflare Workers AI** to prepare a plan. Hexguard keeps the active session in memory for up to 30 minutes and does not save the DM conversation transcript. Cloudflare does not use this content to train models and does not keep it after the request (Cloudflare DPA). Do not submit sensitive or confidential information. You can decline or send **reset** at any time.',
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(accept, decline)],
     });
     return;
@@ -1126,7 +1126,7 @@ async function handleDmMessage(message: import('discord.js').Message) {
     dmSessions.set(message.author.id, {
       stage: 'server',
       adultConfirmed: session.adultConfirmed,
-      consentedToGemini: session.consentedToGemini,
+      consentedToAi: session.consentedToAi,
       createdAt: Date.now(),
     });
     await channel.send({
@@ -1187,13 +1187,10 @@ async function handleDmComponent(
     session = dmSession(userId);
   if (i.isStringSelectMenu()) {
     if (i.customId === 'dm:server') {
-      if (
-        !session?.adultConfirmed ||
-        !session.consentedToGemini ||
-        !(await hasDmAiConsent(userId))
-      ) {
+      if (!session?.adultConfirmed || !session.consentedToAi || !(await hasDmAiConsent(userId))) {
         await i.reply({
-          content: 'Confirm the adult-use and Google Gemini processing notice before continuing.',
+          content:
+            'Confirm the adult-use and Cloudflare Workers AI processing notice before continuing.',
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -1239,7 +1236,7 @@ async function handleDmComponent(
         guildId,
         stage: 'log',
         adultConfirmed: true,
-        consentedToGemini: true,
+        consentedToAi: true,
         createdAt: Date.now(),
       });
       await i.update({
@@ -1252,11 +1249,11 @@ async function handleDmComponent(
       return;
     }
     if (i.customId === 'dm:log') {
-      if (!session?.consentedToGemini || !(await hasDmAiConsent(userId))) {
+      if (!session?.consentedToAi || !(await hasDmAiConsent(userId))) {
         dmSessions.delete(userId);
         await i.reply({
           content:
-            'Your Google Gemini consent is no longer active. Start again to review the notice.',
+            'Your AI assistant consent is no longer active. Start again to review the notice.',
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -1291,7 +1288,7 @@ async function handleDmComponent(
         logChannelId: i.values[0],
         stage: 'prompt',
         adultConfirmed: true,
-        consentedToGemini: true,
+        consentedToAi: true,
         createdAt: Date.now(),
       });
       await i.update({
@@ -1322,7 +1319,7 @@ async function handleDmComponent(
       return;
     }
     try {
-      await saveDmAiConsent(userId, '1.1');
+      await saveDmAiConsent(userId, DM_AI_POLICY_VERSION);
     } catch (error) {
       await i.reply({
         content:
@@ -1335,20 +1332,20 @@ async function handleDmComponent(
     dmSessions.set(userId, {
       stage: 'server',
       adultConfirmed: true,
-      consentedToGemini: true,
+      consentedToAi: true,
       createdAt: Date.now(),
     });
     await i.update({
       content:
-        'Thank you. You confirmed that you are 18 or older and agreed to Google Gemini processing. Send a new DM to choose a server.',
+        'Thank you. You confirmed that you are 18 or older and agreed to Cloudflare Workers AI processing. Send a new DM to choose a server.',
       components: [],
     });
     return;
   }
-  if (mode !== 'cancel' && session?.consentedToGemini && !(await hasDmAiConsent(userId))) {
+  if (mode !== 'cancel' && session?.consentedToAi && !(await hasDmAiConsent(userId))) {
     dmSessions.delete(userId);
     await i.update({
-      content: 'Your Google Gemini consent is no longer active. No further action was taken.',
+      content: 'Your AI assistant consent is no longer active. No further action was taken.',
       components: [],
     });
     return;
@@ -1985,6 +1982,100 @@ client.on(Events.InteractionCreate, async (i) => {
     if (await handlePlaybookCommand(i)) return;
     if (await handleSocQueueCommand(i)) return;
     const commandName = normalizeCommand(i.commandName);
+if (commandName === 'antinuke' && i.options.getSubcommand() === 'test-mode') {
+      const guild = i.guild;
+      if (!guild || !isAntiNukeTestModeOwner(i.user.id, guild.ownerId)) {
+        await i.editReply(
+          i.locale.toLowerCase().startsWith('es')
+            ? 'Solo el propietario del servidor puede iniciar o detener el modo de prueba Anti-nuke.'
+            : 'Only the server owner can start or stop Anti-nuke test mode.',
+        );
+        return;
+      }
+      const locale = i.locale.toLowerCase().startsWith('es') ? 'es' : 'en';
+      const settings = await getAntiNukeSettings(guild.id);
+      if (antiNukeTestMode.isActive(guild.id)) {
+        const stopped = antiNukeTestMode.stop(guild.id);
+        if (stopped && settings.logChannelId) {
+          try {
+            const log = await getFixLogChannel(guild, settings.logChannelId);
+            const copy = buildAntiNukeTestModeLogCopy('stopped', locale);
+            await log.send({
+              embeds: [
+                new EmbedBuilder()
+                  .setTitle(copy.title)
+                  .setDescription(copy.description)
+                  .setColor(0x7289da)
+                  .setTimestamp(),
+              ],
+            });
+          } catch (error) {
+            console.warn('Anti-nuke test-mode stop could not be logged:', error);
+          }
+        }
+        await i.editReply(
+          locale === 'es'
+            ? 'Modo de prueba Anti-nuke detenido. No se han aplicado acciones de moderación.'
+            : 'Anti-nuke test mode stopped. No moderation actions were applied.',
+        );
+        return;
+      }
+      if (!settings.enabled) {
+        await i.editReply(
+          locale === 'es'
+            ? 'Activa Anti-nuke primero desde el panel. El modo de prueba no cambia la configuración.'
+            : 'Enable Anti-nuke in the dashboard first. Test mode does not change saved settings.',
+        );
+        return;
+      }
+      if (!settings.logChannelId) {
+        await i.editReply(
+          locale === 'es'
+            ? 'Configura primero un canal de alertas Anti-nuke.'
+            : 'Configure an Anti-nuke alert channel first.',
+        );
+        return;
+      }
+      const log = await getFixLogChannel(guild, settings.logChannelId);
+      const copy = buildAntiNukeTestModeLogCopy('started', locale);
+      await log.send({
+        embeds: [
+          new EmbedBuilder()
+            .setTitle(copy.title)
+            .setDescription(copy.description)
+            .setColor(0xf1c40f)
+            .setTimestamp(),
+        ],
+      });
+      const session = antiNukeTestMode.start(guild.id, i.user.id, (expired) => {
+        const expiredCopy = buildAntiNukeTestModeLogCopy('expired', locale);
+        void log
+          .send({
+            embeds: [
+              new EmbedBuilder()
+                .setTitle(expiredCopy.title)
+                .setDescription(expiredCopy.description)
+                .addFields({
+                  name: locale === 'es' ? 'Duración' : 'Duration',
+                  value: '15 minutes',
+                })
+                .setColor(0x7289da)
+                .setTimestamp(new Date(expired.expiresAt)),
+            ],
+          })
+          .catch((error) => console.warn('Anti-nuke test-mode expiry could not be logged:', error));
+      });
+      await i.editReply(
+        locale === 'es'
+          ? 'Modo de prueba activado durante 15 minutos. El propietario queda incluido en la vigilancia y dry-run está forzado. Caduca <t:' +
+              Math.floor(session.expiresAt / 1000) +
+              ':R>. Ejecuta /antinuke test-mode de nuevo para detenerlo antes.'
+          : 'Test mode enabled for 15 minutes. The owner is included in monitoring and dry-run is forced. Expires <t:' +
+              Math.floor(session.expiresAt / 1000) +
+              ':R>. Run /antinuke test-mode again to stop it early.',
+      );
+      return;
+    }
     if (commandName === 'setup') {
       await handleSetupWizard(i);
       return;
