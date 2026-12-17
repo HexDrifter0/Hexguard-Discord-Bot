@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { getDangerousBotPermissions, getScreenableBotRoles } from '../src/bot-screening.js';
 import { PermissionFlagsBits } from 'discord.js';
 
