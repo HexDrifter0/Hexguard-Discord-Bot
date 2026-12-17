@@ -73,7 +73,7 @@ describe('Anti-nuke case retention', () => {
       'fetch',
       vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
         requests.push({ url: String(input), method: init?.method ?? 'GET' });
-        return new Response('', { status: 204 });
+        return new Response(null, { status: 204 });
       }),
     );
 
