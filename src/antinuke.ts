@@ -158,8 +158,10 @@ export function isAntiNukeTrusted(
   executorId: string,
   ownerId: string,
   trustedUserIds: string[],
+  ownerExempt = true,
 ): boolean {
-  return executorId === ownerId || trustedUserIds.includes(executorId);
+  if (executorId === ownerId) return ownerExempt;
+  return trustedUserIds.includes(executorId);
 }
 
 export class AntiNukeWindow {
