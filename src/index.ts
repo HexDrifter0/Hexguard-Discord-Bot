@@ -2027,7 +2027,8 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     const snap = await collect(i.guild, presences);
-    const result = runAudit(snap, undefined, await getGuildModules(i.guild.id));
+    const auditLocale = i.locale === 'es-ES' ? 'es' : 'en';
+    const result = runAudit(snap, undefined, await getGuildModules(i.guild.id), auditLocale);
     if (commandName === 'audit') {
       const sub = normalizeSubcommand(i.options.getSubcommand());
       const category = sub === 'full' ? null : sub;
@@ -2041,7 +2042,7 @@ client.on(Events.InteractionCreate, async (i) => {
       const pages = buildAuditPages(
         i.guild.name,
         { score: result.score, findings },
-        i.locale.toLowerCase().startsWith('es'),
+        auditLocale === 'es',
       );
       auditReports.set(i.id, { pages, expiresAt: Date.now() + 30 * 60 * 1000 });
       await i.editReply({
