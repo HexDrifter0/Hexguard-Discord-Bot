@@ -416,7 +416,7 @@ async function getDashboardLogChannelId(guildId: string): Promise<string | null>
     getAntiNukeSettings(guildId).catch(() => null),
     getRaidSettings(guildId).catch(() => null),
   ]);
-  return antiNuke?.logChannelId ?? raid?.logChannelId ?? null;
+  return antiNuke?.logChannelId || raid?.logChannelId || null;
 }
 
 export type AntiNukeCaseInput = {
