@@ -712,7 +712,7 @@ export async function undoIncidentRollback(
   for (const [originalId, restoredId] of Object.entries(restoreMap?.channelIdMap ?? {})) {
     if (originalId === restoredId) continue;
     const channel = await guild.channels.fetch(restoredId).catch(() => null);
-    if (!channel || channel.createdTimestamp < startedAt) continue;
+    if (!channel || channel.createdTimestamp === null || channel.createdTimestamp < startedAt) continue;
     if (
       bot &&
       channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) &&
