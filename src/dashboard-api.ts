@@ -1566,7 +1566,7 @@ export function startDashboardServer(
         return;
       }
       const match = url.pathname.match(
-        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|tickets|data|antinuke|antinuke\/cases|presets|presets\/preview|presets\/confirm|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
+        /^\/api\/guilds\/(\d+)(?:\/(settings|history|changes|channels|tickets|data|raid|antinuke|antinuke\/cases|presets|presets\/preview|presets\/confirm|audit|fix\/actions|fix\/preview|fix\/confirm|fix\/undo))?$/,
       );
       if (match) {
         const id = match[1]!,
