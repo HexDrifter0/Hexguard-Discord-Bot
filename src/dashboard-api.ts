@@ -2,7 +2,7 @@ import { DM_AI_POLICY_VERSION } from './dm-assistant.js';
 import { BUILD_INFO, runtimeStatus } from './build-info.js';
 import type { SecurityTactic } from './tactics.js';
 import { getCounterBaselineSuggestions } from './counter-baselines.js';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import {
   decryptDashboardSession,
   encryptDashboardSession,
