@@ -378,10 +378,10 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         kick_on_timeout: false,
         updated_by: i.user.id,
       });
-      await db(
-        'join_gate_pending?guild_id=eq.' + encodeURIComponent(guild.id),
-        { method: 'DELETE', headers: { Prefer: 'return=minimal' } },
-      );
+      await db('join_gate_pending?guild_id=eq.' + encodeURIComponent(guild.id), {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' },
+      });
       await i.editReply(
         'Join Gate disabled. Pending was removed from current members; the role itself was retained for manual reuse.',
       );
