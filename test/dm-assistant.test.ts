@@ -42,6 +42,7 @@ describe('DM assistant safety policy', () => {
   it('keeps the privacy policy age section accurate and at version 1.5', () => {
     const privacy = readFileSync(new URL('../docs/privacy.html', import.meta.url), 'utf8');
     const ageSection = privacy.split('<h2 data-en="9. Age requirements"')[1]?.split('<h2 data-en="10. Changes to this policy"')[0];
+    const changesSection = privacy.split('<h2 data-en="10. Changes to this policy"')[1]?.split('<p class="contact-line"')[0];
 
     expect(ageSection).toBeDefined();
     expect(ageSection).not.toContain('The assistant is currently disabled and is not offered.');
@@ -50,8 +51,9 @@ describe('DM assistant safety policy', () => {
     expect(privacy).toContain('data-es="Versión 1.5 · Vigente desde el 17 de diciembre de 2026"');
     expect(ageSection).toContain('users aged 14 or over');
     expect(ageSection).toContain('usuarios de 14 años o más');
-    expect(ageSection).toContain('Version 1.5, effective 17 December 2026.');
-    expect(ageSection).toContain('Versión 1.5, vigente desde el 17 de diciembre de 2026.');
+    expect(changesSection).toContain('data-en="Version 1.5, effective 17 December 2026. This policy will be updated when the code, providers or data practices materially change."');
+    expect(changesSection).toContain('data-es="Versión 1.5, vigente desde el 17 de diciembre de 2026. Esta política se actualizará cuando cambien de forma sustancial el código, los proveedores o las prácticas de tratamiento."');
+    expect(changesSection).toContain('Version 1.5, effective 17 December 2026.');
   });
 
   it('uses DMs without the Message Content privileged intent', () => {
