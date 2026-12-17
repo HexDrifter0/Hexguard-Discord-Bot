@@ -527,7 +527,7 @@ describe('DM assistant consent records', () => {
         headers: new Headers(init?.headers),
         body: typeof init?.body === 'string' ? JSON.parse(init.body) : {},
       });
-      return new Response('', { status: 204 });
+      return new Response(null, { status: 204 });
     }));
     await saveDmAiConsent('123456789012345678', '1.1');
     expect(requests).toHaveLength(1);
@@ -548,9 +548,11 @@ describe('DM assistant consent records', () => {
     const requests: Array<{ url: string; method: string }> = [];
     vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       requests.push({ url: String(input), method: init?.method ?? 'GET' });
-      return new Response(init?.method === 'GET' ? '[{"user_id":"123456789012345678"}]' : '', {
-        status: 200,
-      });
+      const method = init?.method ?? 'GET';
+      return new Response(
+        method === 'GET' ? '[{"user_id":"123456789012345678"}]' : null,
+        { status: method === 'DELETE' ? 204 : 200 },
+      );
     }));
     const { hasDmAiConsent: hasConsent, revokeDmAiConsent: revokeConsent } =
       await import('../src/dashboard-api.js');
