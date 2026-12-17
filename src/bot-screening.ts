@@ -156,6 +156,7 @@ export async function restoreExactRoles(
   member: GuildMember,
   roleIds: string[],
   actorId: string,
+  reason = 'Bot Screening approved by server owner ' + actorId,
 ): Promise<{ unavailable: string[] }> {
   const latest = await member.fetch();
   const highest = latest.guild.members.me?.roles.highest;
@@ -167,7 +168,7 @@ export async function restoreExactRoles(
     (id) => !unavailable.includes(id) && !latest.roles.cache.has(id),
   );
   if (restorable.length) {
-    await latest.roles.add(restorable, 'Bot Screening approved by server owner ' + actorId);
+    await latest.roles.add(restorable, reason);
   }
   return { unavailable };
 }
