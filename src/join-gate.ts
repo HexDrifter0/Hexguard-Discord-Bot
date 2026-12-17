@@ -45,7 +45,7 @@ export function getJoinGatePendingCutoff(now = new Date()) {
   ).toISOString();
 }
 
-async function purgeExpiredPending(now = new Date()) {
+export async function purgeExpiredJoinGatePending(now = new Date()) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
   await db(
     'join_gate_pending?pending_since=lt.' + encodeURIComponent(getJoinGatePendingCutoff(now)),
@@ -109,7 +109,7 @@ async function addPending(guildId: string, userId: string) {
   });
 }
 
-async function removePending(guildId: string, userId: string) {
+export async function removePending(guildId: string, userId: string) {
   await db(
     'join_gate_pending?guild_id=eq.' +
       encodeURIComponent(guildId) +
@@ -238,7 +238,7 @@ export function registerJoinGate(client: Client) {
   });
   client.once(Events.ClientReady, () => {
     const sweep = async () => {
-      await purgeExpiredPending().catch((error) =>
+      await purgeExpiredJoinGatePending().catch((error) =>
         console.error('Join Gate retention cleanup failed:', error),
       );
       await processTimeouts(client).catch((error) =>
