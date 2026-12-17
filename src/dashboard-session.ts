@@ -22,7 +22,9 @@ const SESSION_TAG_BYTES = 16;
 
 function deriveSessionKey(secret: string): Buffer {
   if (!secret) throw new Error('SESSION_SECRET is required');
-  return Buffer.from(hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.alloc(0), SESSION_INFO, 32));
+  return Buffer.from(
+    hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.alloc(0), SESSION_INFO, 32),
+  );
 }
 
 export function hashSessionCookie(cookie: string): string {
@@ -48,7 +50,9 @@ export function encryptDashboardSession(
   ].join('.');
 }
 
-export function decryptDashboardSession<T extends DashboardSessionPayload = DashboardSessionPayload>(
+export function decryptDashboardSession<
+  T extends DashboardSessionPayload = DashboardSessionPayload,
+>(
   cookie: string,
   secret: string,
   now = Date.now(),
@@ -67,7 +71,9 @@ export function decryptDashboardSession<T extends DashboardSessionPayload = Dash
     }
     const decipher = createDecipheriv('aes-256-gcm', deriveSessionKey(secret), iv);
     decipher.setAuthTag(tag);
-    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
+      'utf8',
+    );
     const value = JSON.parse(plaintext) as T;
     if (
       !value ||
