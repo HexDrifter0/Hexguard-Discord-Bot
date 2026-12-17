@@ -1,7 +1,5 @@
 import {
   ChannelType,
-  MessageFlags,
-  PermissionFlagsBits,
   type ChatInputCommandInteraction,
   type Client,
   type Guild,
@@ -277,4 +275,3 @@ export async function maintainDailySnapshots(client: Client) {
   }
 }
 
-export const snapshotManagePermission = PermissionFlagsBits.ManageGuild;
