@@ -81,9 +81,9 @@ describe("dashboard security summary", () => {
     document.querySelector('[data-module-target="presets"]').click();
     document.querySelector('[data-security-preset="protect"]').click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const confirm = document.querySelector(".fix-preview button.primary");
+    const confirm = document.querySelector("#security-presets .fix-preview button.primary");
     const checkbox = document.getElementById("security-preset-confirm-check");
-    expect(document.querySelector(".fix-preview").textContent).toContain("remove-roles");
+    expect(document.querySelector("#security-presets .fix-preview").textContent).toContain("remove-roles");
     expect(confirm.disabled).toBe(true);
     expect(calls.some(call => call.url === "/api/guilds/123/presets/preview" && call.options.method === "POST")).toBe(true);
     expect(calls.some(call => call.url === "/api/guilds/123/presets/confirm")).toBe(false);
@@ -124,7 +124,7 @@ describe("dashboard security summary", () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     const preview = calls.find(call => call.url === "/api/guilds/123/presets/preview");
     expect(JSON.parse(preview.options.body).preset).toBe("previous");
-    expect(dom.window.document.querySelector(".fix-preview").textContent).toContain("Restore previous configuration");
+    expect(dom.window.document.querySelector("#security-presets .fix-preview").textContent).toContain("Restore previous configuration");
     dom.window.close();
   });
 
@@ -224,7 +224,8 @@ describe("dashboard module settings", () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     const { document } = dom.window;
     expect([...document.querySelectorAll("[data-module]")].map(input => input.dataset.module)).toEqual(["roles", "channels", "settings", "bots", "webhooks"]);
-    expect(document.querySelectorAll(".coming-soon")).toHaveLength(0);
+    expect(document.querySelectorAll(".coming-soon")).toHaveLength(1);
+    expect([...document.querySelectorAll(".coming-soon")].map(card => card.querySelector("h3").textContent)).toEqual(["Anti-raid"]);
     expect(document.querySelector('[data-module-target="presets"]')).not.toBeNull();
     expect(document.querySelector('[data-module-panel="presets"]')).not.toBeNull();
     expect(document.querySelectorAll("[data-security-preset]")).toHaveLength(4);
