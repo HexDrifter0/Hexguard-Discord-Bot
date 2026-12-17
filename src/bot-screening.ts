@@ -287,11 +287,29 @@ export async function handleBotScreeningCommand(i: ChatInputCommandInteraction):
   const spanish = i.locale.toLowerCase().startsWith('es');
   await i.editReply(
     (spanish ? 'Bot Screening ' : 'Bot Screening ') +
-      (settings.enabled ? (spanish ? 'activado' : 'enabled') : (spanish ? 'desactivado' : 'disabled')) +
+      (settings.enabled
+        ? spanish
+          ? 'activado'
+          : 'enabled'
+        : spanish
+          ? 'desactivado'
+          : 'disabled') +
       (spanish ? '. Modo: ' : '. Mode: ') +
-      (settings.autoQuarantine ? (spanish ? 'cuarentena (activación expresa)' : 'quarantine (opt-in)') : (spanish ? 'solo alertas' : 'alert only')) +
+      (settings.autoQuarantine
+        ? spanish
+          ? 'cuarentena (activación expresa)'
+          : 'quarantine (opt-in)'
+        : spanish
+          ? 'solo alertas'
+          : 'alert only') +
       (spanish ? '. Los bots añadidos por el propietario ' : '. Bots added by the owner are ') +
-      (settings.ignoreOwnerAdded ? (spanish ? 'se excluyen de acciones automáticas.' : 'excluded from automatic actions.') : (spanish ? 'no se excluyen.' : 'not excluded.')),
+      (settings.ignoreOwnerAdded
+        ? spanish
+          ? 'se excluyen de acciones automáticas.'
+          : 'excluded from automatic actions.'
+        : spanish
+          ? 'no se excluyen.'
+          : 'not excluded.'),
   );
   return true;
 }
