@@ -4,6 +4,7 @@ import {
   MAX_SNAPSHOT_BYTES,
   SNAPSHOT_RETENTION_COUNT,
   isDailySnapshotDue,
+  isRoleOverwrite,
   snapshotByteSize,
 } from '../src/snapshots.js';
 
@@ -14,6 +15,11 @@ describe('daily structure snapshots', () => {
     expect(isDailySnapshotDue('2026-12-17T00:00:00.000Z', now)).toBe(false);
     expect(isDailySnapshotDue('2026-12-16T11:59:59.000Z', now)).toBe(true);
     expect(DAILY_SNAPSHOT_INTERVAL_MS).toBe(24 * 60 * 60 * 1000);
+  });
+
+  it('excludes member-targeted overwrites from structure-only backups', () => {
+    expect(isRoleOverwrite(0)).toBe(true);
+    expect(isRoleOverwrite(1)).toBe(false);
   });
 
   it('sets a bounded JSON payload and seven-snapshot retention policy', () => {
