@@ -271,11 +271,14 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
         current = await getRaidSettings(guild.id);
       if (sub === 'on') {
         const requested = i.options.getChannel('log_channel');
-        const log =
+        const selectedLog =
           requested ??
           (current.logChannelId
             ? await guild.channels.fetch(current.logChannelId).catch(() => null)
             : guild.systemChannel);
+        const log = selectedLog
+          ? await guild.channels.fetch(selectedLog.id).catch(() => null)
+          : null;
         if (
           !log ||
           (log.type !== ChannelType.GuildText && log.type !== ChannelType.GuildAnnouncement)
