@@ -38,6 +38,9 @@ describe('self-service privacy deletion', () => {
     const ghostPingSettings = requests.find((request) =>
       request.url.includes('/ghost_ping_settings?updated_by='),
     );
+    const joinGatePending = requests.find((request) =>
+      request.url.includes('/join_gate_pending?user_id='),
+    );
 
     const playbookActor = requests.find((request) =>
       request.url.includes('/security_playbooks?actor_id='),
@@ -63,6 +66,7 @@ describe('self-service privacy deletion', () => {
       method: 'PATCH',
       body: { updated_by: 'deleted-user' },
     });
+    expect(joinGatePending).toMatchObject({ method: 'DELETE' });
     expect(
       requests.some(
         (request) =>
