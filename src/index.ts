@@ -53,7 +53,11 @@ import {
   isAntiNukeMemberTrusted,
   type AntiNukeResponseAction,
 } from './antinuke-actions.js';
-import { AntiNukeTestModeManager, buildAntiNukeTestModeLogCopy, isAntiNukeTestModeOwner } from './antinuke-test-mode.js';
+import {
+  AntiNukeTestModeManager,
+  buildAntiNukeTestModeLogCopy,
+  isAntiNukeTestModeOwner,
+} from './antinuke-test-mode.js';
 import {
   AntiNukeWindow,
   getAntiNukeSeverity,
@@ -318,12 +322,14 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     if (
       !executorId ||
       isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds, !testMode)
-    ) return;
+    )
+      return;
     const executor = await guild.members.fetch(executorId).catch(() => null);
     if (
       executor &&
       isAntiNukeMemberTrusted(executor, guild.ownerId, settings.trustedRoleIds, !testMode)
-    ) return;
+    )
+      return;
     const alert = antiNukeWindow.record(
       guild.id,
       executorId,
