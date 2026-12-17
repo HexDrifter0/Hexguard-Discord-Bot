@@ -120,7 +120,12 @@ const MAX_ENTRIES_PER_ACTOR = 100;
 const ENTRY_TTL_MS = 15 * 60_000;
 
 function compactAuditValue(value: unknown): unknown {
-  if (value === undefined || value === null || typeof value === 'number' || typeof value === 'boolean') {
+  if (
+    value === undefined ||
+    value === null ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
     return value;
   }
   try {
@@ -686,10 +691,12 @@ export async function undoIncidentRollback(
   data: Record<string, unknown>,
 ): Promise<IncidentRollbackUndoResult> {
   const startedAt = typeof data.startedAt === 'number' ? data.startedAt : Date.now();
-  const restoreMap = data.restoration as {
-    roleIdMap?: Record<string, string>;
-    channelIdMap?: Record<string, string>;
-  } | undefined;
+  const restoreMap = data.restoration as
+    | {
+        roleIdMap?: Record<string, string>;
+        channelIdMap?: Record<string, string>;
+      }
+    | undefined;
   const bot = guild.members.me;
   let removedRestoredRoles = 0;
   let removedRestoredChannels = 0;
@@ -699,14 +706,23 @@ export async function undoIncidentRollback(
     if (originalId === restoredId) continue;
     const channel = await guild.channels.fetch(restoredId).catch(() => null);
     if (!channel || channel.createdTimestamp < startedAt) continue;
-    if (bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
+    if (
+      bot &&
+      channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) &&
+      'delete' in channel
+    ) {
       try {
-        await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> })
-          .delete('Undo Hexguard automatic incident rollback');
+        await (
+          channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }
+        ).delete('Undo Hexguard automatic incident rollback');
         removedRestoredChannels++;
       } catch (error) {
-        failures.push('Undo channel ' + restoredId + ': ' +
-          (error instanceof Error ? error.message : 'Discord API error'));
+        failures.push(
+          'Undo channel ' +
+            restoredId +
+            ': ' +
+            (error instanceof Error ? error.message : 'Discord API error'),
+        );
       }
     } else {
       failures.push('Undo channel ' + restoredId + ': missing Manage Channels');
@@ -723,8 +739,12 @@ export async function undoIncidentRollback(
         await role.delete('Undo Hexguard automatic incident rollback');
         removedRestoredRoles++;
       } catch (error) {
-        failures.push('Undo role ' + restoredId + ': ' +
-          (error instanceof Error ? error.message : 'Discord API error'));
+        failures.push(
+          'Undo role ' +
+            restoredId +
+            ': ' +
+            (error instanceof Error ? error.message : 'Discord API error'),
+        );
       }
     } else {
       failures.push('Undo role ' + restoredId + ': managed or above Hexguard');

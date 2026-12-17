@@ -52,7 +52,9 @@ describe('slash command registry', () => {
       'cleanup',
       'cleanup_and_restore',
     ]);
-    expect(json.options?.find((option) => option.name === 'test-mode')?.name_localizations?.['es-ES']).toBe('modo_prueba');
+    expect(
+      json.options?.find((option) => option.name === 'test-mode')?.name_localizations?.['es-ES'],
+    ).toBe('modo_prueba');
     expect(commands).toContain(antiNukeCommand);
   });
 
