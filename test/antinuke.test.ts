@@ -25,9 +25,9 @@ describe('Anti-nuke alert classification', () => {
       [AuditLogEvent.WebhookCreate, 'webhook-create'],
     ] as const;
     for (const [action, kind] of actions) {
-      expect(
-        classifyAntiNukeEntry({ action, changes: [] } as never, guild),
-      ).toMatchObject({ kind });
+      expect(classifyAntiNukeEntry({ action, changes: [] } as never, guild)).toMatchObject({
+        kind,
+      });
     }
   });
 
@@ -114,9 +114,11 @@ describe('Anti-nuke rolling thresholds and cooldown', () => {
     const tracker = new AntiNukeWindow();
     expect(tracker.record('guild', 'actor', 'channel-delete', settings, 1_000)).toBeNull();
     expect(tracker.record('guild', 'actor', 'channel-delete', settings, 10_000)).toBeNull();
-    expect(
-      tracker.record('guild', 'actor', 'channel-delete', settings, 20_000),
-    ).toMatchObject({ count: 3, threshold: 3, immediate: false });
+    expect(tracker.record('guild', 'actor', 'channel-delete', settings, 20_000)).toMatchObject({
+      count: 3,
+      threshold: 3,
+      immediate: false,
+    });
   });
 
   it('prunes events outside the sliding window and applies per-executor cooldowns', () => {
@@ -124,18 +126,12 @@ describe('Anti-nuke rolling thresholds and cooldown', () => {
     tracker.record('guild', 'actor', 'role-delete', settings, 1_000);
     tracker.record('guild', 'actor', 'role-delete', settings, 2_000);
     tracker.record('guild', 'actor', 'role-delete', settings, 3_000);
-    expect(
-      tracker.record('guild', 'actor', 'role-delete', settings, 64_000),
-    ).toBeNull();
-    expect(
-      tracker.record('guild', 'actor', 'role-delete', settings, 65_000),
-    ).toBeNull();
-    expect(
-      tracker.record('guild', 'actor', 'role-delete', settings, 66_000),
-    ).toMatchObject({ count: 3 });
-    expect(
-      tracker.record('guild', 'actor', 'role-delete', settings, 67_000),
-    ).toBeNull();
+    expect(tracker.record('guild', 'actor', 'role-delete', settings, 64_000)).toBeNull();
+    expect(tracker.record('guild', 'actor', 'role-delete', settings, 65_000)).toBeNull();
+    expect(tracker.record('guild', 'actor', 'role-delete', settings, 66_000)).toMatchObject({
+      count: 3,
+    });
+    expect(tracker.record('guild', 'actor', 'role-delete', settings, 67_000)).toBeNull();
   });
 
   it('alerts immediately for bot additions and permission grants, subject to cooldown', () => {
@@ -187,7 +183,9 @@ describe('Anti-nuke rolling thresholds and cooldown', () => {
         locale,
       );
       expect(embed.toJSON().fields?.every((field) => !/<@!?\d+>/.test(field.value))).toBe(true);
-      expect(embed.toJSON().description).toContain(locale === 'es' ? 'no aplica castigos' : 'does not punish');
+      expect(embed.toJSON().description).toContain(
+        locale === 'es' ? 'no aplica castigos' : 'does not punish',
+      );
     }
   });
 });
@@ -257,7 +255,6 @@ describe('Anti-nuke dashboard validation', () => {
   });
 });
 
-
 describe('Anti-nuke severity', () => {
   it('classifies mass bans/kicks as S1', async () => {
     const { getAntiNukeSeverity } = await import('../src/antinuke.js');
@@ -274,7 +271,6 @@ describe('Anti-nuke severity', () => {
     expect(getAntiNukeSeverity({ kind: 'webhook-create', count: 1, threshold: 1 })).toBe('S4');
   });
 });
-
 
 describe('Anti-nuke owner follow-up helpers', () => {
   it('sends a reminder only while a case is pending and not already reminded', async () => {
