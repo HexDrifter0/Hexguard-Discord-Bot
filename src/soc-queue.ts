@@ -357,7 +357,7 @@ export async function syncSocQueuePanel(guild: Guild) {
   const metrics = await getSocQueueMetrics(guild.id);
   const payload = {
     embeds: [buildSocQueueMetricsEmbed(metrics)],
-    allowedMentions: { parse: [] as string[] },
+    allowedMentions: { parse: [] as const },
   };
   const existing = settings.soc_queue_panel_message_id
     ? await channel.messages.fetch(settings.soc_queue_panel_message_id).catch((error) => {
