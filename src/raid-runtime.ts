@@ -85,7 +85,7 @@ async function safeRecordRaidEvent(
   actorId: string | null = null,
 ) {
   try {
-    await safeRecordRaidEvent(guildId, eventType, details, actorId);
+    await recordRaidEvent(guildId, eventType, details, actorId);
   } catch (error) {
     console.error('Could not persist Raid Mode event ' + eventType + ' for guild ' + guildId, error);
   }
