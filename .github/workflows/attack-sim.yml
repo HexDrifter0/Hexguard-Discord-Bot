@@ -35,7 +35,7 @@ jobs:
       - run: npm ci
       - name: Run Test Lab simulator
         env:
-          ATTACK_SIM_TOKEN: \${{ secrets.ATTACK_SIM_TOKEN }}
-          ATTACK_SIM_SCENARIO: \${{ inputs.scenario }}
-          ATTACK_SIM_IDS: \${{ inputs.ids }}
+          ATTACK_SIM_TOKEN: ${{ secrets.ATTACK_SIM_TOKEN }}
+          ATTACK_SIM_SCENARIO: ${{ inputs.scenario }}
+          ATTACK_SIM_IDS: ${{ inputs.ids }}
         run: node tools/attack-sim/attack.mjs --guild-id 1583030263045431399 --scenario "$ATTACK_SIM_SCENARIO" --ids "$ATTACK_SIM_IDS"
