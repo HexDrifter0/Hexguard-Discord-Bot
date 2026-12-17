@@ -52,20 +52,20 @@ describe('Anti-nuke counter baseline sampling', () => {
         {
           event_kind: 'channel-delete',
           sample_buckets: 25,
-          average_events_per_active_minute: 2.4,
-          stddev_events_per_active_minute: 0.5,
+          average_events_per_minute: 2.4,
+          stddev_events_per_minute: 0.5,
         },
         {
           event_kind: 'role-delete',
           sample_buckets: 19,
-          average_events_per_active_minute: 2,
-          stddev_events_per_active_minute: 0.2,
+          average_events_per_minute: 2,
+          stddev_events_per_minute: 0.2,
         },
         {
           event_kind: 'bot-add',
           sample_buckets: 40,
-          average_events_per_active_minute: 3,
-          stddev_events_per_active_minute: 1,
+          average_events_per_minute: 3,
+          stddev_events_per_minute: 1,
         },
       ]), { status: 200 }),
     ));
