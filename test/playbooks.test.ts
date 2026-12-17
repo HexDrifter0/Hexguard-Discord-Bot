@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildPlaybookPlan, getPlaybookTactic, isSameRoleSnapshot } from '../src/playbooks.js';
 
@@ -25,5 +26,16 @@ describe('playbook apply and undo UX', () => {
     expect(source).toContain("setCustomId('playbook:apply:' + i.id)");
     expect(source).toContain("setCustomId('playbook:confirm:' + id)");
     expect(source).toContain("buttonRow('playbook:undo:' + run.id");
+  });
+});
+
+describe('/playbook undo command', () => {
+  it('exposes an undo subcommand and resolves a stored run ID', () => {
+    const commands = readFileSync(new URL('../src/commands.ts', import.meta.url), 'utf8');
+    const source = readFileSync(new URL('../src/playbooks.ts', import.meta.url), 'utf8');
+    expect(commands).toContain(".setName('undo')");
+    expect(commands).toContain(".setName('run_id')");
+    expect(source).toContain("if (subcommand === 'undo')");
+    expect(source).toContain("getRun(runId, guild.id)");
   });
 });
