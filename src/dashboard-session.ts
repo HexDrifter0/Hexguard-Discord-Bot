@@ -109,7 +109,7 @@ export function verifyOAuthState(
     const parts = cookie.split('.');
     if (parts.length !== 3) return false;
     const [state, expiry, encodedMac] = parts;
-    if (!state || state !== expectedState || !/^\\d+$/.test(expiry) || !encodedMac) return false;
+    if (!state || state !== expectedState || !/^\d+$/.test(expiry) || !encodedMac) return false;
     const expiresAt = Number(expiry);
     if (!Number.isSafeInteger(expiresAt) || expiresAt <= now) return false;
     const supplied = Buffer.from(encodedMac, 'base64url');
