@@ -24,11 +24,14 @@ const THRESHOLD_EVENT_KINDS = new Set<CounterBaselineSuggestion['eventKind']>([
   'ban-kick',
 ]);
 let missingSchemaWarningShown = false;
+let lastSampleFailureWarningAt = 0;
 
 async function db(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error('Supabase service-role configuration is required for counter baselines.');
+  if (!base || !key) {
+    throw new Error('Supabase service-role configuration is required for counter baselines.');
+  }
   const response = await fetch(base.replace(/\/$/, '') + '/rest/v1/' + path, {
     ...init,
     headers: {
@@ -101,7 +104,11 @@ export async function recordCounterBaselineEvent(
       warnMissingSchemaOnce(error);
       return false;
     }
-    throw error;
+    if (Date.now() - lastSampleFailureWarningAt > 60_000) {
+      lastSampleFailureWarningAt = Date.now();
+      console.warn('Anti-nuke counter baseline sample could not be recorded:', error);
+    }
+    return false;
   }
 }
 
@@ -129,7 +136,12 @@ export async function getCounterBaselineSuggestions(
       }
       const average = Number(row.average_events_per_minute);
       const deviation = Number(row.stddev_events_per_minute);
-      if (!Number.isFinite(average) || average < 0 || !Number.isFinite(deviation) || deviation < 0) {
+      if (
+        !Number.isFinite(average) ||
+        average < 0 ||
+        !Number.isFinite(deviation) ||
+        deviation < 0
+      ) {
         return [];
       }
       return [
