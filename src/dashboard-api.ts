@@ -522,6 +522,19 @@ type UserDataDeletionOperation = {
   body?: Record<string, unknown>;
 };
 
+export const ANTINUKE_CASE_RETENTION_DAYS = 90;
+
+export async function deleteExpiredAntiNukeCases(now = new Date()) {
+  const cutoff = new Date(
+    now.getTime() - ANTINUKE_CASE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+  await db('antinuke_cases?created_at=lt.' + encodeURIComponent(cutoff), {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' },
+  });
+  return cutoff;
+}
+
 export async function deleteUserData(userId: string) {
   const id = encodeURIComponent(userId);
   const operations: UserDataDeletionOperation[] = [
@@ -552,26 +565,22 @@ export async function deleteUserData(userId: string) {
       method: 'DELETE',
     },
     {
-      label: 'antinuke_cases',
-      path:
-        'antinuke_cases?or=' +
-        encodeURIComponent(
-          '(executor_id.eq.' +
-            userId +
-            ',target_id.eq.' +
-            userId +
-            ',owner_responded_by.eq.' +
-            userId +
-            ',reverted_by.eq.' +
-            userId +
-            ')',
-        ),
-      method: 'DELETE',
+      label: 'antinuke_cases owner response reference',
+      path: 'antinuke_cases?owner_responded_by=eq.' + id,
+      method: 'PATCH',
+      body: { owner_responded_by: 'deleted-user' },
     },
     {
-      label: 'dashboard_change_history',
+      label: 'antinuke_cases reversion reference',
+      path: 'antinuke_cases?reverted_by=eq.' + id,
+      method: 'PATCH',
+      body: { reverted_by: 'deleted-user' },
+    },
+    {
+      label: 'dashboard_change_history actor reference',
       path: 'dashboard_change_history?actor_id=eq.' + id,
-      method: 'DELETE',
+      method: 'PATCH',
+      body: { actor_id: 'deleted-user', actor_username: null },
     },
     {
       label: 'guild_settings editor reference',
