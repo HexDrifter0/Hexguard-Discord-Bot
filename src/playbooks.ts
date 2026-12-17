@@ -436,7 +436,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   if (i.commandName !== 'playbook') return false;
 
   const guild = i.guild;
-  const isSpanish = i.locale === 'es-ES';
+  const isSpanish = i.locale.toLowerCase().startsWith('es');
   if (!guild) {
     await i.editReply(
       isSpanish ? 'Este comando requiere un servidor.' : 'This command requires a server.',
@@ -458,7 +458,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
 
   const subcommand = i.options.getSubcommand();
   if (subcommand === 'undo') {
-    const spanish = i.locale === 'es-ES';
+    const spanish = i.locale.toLowerCase().startsWith('es');
     try {
       const runId = i.options.getString('run_id', true);
       const run = await getRun(runId, guild.id);
@@ -626,7 +626,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
 
 export async function handlePlaybookButton(i: ButtonInteraction) {
   const [, mode, id] = i.customId.split(':');
-  const isSpanish = i.locale === 'es-ES';
+  const isSpanish = i.locale.toLowerCase().startsWith('es');
   if (!i.guild || !canManage(i)) {
     await i.reply({
       content: isSpanish
@@ -662,7 +662,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
 
   if (mode === 'apply') {
     const entry = pending.get(id);
-    const spanish = i.locale === 'es-ES';
+    const spanish = i.locale.toLowerCase().startsWith('es');
     if (
       !entry ||
       entry.guildId !== i.guild.id ||
@@ -761,7 +761,10 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         applied_steps: [...applied],
       });
 
-      const label = getDefinition(entry.key, i.locale === 'es-ES' ? 'es' : 'en').label;
+      const label = getDefinition(
+        entry.key,
+        i.locale.toLowerCase().startsWith('es') ? 'es' : 'en',
+      ).label;
       await i.message.edit({
         content:
           (isSpanish ? 'Playbook aplicado: ' : 'Playbook applied: ') +
