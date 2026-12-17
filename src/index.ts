@@ -90,7 +90,12 @@ import {
   setupTicketPanels,
   updateTicketDepartmentStatusCommand,
 } from './tickets-interactions.js';
-import { handleSocQueueButton, handleSocQueueCommand } from './soc-queue.js';
+import {
+  handleSocQueueButton,
+  handleSocQueueCommand,
+  purgeExpiredSocQueueMessages,
+  syncSocQueuePanel,
+} from './soc-queue.js';
 import { handleRaidCommand, registerRaidProtection } from './raid-runtime.js';
 import { handlePlaybookButton, handlePlaybookCommand } from './playbooks.js';
 import { findMatchingDeleteExecutor, GhostPingMonitor } from './ghost-pings.js';
@@ -152,6 +157,18 @@ client.once(Events.ClientReady, async (c) => {
   };
   purgeExpiredCounterSamples();
   setInterval(purgeExpiredCounterSamples, 60 * 60 * 1000).unref();
+  const maintainSocQueue = () => {
+    void purgeExpiredSocQueueMessages(c).catch((error) => {
+      console.error('SOC queue 45-day retention cleanup failed:', error);
+    });
+    for (const guild of c.guilds.cache.values()) {
+      void syncSocQueuePanel(guild).catch((error) => {
+        console.error('SOC queue metrics panel refresh failed for ' + guild.id + ':', error);
+      });
+    }
+  };
+  maintainSocQueue();
+  setInterval(maintainSocQueue, 60 * 60 * 1000).unref();
 
   const savedGhostPingSettings = await getGhostPingSettings();
   for (const setting of savedGhostPingSettings) {
