@@ -478,7 +478,7 @@ describe('server data deletion', () => {
         body: JSON.stringify({ confirmation: 'Test server' }),
       });
       expect(unauthorized.status).toBe(403);
-      expect(deletes).toHaveLength(13);
+      expect(deletes).toHaveLength(15);
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
