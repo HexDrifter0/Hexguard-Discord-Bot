@@ -661,12 +661,12 @@ export async function deleteUserData(userId: string) {
       body: { updated_by: 'deleted-user' },
     },
     {
-    {
       label: 'guild_security_presets editor reference',
       path: 'guild_security_presets?updated_by=eq.' + id,
       method: 'PATCH',
       body: { updated_by: 'deleted-user' },
     },
+    {
       label: 'antinuke_settings editor reference',
       path: 'antinuke_settings?updated_by=eq.' + id,
       method: 'PATCH',
