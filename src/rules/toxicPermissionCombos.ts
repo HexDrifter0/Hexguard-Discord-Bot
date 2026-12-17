@@ -66,7 +66,8 @@ export const toxicPermissionCombos: Rule = {
         findings.push(
           makeFinding(
             'Manage Roles en rol alto / Manage Roles on a high role',
-            `Rol ${role.name}: gestiona roles inferiores. / Role ${role.name}: manages lower roles.`,
+            `Rol ${role.name}: gestiona roles inferiores. / ` +
+              `Role ${role.name}: manages lower roles.`,
             'Limita su alcance y miembros. / Limit its scope and members.',
             role.id,
           ),
