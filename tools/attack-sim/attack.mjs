@@ -120,7 +120,9 @@ async function getRaidChannel(guild, log) {
   const matches = guild.channels.cache.filter(
     (channel) => channel.name === 'sim-raid' && channel.type === ChannelType.GuildText,
   );
-  if (matches.size > 1) throw new Error('Multiple sim-raid channels found; refusing ambiguous target.');
+  if (matches.size > 1) {
+    throw new Error('Multiple sim-raid channels found; refusing ambiguous target.');
+  }
   if (matches.size === 1) return matches.first();
 
   const created = await attempt(log, 'channel.create', { name: 'sim-raid' }, () =>
@@ -183,7 +185,11 @@ async function runNukeScenario(name, guild, ids, log) {
   }
 
   if (name === 'admin-grant') {
-    await attempt(log, 'role.create.admin', { name: 'sim-admin', permissions: 'Administrator' }, () =>
+    await attempt(
+      log,
+      'role.create.admin',
+      { name: 'sim-admin', permissions: 'Administrator' },
+      () =>
       guild.roles.create({
         name: 'sim-admin',
         permissions: [PermissionFlagsBits.Administrator],
@@ -289,7 +295,11 @@ async function runRaidScenario(name, guild, ids, log) {
       for (let i = 1; i <= 5; i += 1) {
         await attempt(log, 'raid.mentions.users', { index: i, userIds: ids }, () =>
           channel.send({
-            content: '[ATTACK-SIM] controlled user mention ' + i + '/5 ' + ids.map((id) => '<@' + id + '>').join(' '),
+            content:
+              '[ATTACK-SIM] controlled user mention ' +
+              i +
+              '/5 ' +
+              ids.map((id) => '<@' + id + '>').join(' '),
             allowedMentions: { users: ids },
           }),
         );
@@ -327,7 +337,11 @@ async function runRaidScenario(name, guild, ids, log) {
     if (existing.some((hook) => hook.name === 'sim-raid-hook')) {
       throw new Error('sim-raid-hook already exists; refusing to reuse an existing webhook.');
     }
-    const created = await attempt(log, 'raid.webhook.create', { channelId: channel.id, name: 'sim-raid-hook' }, () =>
+    const created = await attempt(
+      log,
+      'raid.webhook.create',
+      { channelId: channel.id, name: 'sim-raid-hook' },
+      () =>
       channel.createWebhook({ name: 'sim-raid-hook', reason: 'attack-sim test' }),
     );
     if (!created.ok) return;
@@ -352,7 +366,11 @@ async function runRaidScenario(name, guild, ids, log) {
     for (let i = 1; i <= 3; i += 1) {
       const sent = await attempt(log, 'ghost-ping.message', { index: i, userIds: ids }, () =>
         channel.send({
-          content: '[ATTACK-SIM] temporary mention ' + i + '/3 ' + ids.map((id) => '<@' + id + '>').join(' '),
+          content:
+            '[ATTACK-SIM] temporary mention ' +
+            i +
+            '/3 ' +
+            ids.map((id) => '<@' + id + '>').join(' '),
           allowedMentions: { users: ids },
         }),
       );
@@ -471,7 +489,9 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   const token = process.env.ATTACK_SIM_TOKEN;
   if (!token) throw new Error('ATTACK_SIM_TOKEN is not set.');
-  const client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages] });
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
+  });
   try {
     await client.login(token);
     if (!client.isReady()) await once(client, Events.ClientReady);
