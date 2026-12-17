@@ -1,0 +1,214 @@
+import {
+  AuditLogEvent,
+  EmbedBuilder,
+  Events,
+  PermissionFlagsBits,
+  type ButtonInteraction,
+  type ChatInputCommandInteraction,
+  type Client,
+  type GuildMember,
+  type Role,
+} from 'discord.js';
+import {
+  createBotScreeningCase,
+  getBotScreeningCase,
+  getBotScreeningSettings,
+  saveBotScreeningSettings,
+  updateBotScreeningCase,
+  type BotScreeningSettings,
+} from './bot-screening-store.js';
+
+const DANGEROUS_PERMISSIONS = [
+  ['Administrator', PermissionFlagsBits.Administrator],
+  ['ManageGuild', PermissionFlagsBits.ManageGuild],
+  ['ManageRoles', PermissionFlagsBits.ManageRoles],
+  ['ManageChannels', PermissionFlagsBits.ManageChannels],
+  ['ManageWebhooks', PermissionFlagsBits.ManageWebhooks],
+  ['BanMembers', PermissionFlagsBits.BanMembers],
+  ['KickMembers', PermissionFlagsBits.KickMembers],
+] as const;
+
+export function getDangerousBotPermissions(member: GuildMember): string[] {
+  return DANGEROUS_PERMISSIONS
+    .filter(([, permission]) => member.permissions.has(permission))
+    .map(([name]) => name);
+}
+export function getScreenableBotRoles(member: GuildMember): Role[] {
+  const highest = member.guild.members.me?.roles.highest;
+  if (!highest) return [];
+  return member.roles.cache.filter((role) =>
+    role.id !== member.guild.id &&
+    !role.managed &&
+    highest.comparePositionTo(role) > 0
+  ).toJSON();
+}
+async function findAdder(member: GuildMember): Promise<string | null> {
+  try {
+    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 10 });
+    const entry = logs.entries.find((item) =>
+      item.targetId === member.id &&
+      item.executorId &&
+      Date.now() - item.createdTimestamp <= 30_000
+    );
+    return entry?.executorId ?? null;
+  } catch (error) {
+    console.warn('Bot Screening could not read the Bot Add audit log for ' + member.guild.id, error);
+    return null;
+  }
+}
+async function notifyOwner(
+  member: GuildMember,
+  adderId: string | null,
+  permissions: string[],
+  caseId: string,
+  quarantined: boolean,
+  ignoredOwner: boolean,
+) {
+  const owner = await member.guild.fetchOwner();
+  const spanish = member.guild.preferredLocale.toLowerCase().startsWith('es');
+  const embed = new EmbedBuilder()
+    .setColor(quarantined ? 0xe74c3c : 0xf1c40f)
+    .setTitle(spanish ? 'Hexguard · Nuevo bot detectado' : 'Hexguard · New bot detected')
+    .setDescription(
+      (spanish ? 'Bot: ' : 'Bot: ') + member.user.tag + ' (' + member.id + ')\n' +
+      (spanish ? 'Añadido por: ' : 'Added by: ') + (adderId ? '<@' + adderId + '> (' + adderId + ')' : (spanish ? 'No identificado en el registro de auditoría' : 'Not identified in the audit log')) +
+      '\n' + (spanish ? 'Permisos peligrosos: ' : 'Dangerous permissions: ') + permissions.join(', ') +
+      '\n' + (ignoredOwner ? (spanish ? 'Añadido por el dueño: se omitió cualquier acción automática.' : 'Added by the owner: automatic action was skipped.') : quarantined ? (spanish ? 'Cuarentena aplicada: se retiraron los roles gestionables.' : 'Quarantine applied: manageable roles were removed.') : (spanish ? 'Modo alerta: no se modificó ningún rol.' : 'Alert-only mode: no roles were changed.'))
+    )
+    .setTimestamp();
+  const row = new (await import('discord.js')).ActionRowBuilder()
+    .addComponents(
+      new (await import('discord.js')).ButtonBuilder()
+        .setCustomId('botscreen:approve:' + caseId)
+        .setLabel(spanish ? 'Aprobar' : 'Approve')
+        .setStyle((await import('discord.js')).ButtonStyle.Success),
+      new (await import('discord.js')).ButtonBuilder()
+        .setCustomId('botscreen:keep:' + caseId)
+        .setLabel(spanish ? 'Mantener en cuarentena' : 'Keep quarantined')
+        .setStyle((await import('discord.js')).ButtonStyle.Danger)
+        .setDisabled(!quarantined),
+    );
+  await owner.send({ embeds: [embed], components: [row] });
+}
+async function restoreExactRoles(member: GuildMember, roleIds: string[], actorId: string) {
+  const highest = member.guild.members.me?.roles.highest;
+  if (!highest) throw new Error('Hexguard member or role hierarchy is unavailable.');
+  const restorable = roleIds.filter((id) => {
+    const role = member.guild.roles.cache.get(id);
+    return role && !role.managed && highest.comparePositionTo(role) > 0 && !member.roles.cache.has(id);
+  });
+  if (restorable.length) await member.roles.add(restorable, 'Bot Screening approved by server owner ' + actorId);
+}
+export function registerBotScreening(client: Client) {
+  client.on(Events.GuildMemberAdd, async (member) => {
+    if (!member.user.bot) return;
+    try {
+      const settings = await getBotScreeningSettings(member.guild.id);
+      if (!settings.enabled) return;
+      const permissions = getDangerousBotPermissions(member);
+      if (!permissions.length) return;
+      const adderId = await findAdder(member);
+      const ignoredOwner = settings.ignoreOwnerAdded && adderId === member.guild.ownerId;
+      const roles = getScreenableBotRoles(member);
+      const shouldQuarantine = settings.autoQuarantine && !ignoredOwner;
+      const caseId = await createBotScreeningCase({
+        guildId: member.guild.id,
+        botId: member.id,
+        addedBy: adderId,
+        dangerousPermissions: permissions,
+        roleIds: shouldQuarantine ? roles.map((role) => role.id) : [],
+        status: shouldQuarantine ? 'pending' : 'alerted',
+      });
+      if (shouldQuarantine && roles.length) {
+        try {
+          await member.roles.remove(roles, 'Hexguard Bot Screening: dangerous permissions detected');
+          await updateBotScreeningCase(caseId, 'quarantined');
+        } catch (error) {
+          await updateBotScreeningCase(caseId, 'failed');
+          console.error('Bot Screening role quarantine failed for ' + member.id, error);
+        }
+      }
+      try {
+        await notifyOwner(member, adderId, permissions, caseId, shouldQuarantine && roles.length > 0, ignoredOwner);
+      } catch (error) {
+        console.warn('Bot Screening owner DM could not be delivered for ' + member.guild.id, error);
+      }
+      const channel = settings.logChannelId
+        ? await member.guild.channels.fetch(settings.logChannelId).catch(() => null)
+        : null;
+      if (channel?.isTextBased() && 'send' in channel) {
+        await channel.send({
+          embeds: [new EmbedBuilder().setColor(shouldQuarantine ? 0xe74c3c : 0xf1c40f)
+            .setTitle('Hexguard · Bot Screening')
+            .setDescription('Detected ' + member.user.tag + ' (' + member.id + '). Added by: ' + (adderId ?? 'unknown') + '. Permissions: ' + permissions.join(', ') + '. ' + (shouldQuarantine ? 'Quarantine requested.' : 'Alert only.'))
+            .setTimestamp()],
+          allowedMentions: { parse: [] },
+        }).catch((error) => console.warn('Bot Screening log delivery failed:', error));
+      }
+    } catch (error) {
+      console.error('Bot Screening join handler failed for ' + member.guild.id, error);
+    }
+  });
+}
+export async function handleBotScreeningCommand(i: ChatInputCommandInteraction): Promise<boolean> {
+  if (i.commandName !== 'botscreening') return false;
+  const current = await getBotScreeningSettings(i.guild!.id);
+  const sub = i.options.getSubcommand();
+  if (sub === 'status') {
+    await i.editReply('Bot Screening: ' + (current.enabled ? 'enabled' : 'disabled') +
+      '\nAutomatic quarantine: ' + (current.autoQuarantine ? 'enabled' : 'disabled') +
+      '\nIgnore bots added by owner: ' + (current.ignoreOwnerAdded ? 'yes' : 'no') +
+      '\nMode: ' + (current.autoQuarantine ? 'quarantine after explicit opt-in' : 'alert only'));
+    return true;
+  }
+  const settings: BotScreeningSettings = sub === 'off'
+    ? { ...current, enabled: false, autoQuarantine: false }
+    : {
+        ...current,
+        enabled: true,
+        autoQuarantine: i.options.getBoolean('auto_quarantine') ?? false,
+        ignoreOwnerAdded: i.options.getBoolean('ignore_owner_added') ?? true,
+      };
+  await saveBotScreeningSettings(i.guild!.id, settings, i.user.id);
+  await i.editReply('Bot Screening ' + (settings.enabled ? 'enabled' : 'disabled') +
+    '. Mode: ' + (settings.autoQuarantine ? 'quarantine (opt-in)' : 'alert only') +
+    '. Bots added by the owner are ' + (settings.ignoreOwnerAdded ? 'excluded from automatic actions.' : 'not excluded.'));
+  return true;
+}
+export async function handleBotScreeningButton(i: ButtonInteraction): Promise<boolean> {
+  if (!i.customId.startsWith('botscreen:')) return false;
+  const [, action, caseId] = i.customId.split(':');
+  const record = caseId ? await getBotScreeningCase(caseId) : null;
+  if (!record) {
+    await i.reply({ content: 'This Bot Screening case is unavailable.', ephemeral: true });
+    return true;
+  }
+  const guild = i.client.guilds.cache.get(record.guildId);
+  if (!guild || i.user.id !== guild.ownerId) {
+    await i.reply({ content: 'Only the originating server owner can answer this security check.', ephemeral: true });
+    return true;
+  }
+  if (record.status === 'approved' || record.status === 'quarantined' && action === 'keep') {
+    await i.reply({ content: 'This Bot Screening decision has already been recorded.', ephemeral: true });
+    return true;
+  }
+  if (action === 'approve') {
+    const member = await guild.members.fetch(record.botId).catch(() => null);
+    if (!member) {
+      await i.reply({ content: 'The bot has left the server; its roles cannot be restored.', ephemeral: true });
+      return true;
+    }
+    await i.deferUpdate();
+    await restoreExactRoles(member, record.roleIds, i.user.id);
+    await updateBotScreeningCase(record.id, 'approved');
+    await i.message.edit({ content: 'Bot approved by the server owner. The saved manageable roles were restored.', embeds: i.message.embeds, components: [] });
+    return true;
+  }
+  if (action === 'keep') {
+    await updateBotScreeningCase(record.id, 'quarantined');
+    await i.update({ content: 'The bot remains in quarantine by owner decision.', embeds: i.message.embeds, components: [] });
+    return true;
+  }
+  await i.reply({ content: 'Unknown Bot Screening action.', ephemeral: true });
+  return true;
+}
