@@ -175,10 +175,9 @@ async function applyRules(guild: Guild, preview: PendingPreview) {
   const actions = buildAutoModActions(preview.actionMode, preview.alertChannelId);
   if (!actions.length) throw new Error('Select at least one supported AutoMod action.');
   const ruleIds: string[] = [];
-  for (const preset of PHISHING_PRESETS) {
-    const owned = [...fetched.values()].find(
-      (rule) => existingIds.has(rule.id) && rule.name === preset.name,
-    );
+  for (const [index, preset] of PHISHING_PRESETS.entries()) {
+    const trackedId = saved?.rule_ids[index];
+    const owned = trackedId ? fetched.get(trackedId) : undefined;
     const triggerMetadata = {
       keywordFilter: [...preset.keywords],
       allowList: [] as string[],
@@ -196,6 +195,14 @@ async function applyRules(guild: Guild, preview: PendingPreview) {
       ? await owned.edit(options)
       : await guild.autoModerationRules.create(options);
     ruleIds.push(rule.id);
+    await saveSaved({
+      guild_id: guild.id,
+      rule_ids: [...ruleIds],
+      alert_channel_id: preview.alertChannelId,
+      action_mode: preview.actionMode,
+      enabled: false,
+      updated_by: preview.actorId,
+    });
   }
   await saveSaved({
     guild_id: guild.id,
