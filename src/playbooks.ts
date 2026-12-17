@@ -823,7 +823,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         entry.key,
         i.locale.toLowerCase().startsWith('es') ? 'es' : 'en',
       ).label;
-      await i.message.edit({
+      await i.editReply({
         content:
           (isSpanish ? 'Playbook aplicado: ' : 'Playbook applied: ') +
           label +
@@ -857,7 +857,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         }).catch(() => undefined);
       }
 
-      await i.message.edit({
+      await i.editReply({
         content:
           (isSpanish ? 'Falló el playbook: ' : 'Playbook failed: ') +
           (error instanceof Error ? error.message : 'Unexpected error') +
@@ -918,7 +918,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         status: failures.length ? 'partial' : 'reverted',
         applied_steps: [...remaining].reverse(),
       });
-      await i.message.edit({
+      await i.editReply({
         content: failures.length
           ? (isSpanish
               ? 'Playbook revertido parcialmente. Los pasos restantes requieren revisión manual: '
@@ -939,7 +939,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
           : [],
       });
     } catch (error) {
-      await i.message.edit({
+      await i.editReply({
         content:
           (isSpanish ? 'No se pudo deshacer el playbook: ' : 'Could not undo playbook: ') +
           (error instanceof Error ? error.message : 'Unexpected error'),
