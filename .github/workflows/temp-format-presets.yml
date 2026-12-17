@@ -1,0 +1,27 @@
+name: Temporary dashboard presets formatter
+on:
+  push:
+    branches:
+      - feat/dashboard-presets-v2
+permissions:
+  contents: write
+jobs:
+  format:
+    if: ${{ !contains(github.event.head_commit.message, 'style: format dashboard api') && !contains(github.event.head_commit.message, 'chore: remove temporary formatter') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/dashboard-presets-v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/dashboard-api.ts
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/dashboard-api.ts
+          git commit -m "style: format dashboard api"
+          git push origin HEAD:feat/dashboard-presets-v2
