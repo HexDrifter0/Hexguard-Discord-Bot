@@ -1877,3 +1877,17 @@ export async function saveDmAiConsent(userId: string, policyVersion: string) {
     }),
   });
 }
+
+export async function hasDmAiConsent(userId: string): Promise<boolean> {
+  const rows = await db(
+    'dm_ai_consents?user_id=eq.' + encodeURIComponent(userId) + '&select=user_id&limit=1',
+  );
+  return Array.isArray(rows) && rows.length > 0;
+}
+
+export async function revokeDmAiConsent(userId: string) {
+  await db('dm_ai_consents?user_id=eq.' + encodeURIComponent(userId), {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' },
+  });
+}
