@@ -213,6 +213,15 @@ async function applyRules(guild: Guild, preview: PendingPreview) {
   return ruleIds;
 }
 
+export function getHexguardManagedRulesToRemove<T extends { id: string }>(
+  registeredRuleIds: readonly string[],
+  existingRules: ReadonlyMap<string, T>,
+) {
+  return registeredRuleIds
+    .map((id) => existingRules.get(id))
+    .filter((rule): rule is T => rule !== undefined);
+}
+
 export async function handleAutoModPhishingCommand(
   i: ChatInputCommandInteraction,
 ): Promise<boolean> {
@@ -311,9 +320,7 @@ export async function handleAutoModPhishingCommand(
       }
       const fetched = await i.guild.autoModerationRules.fetch();
       let removed = 0;
-      for (const id of saved.rule_ids) {
-        const rule = fetched.get(id);
-        if (!rule) continue;
+      for (const rule of getHexguardManagedRulesToRemove(saved.rule_ids, fetched)) {
         await rule.delete('Remove Hexguard-managed phishing/scam AutoMod rule by ' + i.user.id);
         removed += 1;
       }
