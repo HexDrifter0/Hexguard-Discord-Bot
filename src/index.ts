@@ -2303,9 +2303,7 @@ client.on(Events.MessageDelete, async (message) => {
           (item.mentionEveryone ? ' · @everyone/@here' : ''),
       );
     const omitted =
-      snapshots.length > 5
-        ? '\n… +' + (snapshots.length - 5) + ' more deleted message(s).'
-        : '';
+      snapshots.length > 5 ? '\n… +' + (snapshots.length - 5) + ' more deleted message(s).' : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
       .setTitle(
