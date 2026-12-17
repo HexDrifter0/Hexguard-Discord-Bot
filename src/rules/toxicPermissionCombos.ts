@@ -42,7 +42,9 @@ export const toxicPermissionCombos: Rule = {
           weight: 0,
           category: 'roles',
           title: 'Manage Roles en rol alto / Manage Roles on a high role',
-          detail: `Rol ${role.name}: gestiona roles inferiores. / Role ${role.name}: manages lower roles.`,
+          detail:
+            `Rol ${role.name}: gestiona roles inferiores. / ` +
+            `Role ${role.name}: manages lower roles.`,
           fixHint: 'Limita su alcance y miembros. / Limit its scope and members.',
           roleId: role.id,
         });
@@ -82,7 +84,9 @@ export const toxicPermissionCombos: Rule = {
           weight: 0,
           category: 'roles',
           title: 'Bot puede asignar Administrator / Bot can assign Administrator',
-          detail: `Bot ${bot.name} está sobre ${role.name}. / Bot ${bot.name} is above ${role.name}.`,
+          detail:
+            `Bot ${bot.name} está sobre ${role.name}. / ` +
+            `Bot ${bot.name} is above ${role.name}.`,
           fixHint: 'Baja el rol del bot. / Move the bot role lower.',
           roleId: role.id,
         });
