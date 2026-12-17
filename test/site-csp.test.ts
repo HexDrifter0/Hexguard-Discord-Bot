@@ -31,7 +31,7 @@ describe('site Content-Security-Policy', () => {
   });
   it('includes the dashboard preset-recovery script hash', () => {
     expect(directive('script-src')).toContain(
-      "'sha256-+F0Jcp8dqeE5kkc4xTeX1R9+ti3LMwrIaoq4sJCbnpI='",
+      "'sha256-ASSRhNm9vPJo0mDA99+8zZAqUDrAQLRAEBJ3Pl5GyX4='",
     );
   });
   it('lists a hash for every inline script and style (update docs/_headers after editing them)', () => {
