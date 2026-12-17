@@ -44,3 +44,14 @@ describe('dashboard change history constraint', () => {
     }
   });
 });
+
+describe('dashboard /setup log channel source', () => {
+  it('uses the same Anti-nuke or Raid channel saved by /setup in Getting started and Logs', () => {
+    const api = readFileSync(new URL('../src/dashboard-api.ts', import.meta.url), 'utf8');
+    const dashboard = readFileSync(new URL('../docs/dashboard-app.html', import.meta.url), 'utf8');
+    expect(api).toContain('presetConfiguration?.snapshot.antiNuke.logChannelId');
+    expect(api).toContain('presetConfiguration?.snapshot.raid.logChannelId');
+    expect(dashboard).toContain('function configuredLogChannelId()');
+    expect(dashboard).toContain('id="security-log-channel"');
+  });
+});
