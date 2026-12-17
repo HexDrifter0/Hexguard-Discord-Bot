@@ -4,6 +4,10 @@ All notable changes to Hexguard are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard sessions now survive restarts and deploys.
+
 ### Changed
 
 - Update the privacy policy to describe the available, consent-gated DM AI assistant, its 14+ age confirmation, data handling and Cloudflare Workers AI disclosures; bump the policy version to 1.6.
