@@ -362,6 +362,7 @@ async function undoStep(
       snapshot.removedRoleIds,
       actorId,
       'Hexguard playbook reverted by ' + actorId,
+      snapshot.expectedRoleIds,
     );
     if (restoration.unavailable.length) {
       throw new Error('One or more removed roles are no longer manageable.');
