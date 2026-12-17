@@ -35,6 +35,31 @@ export type TicketDepartmentKey = 'appeal' | 'report' | 'support';
 export type TicketStatus = 'open' | 'claimed' | 'closed' | 'approved' | 'denied' | 'error';
 export type TicketDepartmentStatus = 'open' | 'paused';
 
+export const SOC_QUEUE_RETENTION_DAYS = 45;
+
+export function getSocQueueRetentionCutoff(now = new Date()) {
+  return new Date(
+    now.getTime() - SOC_QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  ).toISOString();
+}
+
+export function countSocQueueMetrics(
+  cases: readonly { status: TicketStatus; closed_at: string | null }[],
+  now = new Date(),
+) {
+  const cutoff = new Date(getSocQueueRetentionCutoff(now)).getTime();
+  return {
+    open: cases.filter((item) => item.status === 'open' || item.status === 'error').length,
+    claimed: cases.filter((item) => item.status === 'claimed').length,
+    resolved: cases.filter(
+      (item) =>
+        (item.status === 'closed' || item.status === 'approved' || item.status === 'denied') &&
+        item.closed_at !== null &&
+        new Date(item.closed_at).getTime() >= cutoff,
+    ).length,
+  };
+}
+
 export class TicketsNotEnabledError extends Error {
   constructor() {
     super('The tickets module is not enabled yet. Apply supabase/tickets.sql first.');
@@ -557,11 +582,13 @@ export async function getTicketSettings(guildId: string): Promise<{
   cooldowns: Record<string, number>;
   decisions_channel_id: string | null;
   soc_queue_channel_id: string | null;
+  soc_queue_enabled: boolean;
+  soc_queue_panel_message_id: string | null;
 }> {
   const rows = await ticketsDb(
     'tickets_settings?guild_id=eq.' +
       encodeURIComponent(guildId) +
-      '&select=staff_role_ids,cooldowns,decisions_channel_id,soc_queue_channel_id',
+      '&select=staff_role_ids,cooldowns,decisions_channel_id,soc_queue_channel_id,soc_queue_enabled,soc_queue_panel_message_id',
   );
   const row = Array.isArray(rows)
     ? (rows[0] as
@@ -570,6 +597,8 @@ export async function getTicketSettings(guildId: string): Promise<{
             cooldowns?: Record<string, number>;
             decisions_channel_id?: string | null;
             soc_queue_channel_id?: string | null;
+            soc_queue_enabled?: boolean;
+            soc_queue_panel_message_id?: string | null;
           }
         | undefined)
     : undefined;
@@ -579,7 +608,34 @@ export async function getTicketSettings(guildId: string): Promise<{
     cooldowns: row?.cooldowns && typeof row.cooldowns === 'object' ? row.cooldowns : {},
     decisions_channel_id: row?.decisions_channel_id ?? null,
     soc_queue_channel_id: row?.soc_queue_channel_id ?? null,
+    soc_queue_enabled: row?.soc_queue_enabled === true,
+    soc_queue_panel_message_id: row?.soc_queue_panel_message_id ?? null,
   };
+}
+
+export async function getSocQueueMetrics(guildId: string, now = new Date()) {
+  const rows = await ticketsDb(
+    'tickets_cases?guild_id=eq.' +
+      encodeURIComponent(guildId) +
+      '&department_key=eq.report&select=status,closed_at',
+  );
+  const cases = Array.isArray(rows)
+    ? (rows as Array<{ status: TicketStatus; closed_at: string | null }>)
+    : [];
+  return countSocQueueMetrics(cases, now);
+}
+
+export async function getExpiredSocQueueCases(cutoff: string): Promise<
+  Array<{ id: number; guild_id: string; queue_message_id: string }>
+> {
+  const rows = await ticketsDb(
+    'tickets_cases?department_key=eq.report&queue_message_id=not.is.null&created_at=lt.' +
+      encodeURIComponent(cutoff) +
+      '&select=id,guild_id,queue_message_id&order=created_at.asc&limit=500',
+  );
+  return Array.isArray(rows)
+    ? (rows as Array<{ id: number; guild_id: string; queue_message_id: string }>)
+    : [];
 }
 
 export async function getTicketPanelChannelIds(guildId: string): Promise<string[]> {
