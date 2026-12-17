@@ -1,4 +1,5 @@
 import { BUILD_INFO, runtimeStatus } from './build-info.js';
+import { extractJsonObject, runWorkersAi } from './workers-ai.js';
 import { randomBytes } from 'node:crypto';
 import {
   claimEarlySupporterSlot,
@@ -10,7 +11,6 @@ import 'dotenv/config';
 import {
   startDashboardServer,
   saveAuditHistory,
-  recordDashboardChange,
   consumeDmAiQuota,
   saveDmAiConsent,
   hasDmAiConsent,
@@ -25,6 +25,7 @@ import {
   deleteExpiredAntiNukeCases,
   getGhostPingSettings,
   saveGhostPingSettings,
+  recordDashboardChange,
 } from './dashboard-api.js';
 import {
   ActionRowBuilder,
@@ -48,18 +49,17 @@ import {
 } from 'discord.js';
 import { collect } from './collect.js';
 import {
-  AntiNukeTestModeManager,
-  buildAntiNukeTestModeLogCopy,
-  isAntiNukeTestModeOwner,
-} from './antinuke-test-mode.js';
-imp
-import {
   planAntiNukeAction,
   executeAntiNukeAction,
   undoAntiNukeAction,
   isAntiNukeMemberTrusted,
   type AntiNukeResponseAction,
 } from './antinuke-actions.js';
+import {
+  AntiNukeTestModeManager,
+  buildAntiNukeTestModeLogCopy,
+  isAntiNukeTestModeOwner,
+} from './antinuke-test-mode.js';
 import {
   AntiNukeWindow,
   getAntiNukeSeverity,
@@ -83,7 +83,12 @@ import {
   getFixLogChannel,
   type AppliedFix,
 } from './fix-executor.js';
-import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
+import {
+  DM_AI_POLICY_VERSION,
+  isSpanishRequest,
+  noFixesReply,
+  selectAllowedFixIds,
+} from './dm-assistant.js';
 import { isDmAiEnabled } from './dm-ai-config.js';
 import {
   getTicketSchemaErrorMessage,
