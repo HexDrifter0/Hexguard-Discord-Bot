@@ -221,7 +221,9 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
   } as const;
   const baselineSummary = baselineSuggestions.length
     ? '\n\n' +
-      (spanish ? '**Sugerencias de umbral · referencia móvil de 30 días (no aplicadas):**\n' : '**Threshold suggestions · 30-day rolling baseline (not applied):**\n') +
+      (spanish
+        ? '**Sugerencias de umbral · referencia móvil de 30 días (no aplicadas):**\n'
+        : '**Threshold suggestions · 30-day rolling baseline (not applied):**\n') +
       baselineSuggestions
         .map(
           (item) =>
@@ -240,8 +242,10 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
         ? '\nEstas cifras son orientativas; no se modifica ningún umbral automáticamente.'
         : '\nThese values are advisory; no threshold is changed automatically.')
     : spanish
-      ? '\n\nAún no hay suficientes datos de actividad para sugerir umbrales. No se cambiará ningún umbral automáticamente.'
-      : '\n\nThere is not enough activity history to suggest thresholds yet. No threshold will be changed automatically.';
+      ? '\n\nAún no hay suficientes datos de actividad para sugerir umbrales. ' +
+        'No se cambiará ningún umbral automáticamente.'
+      : '\n\nThere is not enough activity history to suggest thresholds yet. ' +
+        'No threshold will be changed automatically.';
   const presetLabel = preset === 'watch' ? 'Vigilar' : preset === 'protect' ? 'Proteger' : 'Búnker';
   const summary =
     (spanish
