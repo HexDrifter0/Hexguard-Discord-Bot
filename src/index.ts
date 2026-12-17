@@ -145,7 +145,9 @@ client.once(Events.ClientReady, async (c) => {
       ghostPingMonitor.configure(setting.guild_id, setting.log_channel_id);
     }
   }
-  console.log('Restored Ghost Ping opt-in settings for ' + savedGhostPingSettings.length + ' server(s).');
+  console.log(
+    'Restored Ghost Ping opt-in settings for ' + savedGhostPingSettings.length + ' server(s).',
+  );
 });
 
 const communityGuildId = process.env.COMMUNITY_GUILD_ID;
