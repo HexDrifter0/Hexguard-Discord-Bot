@@ -168,8 +168,7 @@ async function runScenario(name, guild, ids, log) {
 
 export async function runAttackSim({ token, guildId, scenario, ids = [], client, log = createLogger() }) {
   if (!token) throw new Error('ATTACK_SIM_TOKEN is required.');
-  const guilds = await client.guilds.fetch();
-  assertOnlyAllowedGuild([...guilds.keys()], guildId);
+  assertOnlyAllowedGuild([...client.guilds.cache.keys()], guildId);
   const guild = await client.guilds.fetch(ALLOWED_GUILD_ID);
   log.action('safety.guard.passed', { guildId: guild.id, scenario });
 
