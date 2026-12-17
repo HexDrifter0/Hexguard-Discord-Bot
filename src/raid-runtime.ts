@@ -87,7 +87,10 @@ async function safeRecordRaidEvent(
   try {
     await recordRaidEvent(guildId, eventType, details, actorId);
   } catch (error) {
-    console.error('Could not persist Raid Mode event ' + eventType + ' for guild ' + guildId, error);
+    console.error(
+      'Could not persist Raid Mode event ' + eventType + ' for guild ' + guildId,
+      error,
+    );
   }
 }
 async function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
