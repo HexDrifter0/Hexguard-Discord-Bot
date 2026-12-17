@@ -3,9 +3,38 @@ import {
   ButtonBuilder,
   ButtonStyle,
   EmbedBuilder,
+  PermissionFlagsBits,
   StringSelectMenuBuilder,
   type ColorResolvable,
+  type Role,
 } from 'discord.js';
+
+export function isSocQueuePrincipalAllowed(
+  principalId: string,
+  guildId: string,
+  botId: string,
+  staffRoleIds: readonly string[],
+) {
+  return principalId !== guildId && new Set([botId, ...staffRoleIds]).has(principalId);
+}
+
+export function isSocQueueChannelAllowed(
+  channelId: string,
+  publicPanelChannelIds: readonly string[],
+) {
+  return !publicPanelChannelIds.includes(channelId);
+}
+
+export function hasUnconfiguredAdministratorRole(
+  roles: Iterable<Role>,
+  staffRoleIds: readonly string[],
+) {
+  return [...roles].some(
+    (role) =>
+      role.permissions.has(PermissionFlagsBits.Administrator) &&
+      !staffRoleIds.includes(role.id),
+  );
+}
 
 export type TicketDepartmentKey = 'appeal' | 'report' | 'support';
 export type TicketStatus = 'open' | 'claimed' | 'closed' | 'approved' | 'denied' | 'error';
