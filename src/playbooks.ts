@@ -541,8 +541,8 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       components: [
         new ActionRowBuilder<ButtonBuilder>().addComponents(
           new ButtonBuilder()
-            .setCustomId('playbook:confirm:' + i.id)
-            .setLabel(isSpanish ? 'Confirmar playbook' : 'Confirm playbook')
+            .setCustomId('playbook:apply:' + i.id)
+            .setLabel(isSpanish ? 'Aplicar' : 'Apply')
             .setStyle(ButtonStyle.Danger),
           new ButtonBuilder()
             .setCustomId('playbook:cancel:' + i.id)
@@ -586,6 +586,44 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       content: 'Playbook cancelled. No server changes were made.',
       embeds: [],
       components: [],
+    });
+    return;
+  }
+
+  if (mode === 'apply') {
+    const entry = pending.get(id);
+    const spanish = i.locale.toLowerCase().startsWith('es');
+    if (
+      !entry ||
+      entry.guildId !== i.guild.id ||
+      entry.actorId !== i.user.id ||
+      Date.now() - entry.createdAt > PREVIEW_TTL_MS
+    ) {
+      pending.delete(id);
+      await i.reply({
+        content: spanish
+          ? 'La vista previa ha caducado. Ejecuta /playbook preview de nuevo.'
+          : 'This preview expired. Run /playbook preview again.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await i.update({
+      content: spanish
+        ? 'Confirma expresamente la aplicación del playbook. Todavía no se ha cambiado nada.'
+        : 'Explicitly confirm applying this playbook. No changes have been made yet.',
+      components: [
+        new ActionRowBuilder<ButtonBuilder>().addComponents(
+          new ButtonBuilder()
+            .setCustomId('playbook:confirm:' + id)
+            .setLabel(spanish ? 'Confirmar aplicación' : 'Confirm apply')
+            .setStyle(ButtonStyle.Danger),
+          new ButtonBuilder()
+            .setCustomId('playbook:cancel:' + id)
+            .setLabel(spanish ? 'Cancelar' : 'Cancel')
+            .setStyle(ButtonStyle.Secondary),
+        ),
+      ],
     });
     return;
   }
@@ -654,10 +692,10 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         i.locale.toLowerCase().startsWith('es') ? 'es' : 'en',
       ).label;
       await i.message.edit({
-        content: 'Playbook applied: ' + label + '. Tactic: ' + run.tactic + '.',
+        content: (i.locale.toLowerCase().startsWith('es') ? 'Playbook aplicado: ' : 'Playbook applied: ') + label + '. ' + (i.locale.toLowerCase().startsWith('es') ? 'ID de ejecución: ' : 'Run ID: ') + run.id,
         embeds: i.message.embeds,
         components: [
-          buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success),
+          buttonRow('playbook:undo:' + run.id, i.locale.toLowerCase().startsWith('es') ? 'Deshacer playbook' : 'Undo playbook', ButtonStyle.Success),
         ],
       });
     } catch (error) {
@@ -680,15 +718,15 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
 
       await i.message.edit({
         content:
-          'Playbook failed: ' +
+          (i.locale.toLowerCase().startsWith('es') ? 'Falló el playbook: ' : 'Playbook failed: ') +
           (error instanceof Error ? error.message : 'Unexpected error') +
           (failures.length
-            ? '\nRollback incomplete: ' + failures.join('; ')
-            : '\nApplied steps were rolled back where possible.'),
+            ? (i.locale.toLowerCase().startsWith('es') ? '\nLa reversión quedó incompleta: ' : '\nRollback incomplete: ') + failures.join('; ')
+            : (i.locale.toLowerCase().startsWith('es') ? '\nLos pasos aplicados se revirtieron cuando fue posible.' : '\nApplied steps were rolled back where possible.')),
         embeds: i.message.embeds,
         components:
           failures.length && run
-            ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
+            ? [buttonRow('playbook:undo:' + run.id, i.locale.toLowerCase().startsWith('es') ? 'Deshacer playbook' : 'Undo playbook', ButtonStyle.Success)]
             : [],
       });
     }
@@ -700,11 +738,11 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
     try {
       const run = await getRun(id, i.guild.id);
       if (!run || !['applied', 'partial'].includes(run.status)) {
-        throw new Error('This playbook is unavailable, expired, or already reverted.');
+        throw new Error(i.locale.toLowerCase().startsWith('es') ? 'Este playbook no está disponible, ha caducado o ya se ha revertido.' : 'This playbook is unavailable, expired, or already reverted.');
       }
       if (run.actor_id !== i.user.id && i.user.id !== i.guild.ownerId) {
         throw new Error(
-          'Only the moderator who confirmed this playbook or the server owner can undo it.',
+          i.locale.toLowerCase().startsWith('es') ? 'Solo quien confirmó este playbook o el propietario del servidor puede deshacerlo.' : 'Only the moderator who confirmed this playbook or the server owner can undo it.',
         );
       }
 
@@ -726,9 +764,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       });
       await i.message.edit({
         content: failures.length
-          ? 'Playbook partially reverted. Remaining steps need manual review: ' +
+          ? (i.locale.toLowerCase().startsWith('es') ? 'Playbook revertido parcialmente. Los pasos restantes requieren revisión manual: ' : 'Playbook partially reverted. Remaining steps need manual review: ') +
             failures.join('; ')
-          : 'Playbook reverted successfully. All changes were restored in reverse order.',
+          : (i.locale.toLowerCase().startsWith('es') ? 'Playbook revertido. Todos los cambios se restauraron en orden inverso.' : 'Playbook reverted successfully. All changes were restored in reverse order.'),
         embeds: i.message.embeds,
         components: failures.length
           ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
@@ -737,7 +775,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
     } catch (error) {
       await i.message.edit({
         content:
-          'Could not undo playbook: ' +
+          (i.locale.toLowerCase().startsWith('es') ? 'No se pudo deshacer el playbook: ' : 'Could not undo playbook: ') +
           (error instanceof Error ? error.message : 'Unexpected error'),
         embeds: i.message.embeds,
         components: [],
