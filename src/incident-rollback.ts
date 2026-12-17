@@ -581,7 +581,9 @@ export async function restoreIncidentStructure(
       };
       if ('topic' in channel) edit.topic = wanted.topic;
       if ('rateLimitPerUser' in channel) edit.rateLimitPerUser = wanted.slowmode;
-      if (wanted.parent_id) edit.parent = channelMap.get(wanted.parent_id) ?? wanted.parent_id;
+      if ('setParent' in channel) {
+        edit.parent = wanted.parent_id ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id) : null;
+      }
       await (
         channel as unknown as { edit: (options: Record<string, unknown>) => Promise<unknown> }
       ).edit(edit);
@@ -631,6 +633,7 @@ export async function restoreIncidentStructure(
   if (guildKeys.size) {
     const settings = snapshot.settings;
     const source: Record<string, unknown> = {
+      name: settings.name,
       verification_level: settings.verification_level,
       default_message_notifications: settings.default_message_notifications,
       explicit_content_filter: settings.explicit_content_filter,
@@ -642,6 +645,7 @@ export async function restoreIncidentStructure(
       safety_alerts_channel_id: settings.safety_alerts_channel_id,
     };
     const names: Record<string, string> = {
+      name: 'name',
       verification_level: 'verificationLevel',
       default_message_notifications: 'defaultMessageNotifications',
       explicit_content_filter: 'explicitContentFilter',
@@ -651,6 +655,7 @@ export async function restoreIncidentStructure(
       rules_channel_id: 'rulesChannel',
       public_updates_channel_id: 'publicUpdatesChannel',
       safety_alerts_channel_id: 'safetyAlertsChannel',
+      preferred_locale: 'preferredLocale',
     };
     const values: Record<string, unknown> = {};
     for (const key of guildKeys) if (key in names) values[names[key]!] = source[key];
