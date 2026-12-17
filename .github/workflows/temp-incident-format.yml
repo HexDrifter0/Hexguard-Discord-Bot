@@ -1,0 +1,28 @@
+name: Temporary incident formatting
+on:
+  push:
+    branches:
+      - feat/auto-rollback
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: feat/auto-rollback
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx prettier --write src/incident-rollback.ts test/incident-rollback.test.ts
+      - name: Commit formatting and remove temporary workflow
+        run: |
+          rm -f .github/workflows/temp-incident-format.yml
+          git config user.name "HexDrifter0"
+          git config user.email "129594118+HexDrifter0@users.noreply.github.com"
+          git add src/incident-rollback.ts test/incident-rollback.test.ts .github/workflows
+          git commit -m "style: format incident rollback planner and restore code"
+          git push origin HEAD:feat/auto-rollback
