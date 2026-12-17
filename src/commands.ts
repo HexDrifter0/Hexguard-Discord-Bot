@@ -642,7 +642,6 @@ export const ghostPingsCommand = new SlashCommandBuilder()
       ),
   );
 
-
 export const playbookCommand = new SlashCommandBuilder()
   .setName('playbook')
   .setNameLocalizations(names('playbook'))
@@ -660,13 +659,17 @@ export const playbookCommand = new SlashCommandBuilder()
       .setName('preview')
       .setNameLocalizations(names('previsualizar'))
       .setDescription('Preview a named playbook')
-      .setDescriptionLocalizations(descriptions('Preview a named playbook', 'Previsualiza un playbook'))
+      .setDescriptionLocalizations(
+        descriptions('Preview a named playbook', 'Previsualiza un playbook'),
+      )
       .addStringOption((o) =>
         o
           .setName('name')
           .setNameLocalizations(names('nombre'))
           .setDescription('Playbook to preview')
-          .setDescriptionLocalizations(descriptions('Playbook to preview', 'Playbook que quieres previsualizar'))
+          .setDescriptionLocalizations(
+            descriptions('Playbook to preview', 'Playbook que quieres previsualizar'),
+          )
           .addChoices(
             { name: 'Contener nuke', value: 'contain-nuke' },
             { name: 'Contener raid', value: 'contain-raid' },
@@ -679,10 +682,12 @@ export const playbookCommand = new SlashCommandBuilder()
           .setName('target')
           .setNameLocalizations(names('objetivo'))
           .setDescription('Human target for nuke containment or bot target for screening')
-          .setDescriptionLocalizations(descriptions(
-            'Human target for nuke containment or bot target for screening',
-            'Objetivo humano para nuke o bot para vigilancia',
-          )),
+          .setDescriptionLocalizations(
+            descriptions(
+              'Human target for nuke containment or bot target for screening',
+              'Objetivo humano para nuke o bot para vigilancia',
+            ),
+          ),
       ),
   );
 
