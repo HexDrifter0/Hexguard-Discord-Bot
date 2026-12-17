@@ -357,7 +357,12 @@ async function undoStep(
       throw new Error('The target roles changed after the playbook; no roles were overwritten.');
     }
 
-    const restoration = await restoreExactRoles(target, snapshot.removedRoleIds, actorId);
+    const restoration = await restoreExactRoles(
+      target,
+      snapshot.removedRoleIds,
+      actorId,
+      'Hexguard playbook reverted by ' + actorId,
+    );
     if (restoration.unavailable.length) {
       throw new Error('One or more removed roles are no longer manageable.');
     }
@@ -675,7 +680,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
             ? '\nRollback incomplete: ' + failures.join('; ')
             : '\nApplied steps were rolled back where possible.'),
         embeds: i.message.embeds,
-        components: [],
+        components: failures.length && run
+          ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
+          : [],
       });
     }
     return;
@@ -716,7 +723,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
             failures.join('; ')
           : 'Playbook reverted successfully. All changes were restored in reverse order.',
         embeds: i.message.embeds,
-        components: [],
+        components: failures.length
+          ? [buttonRow('playbook:undo:' + run.id, 'Deshacer playbook', ButtonStyle.Success)]
+          : [],
       });
     } catch (error) {
       await i.message.edit({
