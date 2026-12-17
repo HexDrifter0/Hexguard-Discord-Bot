@@ -334,12 +334,13 @@ describe('Combinaciones tóxicas de permisos', () => {
     expect(toxicPermissionCombos.run(cleanGuild())).toEqual([]);
   });
 
-  it('todos los hallazgos son informativos y no reducen la puntuación', () => {
+  it('@everyone + Manage Webhooks es crítico y reduce la puntuación; el resto sigue informativo', () => {
     const base = cleanGuild();
     const everyone = { ...base.roles[0], permissions: [...base.roles[0].permissions, 'ManageWebhooks'] };
     const findings = toxicPermissionCombos.run({ ...base, roles: [everyone, ...base.roles.slice(1)] });
-    expect(findings.every((finding) => finding.severity === 'info' && finding.weight === 0)).toBe(true);
-    expect(calculateScore(findings)).toBe(100);
+    const others = findings.filter((finding) => finding.roleId !== base.id);
+    expect(others.every((finding) => finding.severity === 'info' && finding.weight === 0)).toBe(true);
+    expect(calculateScore(findings)).toBeLessThan(100);
   });
 });
 
