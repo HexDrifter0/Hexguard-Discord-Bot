@@ -21,6 +21,8 @@ import {
   getAntiNukeCaseById,
   addAntiNukeTrustedUser,
   deleteExpiredAntiNukeCases,
+  getGhostPingSettings,
+  saveGhostPingSettings,
 } from './dashboard-api.js';
 import {
   ActionRowBuilder,
@@ -127,7 +129,7 @@ process.on('unhandledRejection', (reason) => console.error('Unhandled promise re
 process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
 client.on('error', (error) => console.error('Discord client error:', error));
 client.on('shardError', (error) => console.error('Discord shard error:', error));
-client.once(Events.ClientReady, (c) => {
+client.once(Events.ClientReady, async (c) => {
   console.log('Conectado como ' + c.user.tag);
   const purgeExpiredAntiNukeCases = () => {
     void deleteExpiredAntiNukeCases().catch((error) => {
@@ -136,6 +138,14 @@ client.once(Events.ClientReady, (c) => {
   };
   purgeExpiredAntiNukeCases();
   setInterval(purgeExpiredAntiNukeCases, 60 * 60 * 1000).unref();
+
+  const savedGhostPingSettings = await getGhostPingSettings();
+  for (const setting of savedGhostPingSettings) {
+    if (c.guilds.cache.has(setting.guild_id) && setting.log_channel_id) {
+      ghostPingMonitor.configure(setting.guild_id, setting.log_channel_id);
+    }
+  }
+  console.log('Restored Ghost Ping opt-in settings for ' + savedGhostPingSettings.length + ' server(s).');
 });
 
 const communityGuildId = process.env.COMMUNITY_GUILD_ID;
@@ -1811,15 +1821,37 @@ client.on(Events.InteractionCreate, async (i) => {
           );
           return;
         }
+        try {
+          await saveGhostPingSettings(guild.id, true, selected.id, i.user.id);
+        } catch (error) {
+          console.error('Ghost Ping settings could not be persisted:', error);
+          await i.editReply(
+            spanish
+              ? 'No se pudo guardar la configuración. La detección no se ha activado; inténtalo de nuevo más tarde.'
+              : 'Settings could not be saved. Detection was not enabled; please try again later.',
+          );
+          return;
+        }
         ghostPingMonitor.configure(guild.id, selected.id);
         await i.editReply(
           spanish
-            ? 'Detección de ghost pings activada. Solo se guardan IDs de menciones durante un máximo de 2 minutos en memoria; no se almacena texto ni se escribe en la base de datos. La activación se restablece al reiniciar el bot.'
-            : 'Ghost Ping detection enabled. Only mention IDs are held in memory for up to 2 minutes; no message text is stored and no database write is made. This opt-in resets when the bot restarts.',
+            ? 'Detección de ghost pings activada y configuración guardada. Solo los IDs de menciones se mantienen en memoria durante un máximo de 2 minutos; no se guarda contenido de mensajes.'
+            : 'Ghost Ping detection enabled and settings saved. Mention IDs remain in memory for up to 2 minutes; message content is never stored.',
         );
         return;
       }
       if (subcommand === 'off') {
+        try {
+          await saveGhostPingSettings(guild.id, false, null, i.user.id);
+        } catch (error) {
+          console.error('Ghost Ping settings could not be persisted:', error);
+          await i.editReply(
+            spanish
+              ? 'No se pudo guardar la desactivación. El estado no ha cambiado; inténtalo de nuevo más tarde.'
+              : 'The opt-out could not be saved. The current state was not changed; please try again later.',
+          );
+          return;
+        }
         ghostPingMonitor.disable(guild.id);
         for (const [key, batch] of ghostPingAlertBatches) {
           if (!key.startsWith(guild.id + ':')) continue;
@@ -1838,12 +1870,12 @@ client.on(Events.InteractionCreate, async (i) => {
               (status.enabled ? 'activada' : 'desactivada') +
               '\nCanal de alertas: ' +
               (status.logChannelId ? '<#' + status.logChannelId + '>' : 'no configurado') +
-              '\nLa configuración es temporal y se restablece al reiniciar el bot.'
+              '\nLa configuración se conserva entre reinicios; los metadatos de menciones no.'
           : 'Detection: ' +
               (status.enabled ? 'enabled' : 'disabled') +
               '\nAlert channel: ' +
               (status.logChannelId ? '<#' + status.logChannelId + '>' : 'not configured') +
-              '\nThis setting is temporary and resets when the bot restarts.',
+              '\nSettings persist across restarts; mention metadata does not.',
       );
       return;
     }
