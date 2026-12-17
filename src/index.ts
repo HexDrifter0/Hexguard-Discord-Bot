@@ -712,6 +712,21 @@ async function handleFixButton(i: ButtonInteraction) {
       });
       return;
     }
+    const botMember = i.guild.members.me;
+    const unrestorable =
+      action.kind === 'role-permissions' && botMember
+        ? action.permissions.filter(
+            (name) =>
+              !botMember.permissions.has(
+                PermissionFlagsBits[name as keyof typeof PermissionFlagsBits],
+              ),
+          )
+        : [];
+    const unrestorableNote = unrestorable.length
+      ? (spanish
+          ? '\n\n⚠️ No se retirará (Hexguard no podría restaurarlo): '
+          : "\n\n⚠️ Won't be removed (Hexguard couldn't restore it): ") + unrestorable.join(', ')
+      : '';
     const confirm = new ButtonBuilder()
       .setCustomId('fix:confirm:' + token + ':' + index)
       .setLabel(spanish ? 'Confirmar cambio' : 'Confirm change')
@@ -729,6 +744,7 @@ async function handleFixButton(i: ButtonInteraction) {
         action.title +
         '\n' +
         action.description +
+        unrestorableNote +
         '\n\n**' +
         (spanish ? 'Canal de registro' : 'Log channel') +
         '**: <#' +
@@ -955,6 +971,28 @@ async function handleFixButton(i: ButtonInteraction) {
         components: [],
       });
     } catch (error) {
+      console.warn('Fix undo failed for ' + i.guild.id + ':', error);
+      if (pending.logChannelId)
+        await getFixLogChannel(i.guild, pending.logChannelId)
+          .then((log) =>
+            log.send({
+              embeds: [
+                new EmbedBuilder()
+                  .setTitle('Hexguard · undo failed')
+                  .setDescription(
+                    '**' +
+                      pending.applied.title +
+                      '**\nActor: <@' +
+                      i.user.id +
+                      '>\n' +
+                      (error instanceof Error ? error.message : 'Unexpected error'),
+                  )
+                  .setColor(0xe74c3c)
+                  .setTimestamp(),
+              ],
+            }),
+          )
+          .catch(() => undefined);
       await i.editReply({
         content:
           (i.locale.toLowerCase().startsWith('es')
