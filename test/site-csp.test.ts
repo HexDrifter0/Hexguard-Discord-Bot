@@ -17,7 +17,7 @@ const inline = { script: [] as string[], style: [] as string[] };
 for (const file of readdirSync(docs).filter((name) => name.endsWith('.html'))) {
   const html = readFileSync(new URL(file, docs), 'utf8');
   for (const m of html.matchAll(
-    /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/g,
+        /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\S]*?)<\/script>/g,
   ))
     inline.script.push(file + ' ' + hash(m[1]!));
   for (const m of html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g))
