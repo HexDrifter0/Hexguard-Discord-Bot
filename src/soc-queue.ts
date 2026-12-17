@@ -3,7 +3,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
-  Client,
+  type Client,
   EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
@@ -13,7 +13,6 @@ import {
   type TextChannel,
 } from 'discord.js';
 import {
-  buildTicketSummary,
   getExpiredSocQueueCases,
   getSocQueueMetrics,
   getSocQueueRetentionCutoff,
@@ -77,8 +76,8 @@ export function buildSocQueueMetricsEmbed(
     .setTitle(spanish ? 'Resumen SOC' : 'SOC overview')
     .setDescription(
       spanish
-        ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan a los 45 días.'
-        : 'The queue displays case IDs only. Queue cards expire after 45 days.',
+        ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan tras ' + SOC_QUEUE_RETENTION_DAYS + ' días.'
+        : 'The queue displays case IDs only. Queue cards expire after ' + SOC_QUEUE_RETENTION_DAYS + ' days.',
     )
     .addFields(
       {
@@ -129,6 +128,12 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
         return true;
       }
       const settings = await getTicketSettings(i.guild.id);
+      if (settings.soc_queue_channel_id && settings.soc_queue_channel_id !== channel.id) {
+        await i.editReply(
+          'A different SOC queue channel is already configured. Reuse it so existing case cards can be retained for 45 days.',
+        );
+        return true;
+      }
       const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
       if (!isSocQueueChannelAllowed(channel.id, panelChannelIds)) {
         await i.editReply(
@@ -433,7 +438,7 @@ async function updateSocQueueSettings(
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error('Supabase service-role configuration is required.');
   const response = await fetch(
-    base.replace(/\\/$/, '') +
+    base.replace(/\/$/, '') +
       '/rest/v1/tickets_settings?guild_id=eq.' +
       encodeURIComponent(guildId),
     {
