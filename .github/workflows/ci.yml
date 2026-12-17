@@ -20,6 +20,8 @@ jobs:
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
+      - name: Show simulator Prettier diff (temporary)
+        run: npx prettier tools/attack-sim/attack.mjs > /tmp/attack-sim.formatted.mjs && diff -u tools/attack-sim/attack.mjs /tmp/attack-sim.formatted.mjs || true
       - run: npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml
       - run: npm test
       - run: npm run build
