@@ -43,7 +43,7 @@ describe('DM assistant safety policy', () => {
     const privacy = readFileSync(new URL('../docs/privacy.html', import.meta.url), 'utf8');
     const assistantDisclosures = privacy
       .split(/\r?\n/)
-      .filter((line) => /DM AI assistant|DM AI|asistente IA por DM|asistente opcional de IA por DM|asistente opcional por DM/i.test(line))
+      .filter((line) => /DM AI assistant|DM AI|asistente IA por DM|asistente opcional de IA por DM|asistente opcional por DM|dm_ai_usage|dm_ai_consents/i.test(line))
       .join('\n');
 
     expect(privacy).toContain('data-en="Version 1.6 · Effective 17 December 2026"');
