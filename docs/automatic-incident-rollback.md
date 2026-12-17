@@ -18,7 +18,7 @@ The planner accepts only audit-log entries whose `executorId` exactly matches th
 
 Cleanup is sequential and rate-limit-conscious. Channel and role deletion checks Discord permissions and role hierarchy; managed roles and roles at or above Hexguard are never deleted. Message cleanup fetches at most the latest 100 messages per text channel and deletes only messages authored by the exact actor inside the incident window and younger than 14 days.
 
-Structure restoration is targeted to channels and roles referenced by that actor's delete/update audit entries. It uses the latest stored snapshot created before the incident and reuses `planRestore` / `applyRestore`. If no suitable pre-incident snapshot exists, restoration fails closed and the log records why. It never uses a post-incident snapshot as a substitute for missing pre-incident state.
+Structure restoration is targeted to channels and roles referenced by that actor's delete/update audit entries. Audit-log `old` values take precedence for changed attributes; the latest stored snapshot created before the incident supplies any missing structure and is passed through `planRestore` / `applyRestore`. The restore path remaps recreated channel/role IDs in overwrites and guild channel settings. If no suitable pre-incident snapshot exists, only member-role changes supported directly by audit evidence can be reversed; channel/role structure restoration fails closed and the log records why. It never uses a post-incident snapshot as a substitute for missing pre-incident state.
 
 ## Snapshots, records and undo
 
