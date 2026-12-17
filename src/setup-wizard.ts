@@ -221,7 +221,7 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
   } as const;
   const baselineSummary = baselineSuggestions.length
     ? '\n\n' +
-      (spanish ? '**Sugerencias de umbral (no aplicadas):**\n' : '**Threshold suggestions (not applied):**\n') +
+      (spanish ? '**Sugerencias de umbral · referencia móvil de 30 días (no aplicadas):**\n' : '**Threshold suggestions · 30-day rolling baseline (not applied):**\n') +
       baselineSuggestions
         .map(
           (item) =>
@@ -231,7 +231,7 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
             item.suggestedThreshold +
             (spanish ? ' (media de ' : ' (average ') +
             item.averageEventsPerMinute +
-            (spanish ? ' eventos/minuto activo; ' : ' events/minute; ') +
+            (spanish ? ' eventos/minuto; ' : ' events/minute; ') +
             item.sampleBuckets +
             (spanish ? ' intervalos activos)' : ' active-minute buckets)'),
         )
