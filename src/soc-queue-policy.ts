@@ -6,10 +6,7 @@ export function isSocQueuePrincipalAllowed(
   botId: string,
   staffRoleIds: readonly string[],
 ) {
-  return (
-    principalId !== guildId &&
-    (principalId === botId || staffRoleIds.includes(principalId))
-  );
+  return principalId !== guildId && (principalId === botId || staffRoleIds.includes(principalId));
 }
 
 export function isSocQueueChannelAllowed(
