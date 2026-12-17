@@ -1,13 +1,7 @@
 #!/usr/bin/env node
 import { once } from 'node:events';
 import { pathToFileURL } from 'node:url';
-import {
-  ChannelType,
-  Client,
-  Events,
-  GatewayIntentBits,
-  PermissionFlagsBits,
-} from 'discord.js';
+import { ChannelType, Client, Events, GatewayIntentBits, PermissionFlagsBits } from 'discord.js';
 
 export const ALLOWED_GUILD_ID = '1583030263045431399';
 const SCENARIOS = [
@@ -51,7 +45,9 @@ export function parseArgs(argv) {
     throw new Error('Requested guild is not the approved Hexguard Test Lab.');
   }
 
-  const ids = parsed.ids ? parsed.ids.split(',').map((id) => id.trim()).filter(Boolean) : [];
+  const ids = parsed.ids
+    ? parsed.ids.split(',').map((id) => id.trim()).filter(Boolean)
+    : [];
   if (parsed.scenario === 'ban' || parsed.scenario === 'all') {
     if (
       ids.length !== 6 ||
