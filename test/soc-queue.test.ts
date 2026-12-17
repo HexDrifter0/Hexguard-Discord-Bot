@@ -21,11 +21,7 @@ it('rejects public ticket-intake channels as SOC queue destinations', () => {
 });
 
 it('requires Administrator roles to be explicitly included in staff access', () => {
-  const roles = [
-    { id: 'admin-role', permissions: { has: () => true } },
-    { id: 'member-role', permissions: { has: () => false } },
-  ];
-
-  expect(getUnconfiguredAdministratorRoleIds(roles, ['staff-role'])).toEqual(['admin-role']);
-  expect(getUnconfiguredAdministratorRoleIds(roles, ['admin-role'])).toEqual([]);
+  expect(isUnconfiguredAdministratorRole('admin-role', true, ['staff-role'])).toBe(true);
+  expect(isUnconfiguredAdministratorRole('admin-role', true, ['admin-role'])).toBe(false);
+  expect(isUnconfiguredAdministratorRole('member-role', false, ['staff-role'])).toBe(false);
 });
