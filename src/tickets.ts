@@ -64,6 +64,7 @@ export type TicketCase = {
   details: string;
   status: TicketStatus;
   thread_id: string | null;
+  queue_message_id?: string | null;
   assigned_staff_id: string | null;
   decision_reason: string | null;
   closed_at: string | null;
@@ -531,11 +532,12 @@ export async function getTicketSettings(guildId: string): Promise<{
   staff_role_ids: string[];
   cooldowns: Record<string, number>;
   decisions_channel_id: string | null;
+  soc_queue_channel_id: string | null;
 }> {
   const rows = await ticketsDb(
     'tickets_settings?guild_id=eq.' +
       encodeURIComponent(guildId) +
-      '&select=staff_role_ids,cooldowns,decisions_channel_id',
+      '&select=staff_role_ids,cooldowns,decisions_channel_id,soc_queue_channel_id',
   );
   const row = Array.isArray(rows)
     ? (rows[0] as
@@ -543,6 +545,7 @@ export async function getTicketSettings(guildId: string): Promise<{
             staff_role_ids?: string[];
             cooldowns?: Record<string, number>;
             decisions_channel_id?: string | null;
+            soc_queue_channel_id?: string | null;
           }
         | undefined)
     : undefined;
@@ -551,6 +554,7 @@ export async function getTicketSettings(guildId: string): Promise<{
     staff_role_ids: Array.isArray(row?.staff_role_ids) ? row.staff_role_ids : [],
     cooldowns: row?.cooldowns && typeof row.cooldowns === 'object' ? row.cooldowns : {},
     decisions_channel_id: row?.decisions_channel_id ?? null,
+    soc_queue_channel_id: row?.soc_queue_channel_id ?? null,
   };
 }
 
@@ -665,7 +669,7 @@ export async function claimTicketCase(id: number, staffId: string): Promise<bool
 export async function updateTicketCase(
   id: number,
   changes: Partial<
-    Pick<TicketCase, 'status' | 'thread_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'>
+    Pick<TicketCase, 'status' | 'thread_id' | 'queue_message_id' | 'assigned_staff_id' | 'decision_reason' | 'closed_at'>
   >,
 ) {
   await ticketsDb('tickets_cases?id=eq.' + id, {
