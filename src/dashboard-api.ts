@@ -28,6 +28,14 @@ import {
   isMissingAuditHistoryRetentionColumnError,
 } from './audit-history.js';
 import { verifyTurnstileToken } from './turnstile.js';
+import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
+import { invalidateRaidSettingsCache } from './raid-store.js';
+import {
+  buildSecurityPresetSnapshot,
+  describeSecurityPresetChanges,
+  type SecurityPresetName,
+  type SecurityPresetSnapshot,
+} from './security-presets.js';
 import {
   DEFAULT_ANTINUKE_SETTINGS,
   validateAntiNukeSettings,
@@ -70,6 +78,19 @@ type PendingDashboardUndo = {
   applied: AppliedFix;
   createdAt: number;
 };
+type PendingDashboardPreset = {
+  sessionId: string;
+  userId: string;
+  guildId: string;
+  preset: SecurityPresetName | 'previous';
+  activePresetAfter: SecurityPresetName | null;
+  previousPreset: SecurityPresetName | null;
+  before: SecurityPresetSnapshot;
+  target: SecurityPresetSnapshot;
+  undo: boolean;
+  createdAt: number;
+};
+const pendingDashboardPresets = new Map<string, PendingDashboardPreset>();
 const pendingDashboardFixes = new Map<string, PendingDashboardFix>();
 const pendingDashboardUndos = new Map<string, PendingDashboardUndo>();
 function json(res: ServerResponse, status: number, data: unknown) {
