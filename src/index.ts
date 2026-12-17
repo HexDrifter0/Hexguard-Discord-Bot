@@ -136,7 +136,7 @@ import { handleAutoModPhishingButton, handleAutoModPhishingCommand } from './aut
 import { handleSnapshotCommand, maintainDailySnapshots } from './snapshots.js';
 import { handleSnapshotRestoreButton } from './snapshot-restore.js';
 import { captureGuildStructure, snapshotByteSize, MAX_SNAPSHOT_BYTES } from './snapshots.js';
-import { IncidentAuditJournal, planIncidentRollback, cleanupIncidentResources, restoreIncidentStructure } from './incident-rollback.js';
+import { IncidentAuditJournal, planIncidentRollback, cleanupIncidentResources, restoreIncidentStructure, undoIncidentRollback } from './incident-rollback.js';
 import { limitsFor } from './plans.js';
 import { isPro, syncEntitlement } from './entitlements.js';
 import {
@@ -546,6 +546,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             endAt: incidentEndAt,
             entries: [...uniqueEntries.values()],
           });
+          const rollbackStartedAt = Date.now();
           const cleanup = await cleanupIncidentResources(guild, rollbackPlan);
           failures.push(...cleanup.failures);
           let restoration = null;
@@ -557,11 +558,28 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             );
             failures.push(...restoration.failures);
           }
+          const deletedRoleIds = new Set(rollbackPlan.restore
+            .filter((item) => item.action === AuditLogEvent.RoleDelete)
+            .map((item) => item.targetId)
+            .filter((id): id is string => Boolean(id)));
+          const deletedChannelIds = new Set(rollbackPlan.restore
+            .filter((item) => item.action === AuditLogEvent.ChannelDelete)
+            .map((item) => item.targetId)
+            .filter((id): id is string => Boolean(id)));
           const rollbackData = {
             mode: settings.rollbackMode,
             actorId: executorId,
             startAt: incidentStartAt,
             endAt: incidentEndAt,
+            startedAt: rollbackStartedAt,
+            preIncidentStructure: {
+              roles: (preIncidentSnapshot?.snapshot.roles ?? [])
+                .filter((item) => deletedRoleIds.has(item.id))
+                .map(({ id, name }) => ({ id, name })),
+              channels: (preIncidentSnapshot?.snapshot.channels ?? [])
+                .filter((item) => deletedChannelIds.has(item.id))
+                .map(({ id, name, type, parent_id }) => ({ id, name, type, parent_id })),
+            },
             automaticSnapshotId,
             preIncidentSnapshotId,
             postIncidentSnapshot,
@@ -721,6 +739,16 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             new ButtonBuilder()
               .setCustomId('antinuke:undo:' + caseRecord.id)
               .setLabel(locale === 'es' ? 'Deshacer' : 'Undo')
+              .setEmoji(buttonEmoji('undo'))
+              .setStyle(ButtonStyle.Secondary),
+          );
+        }
+        const rollbackData = (actionResult.undoData as Record<string, unknown> | null)?.incidentRollback;
+        if (rollbackData && typeof rollbackData === 'object') {
+          row.addComponents(
+            new ButtonBuilder()
+              .setCustomId('antinuke:rollback-undo:' + caseRecord.id)
+              .setLabel(locale === 'es' ? 'Deshacer rollback' : 'Undo rollback')
               .setEmoji(buttonEmoji('undo'))
               .setStyle(ButtonStyle.Secondary),
           );
@@ -2046,6 +2074,56 @@ client.on(Events.InteractionCreate, async (i) => {
             ' has been escalated for review.',
           embeds: i.message.embeds,
           components: [],
+        });
+      }
+      return;
+    }
+    if (mode === 'rollback-undo') {
+      if (i.user.id !== caseGuild.ownerId) {
+        await i.reply({
+          content: 'Only the server owner can undo an automatic incident rollback.',
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+      const undoData = record.undo_data as Record<string, unknown> | null;
+      const rollbackData = undoData?.incidentRollback;
+      if (!rollbackData || typeof rollbackData !== 'object') {
+        await i.reply({ content: 'Rollback undo data is unavailable for this case.', flags: MessageFlags.Ephemeral });
+        return;
+      }
+      await i.deferUpdate();
+      try {
+        const result = await undoIncidentRollback(caseGuild, rollbackData as Record<string, unknown>);
+        const report = result.restored;
+        const nonRestorable = result.nonRestorable.length
+          ? ' Not restorable: ' + result.nonRestorable.join(', ') + '.'
+          : '';
+        const summary = 'Undo rollback finished. Restored ' + report.channelsCreated +
+          ' channels and ' + report.rolesCreated + ' roles; removed ' +
+          result.removedRestoredChannels + ' restored channels and ' +
+          result.removedRestoredRoles + ' restored roles.' + nonRestorable +
+          (report.failures.length ? ' Failures: ' + report.failures.slice(0, 5).join('; ') : '');
+        await updateAntiNukeCase(caseId!, {
+          undo_data: { ...undoData, incidentRollbackUndo: { at: new Date().toISOString(), summary } },
+        });
+        await i.editReply({ content: summary.slice(0, 1900), components: [] });
+        const settings = await getAntiNukeSettings(caseGuild.id);
+        const log = settings.logChannelId
+          ? caseGuild.channels.cache.get(settings.logChannelId)
+          : caseGuild.channels.cache.find((channel) => channel.name === 'hex-logs');
+        if (log?.isTextBased() && 'send' in log) {
+          await log.send({
+            embeds: [new EmbedBuilder().setTitle('Hexguard · Incident rollback undo')
+              .setDescription(summary.slice(0, 3500)).setColor(report.failures.length ? 0xe67e22 : 0x2ecc71)
+              .setTimestamp()],
+            allowedMentions: { parse: [] },
+          }).catch(() => undefined);
+        }
+      } catch (error) {
+        await i.editReply({
+          content: 'Undo rollback failed: ' + (error instanceof Error ? error.message : 'Discord API error'),
+          components: i.message.components as never,
         });
       }
       return;
