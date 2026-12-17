@@ -719,11 +719,11 @@ export const autoModPhishingCommand = new SlashCommandBuilder()
       ),
   )
   .addSubcommand((s) =>
-    s
-      .setName('remove')
-      .setDescription('Remove only AutoMod rules created by Hexguard'),
+    s.setName('remove').setDescription('Remove only AutoMod rules created by Hexguard'),
   )
-  .addSubcommand((s) => s.setName('status').setDescription('Show Hexguard phishing AutoMod status'));
+  .addSubcommand((s) =>
+    s.setName('status').setDescription('Show Hexguard phishing AutoMod status'),
+  );
 
 export const commands = [
   autoModPhishingCommand,
