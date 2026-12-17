@@ -1838,9 +1838,10 @@ client.on(Events.InteractionCreate, async (i) => {
       ) {
         auditReports.delete(reportId);
         await i.reply({
-          content: i.locale === 'es-ES'
-            ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
-            : 'This report expired. Run /audit again.',
+          content:
+            i.locale === 'es-ES'
+              ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
+              : 'This report expired. Run /audit again.',
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -2021,7 +2022,9 @@ client.on(Events.InteractionCreate, async (i) => {
         logChannel.type !== ChannelType.GuildText &&
         logChannel.type !== ChannelType.GuildAnnouncement
       ) {
-        await i.editReply(spanish ? 'Selecciona un canal de texto del servidor.' : 'Choose a server text channel.');
+        await i.editReply(
+          spanish ? 'Selecciona un canal de texto del servidor.' : 'Choose a server text channel.',
+        );
         return;
       }
       const snap = await collect(i.guild, presences);
