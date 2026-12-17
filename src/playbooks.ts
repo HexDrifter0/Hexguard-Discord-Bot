@@ -432,6 +432,33 @@ function canManage(i: ButtonInteraction | ChatInputCommandInteraction) {
   return i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true;
 }
 
+function formatPlaybookError(error: unknown, spanish: boolean) {
+  const message = error instanceof Error ? error.message : 'Unexpected error';
+  const englishToSpanish: Record<string, string> = {
+    'The target member is unavailable.': 'El miembro objetivo no está disponible.',
+    'The target roles changed after the preview. No role changes were made; preview again.':
+      'Los roles del objetivo cambiaron después de la vista previa. No se han cambiado; vuelve a previsualizar.',
+    'Hexguard needs Manage Roles.': 'Hexguard necesita Gestionar roles.',
+    'Hexguard needs Manage Channels and Manage Server for a reversible lockdown.':
+      'Hexguard necesita Gestionar canales y Gestionar servidor para un bloqueo reversible.',
+    'Hexguard needs Manage Server to pause invitations.':
+      'Hexguard necesita Gestionar servidor para pausar las invitaciones.',
+  };
+  if (spanish) {
+    return englishToSpanish[message] ??
+      (/[áéíóúñ¿¡]/i.test(message)
+        ? message
+        : 'No se pudo completar la operación de forma segura. Revisa los permisos y el estado actual del servidor.');
+  }
+  const spanishToEnglish = Object.fromEntries(
+    Object.entries(englishToSpanish).map(([en, es]) => [es, en]),
+  );
+  return spanishToEnglish[message] ??
+    (/[áéíóúñ¿¡]/i.test(message)
+      ? 'The playbook could not be completed safely. Review permissions and the current server state.'
+      : message);
+}
+
 export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'playbook') return false;
 
@@ -554,7 +581,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   } catch (error) {
     await i.editReply(
       (isSpanish ? 'No se pudo preparar el playbook: ' : 'Could not prepare playbook: ') +
-        (error instanceof Error ? error.message : 'Unexpected error'),
+        formatPlaybookError(error, isSpanish),
     );
   }
 
@@ -701,7 +728,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       await i.message.edit({
         content:
           (isSpanish ? 'Falló el playbook: ' : 'Playbook failed: ') +
-          (error instanceof Error ? error.message : 'Unexpected error') +
+          formatPlaybookError(error, isSpanish) +
           (failures.length
             ? (isSpanish ? '\nLa reversión quedó incompleta: ' : '\nRollback incomplete: ') +
               failures.join('; ')
