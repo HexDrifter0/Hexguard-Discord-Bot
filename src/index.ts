@@ -450,7 +450,9 @@ const dmSessions = new Map<
   {
     guildId?: string;
     logChannelId?: string;
-    stage: 'server' | 'log' | 'prompt' | 'processing' | 'confirm' | 'undo';
+    stage: 'consent' | 'server' | 'log' | 'prompt' | 'processing' | 'confirm' | 'undo';
+    adultConfirmed?: boolean;
+    consentedToGemini?: boolean;
     actionIds?: string[];
     summary?: string;
     createdAt: number;
@@ -837,7 +839,10 @@ async function dmGeneratePlan(
   channel: import('discord.js').DMChannel,
 ) {
   const session = dmSession(userId);
-  if (!session?.logChannelId) throw new Error('Choose a log channel first.');
+  if (!session?.adultConfirmed || !session.consentedToGemini) {
+    throw new Error('Confirm that you are 18 or older and agree to Google Gemini processing first.');
+  }
+  if (!session.logChannelId) throw new Error('Choose a log channel first.');
   const key = process.env.GEMINI_API_KEY;
   if (!key)
     throw new Error('The assistant is not configured yet: GEMINI_API_KEY is missing on Render.');
@@ -967,7 +972,28 @@ async function handleDmMessage(message: import('discord.js').Message) {
     return;
   }
   let session = dmSession(message.author.id);
-  if (!session || session.stage === 'server') {
+  if (!session) {
+    const accept = new ButtonBuilder()
+      .setCustomId('dm:consent-accept')
+      .setLabel('I am 18+ and agree')
+      .setStyle(ButtonStyle.Success);
+    const decline = new ButtonBuilder()
+      .setCustomId('dm:consent-decline')
+      .setLabel('Decline')
+      .setStyle(ButtonStyle.Secondary);
+    dmSessions.set(message.author.id, { stage: 'consent', createdAt: Date.now() });
+    await channel.send({
+      content:
+        'Before using the optional AI assistant, confirm that you are **18 or older** and agree that the messages you send for this feature, together with the available /fix action catalogue, will be transmitted to **Google Gemini** to prepare a plan. Hexguard keeps the active session in memory for up to 30 minutes and does not save the DM conversation transcript. Google processes the request under its own API terms. You can decline or send **reset** at any time.',
+      components: [new ActionRowBuilder<ButtonBuilder>().addComponents(accept, decline)],
+    });
+    return;
+  }
+  if (session.stage === 'consent') {
+    await channel.send('Please use the consent buttons above, or send **reset** to cancel.');
+    return;
+  }
+  if (session.stage === 'server') {
     const guilds = await dmEligibleGuilds(message.author.id);
     if (!guilds.length) {
       await channel.send(
@@ -1038,6 +1064,13 @@ async function handleDmComponent(
     session = dmSession(userId);
   if (i.isStringSelectMenu()) {
     if (i.customId === 'dm:server') {
+      if (!session?.adultConfirmed || !session.consentedToGemini) {
+        await i.reply({
+          content: 'Confirm the adult-use and Google Gemini processing notice before continuing.',
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
       const guildId = i.values[0],
         guild = client.guilds.cache.get(guildId),
         member = guild ? await guild.members.fetch(userId).catch(() => null) : null;
@@ -1075,7 +1108,7 @@ async function handleDmComponent(
         .setCustomId('dm:log')
         .setPlaceholder('Choose a log channel')
         .addOptions(channels.map((ch) => ({ label: ('#' + ch.name).slice(0, 100), value: ch.id })));
-      dmSessions.set(userId, { guildId, stage: 'log', createdAt: Date.now() });
+      dmSessions.set(userId, { guildId, stage: 'log', adultConfirmed: true, consentedToGemini: true, createdAt: Date.now() });
       await i.update({
         content:
           'Server selected: **' +
@@ -1115,6 +1148,8 @@ async function handleDmComponent(
         guildId: guild.id,
         logChannelId: i.values[0],
         stage: 'prompt',
+        adultConfirmed: true,
+        consentedToGemini: true,
         createdAt: Date.now(),
       });
       await i.update({
@@ -1128,6 +1163,31 @@ async function handleDmComponent(
     }
   }
   const mode = i.customId.split(':')[1];
+  if (mode === 'consent-accept' || mode === 'consent-decline') {
+    if (!session || session.stage !== 'consent') {
+      await i.reply({
+        content: 'This consent request has expired. Send a new DM to start again.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    if (mode === 'consent-decline') {
+      dmSessions.delete(userId);
+      await i.update({ content: 'Declined. The AI assistant will not process your messages.', components: [] });
+      return;
+    }
+    dmSessions.set(userId, {
+      stage: 'server',
+      adultConfirmed: true,
+      consentedToGemini: true,
+      createdAt: Date.now(),
+    });
+    await i.update({
+      content: 'Thank you. You confirmed that you are 18 or older and agreed to Google Gemini processing. Send a new DM to choose a server.',
+      components: [],
+    });
+    return;
+  }
   if (mode === 'cancel') {
     dmSessions.delete(userId);
     await i.update({ content: 'Cancelled. No server changes were made.', components: [] });
