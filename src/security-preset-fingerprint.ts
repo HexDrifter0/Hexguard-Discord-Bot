@@ -45,7 +45,7 @@ function normalizeValue(value: unknown): unknown {
   if (typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value as Record<string, unknown>)
-        .sort(([left], [right]) => left.localeCompare(right))
+        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
         .map(([key, entry]) => [key, normalizeValue(entry)]),
     );
   }
@@ -93,18 +93,16 @@ export function securityPresetChangedFields(
 ): string[] {
   const previous = managedValues(before, beforeState);
   const current = managedValues(latest, latestState);
-  return MANAGED_FIELDS.filter((path) => {
-    const [section, field] = path.split('.');
-    const left =
-      section === 'activePreset'
-        ? previous.activePreset
-        : (previous[section as 'antiNuke' | 'raid'][field as never] as unknown);
-    const right =
-      section === 'activePreset'
-        ? current.activePreset
-        : (current[section as 'antiNuke' | 'raid'][field as never] as unknown);
-    return JSON.stringify(normalizeValue(left)) !== JSON.stringify(normalizeValue(right));
-  });
+  const valueAtPath = (values: ManagedSecurityPresetValues, path: string): unknown => {
+    if (path === 'activePreset') return values.activePreset;
+    const [section, field] = path.split('.') as ['antiNuke' | 'raid', string];
+    return (values[section] as Record<string, unknown>)[field];
+  };
+  return MANAGED_FIELDS.filter(
+    (path) =>
+      JSON.stringify(normalizeValue(valueAtPath(previous, path))) !==
+      JSON.stringify(normalizeValue(valueAtPath(current, path))),
+  );
 }
 
 /** Shared preview/confirm guard; null means the managed configuration is unchanged. */
