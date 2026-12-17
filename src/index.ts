@@ -1843,25 +1843,27 @@ client.on(Events.InteractionCreate, async (i) => {
         return;
       }
       if (subcommand === 'off') {
-        try {
-          await saveGhostPingSettings(guild.id, false, null, i.user.id);
-        } catch (error) {
-          console.error('Ghost Ping settings could not be persisted:', error);
-          await i.editReply(
-            spanish
-              ? 'No se pudo guardar la desactivación. El estado no ha cambiado; inténtalo de nuevo más tarde.'
-              : 'The opt-out could not be saved. The current state was not changed; please try again later.',
-          );
-          return;
-        }
         ghostPingMonitor.disable(guild.id);
         for (const [key, batch] of ghostPingAlertBatches) {
           if (!key.startsWith(guild.id + ':')) continue;
           clearTimeout(batch.timer);
           ghostPingAlertBatches.delete(key);
         }
+        try {
+          await saveGhostPingSettings(guild.id, false, null, i.user.id);
+        } catch (error) {
+          console.error('Ghost Ping opt-out could not be persisted:', error);
+          await i.editReply(
+            spanish
+              ? 'La detección se ha desactivado en esta sesión, pero no se pudo guardar el cambio. Podría reactivarse tras un reinicio; vuelve a intentarlo cuando Supabase esté disponible.'
+              : 'Detection is disabled for this session, but the opt-out could not be saved. It may be restored after a restart; retry when Supabase is available.',
+          );
+          return;
+        }
         await i.editReply(
-          spanish ? 'Detección de ghost pings desactivada.' : 'Ghost Ping detection disabled.',
+          spanish
+            ? 'Detección de ghost pings desactivada y cambio guardado.'
+            : 'Ghost Ping detection disabled and opt-out saved.',
         );
         return;
       }
