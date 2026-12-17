@@ -47,10 +47,7 @@ function chooseBilingual(value: string, locale: AuditLocale) {
 function localizePermissionPairs(value: string, locale: AuditLocale) {
   let result = value;
   for (const [english, spanish] of Object.entries(permissionLabels)) {
-    result = result.replaceAll(
-      spanish + ' / ' + english,
-      locale === 'es' ? spanish : english,
-    );
+    result = result.replaceAll(spanish + ' / ' + english, locale === 'es' ? spanish : english);
   }
   return result;
 }
@@ -63,7 +60,10 @@ function localizeRuleName(value: string, locale: AuditLocale) {
     },
     'Bots offline': { es: 'Bots sin conexión', en: 'Offline bots' },
     'Nivel de verificación': { es: 'Nivel de verificación', en: 'Verification level' },
-    'Cobertura de configuración': { es: 'Cobertura de configuración', en: 'Configuration coverage' },
+    'Cobertura de configuración': {
+      es: 'Cobertura de configuración',
+      en: 'Configuration coverage',
+    },
     'Permisos combinados peligrosos / Dangerous permission combinations': {
       es: 'Combinaciones peligrosas de permisos',
       en: 'Dangerous permission combinations',
@@ -84,7 +84,9 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         : 'Module disabled in the dashboard: ' + label;
     result.detail =
       locale === 'es'
-        ? 'Se han omitido las comprobaciones de ' + label + ' porque el módulo está desactivado en el panel.'
+        ? 'Se han omitido las comprobaciones de ' +
+          label +
+          ' porque el módulo está desactivado en el panel.'
         : label + ' checks were skipped because this module is disabled in the dashboard.';
     return result;
   }
@@ -111,9 +113,7 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       else if (purpose) {
         const label = purposeNames[purpose[2]]?.[locale] ?? purpose[2];
         result.title =
-          locale === 'es'
-            ? purpose[1] + ' bots para ' + label
-            : purpose[1] + ' bots for ' + label;
+          locale === 'es' ? purpose[1] + ' bots para ' + label : purpose[1] + ' bots for ' + label;
       } else {
         result.title = locale === 'es' ? 'Número de bots razonable' : 'Reasonable number of bots';
       }
@@ -155,7 +155,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         alta: { es: 'alta', en: 'High' },
         'muy alta': { es: 'muy alta', en: 'Very high' },
       };
-      result.title = (locale === 'es' ? 'Verificación ' : 'Verification ') + (levels[level]?.[locale] ?? level);
+      result.title =
+        (locale === 'es' ? 'Verificación ' : 'Verification ') + (levels[level]?.[locale] ?? level);
       result.detail =
         locale === 'es'
           ? 'Las cuentas recién creadas podrían escribir nada más entrar, lo que facilita raids y spam.'
@@ -176,9 +177,10 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           : 'Role ' + role + ' has sensitive permissions';
       if (match) {
         const names = match[1].split(', ').map((name) => permissionLabels[name] ?? name);
-        const permissions = locale === 'es'
-          ? names.map((name) => permissionLabels[name] ?? name)
-          : match[1].split(', ').map((name) => permissionNames[name] ?? name);
+        const permissions =
+          locale === 'es'
+            ? names.map((name) => permissionLabels[name] ?? name)
+            : match[1].split(', ').map((name) => permissionNames[name] ?? name);
         result.detail =
           (locale === 'es' ? 'Permisos: ' : 'Permissions: ') +
           permissions.join(', ') +
@@ -238,8 +240,12 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : 'Could not verify the 2FA requirement';
         result.detail =
           locale === 'es'
-            ? 'El nivel de autenticación no está disponible. Roles con permisos sensibles: ' + summary + '.'
-            : 'The authentication level is unavailable. Roles with sensitive permissions: ' + summary + '.';
+            ? 'El nivel de autenticación no está disponible. Roles con permisos sensibles: ' +
+              summary +
+              '.'
+            : 'The authentication level is unavailable. Roles with sensitive permissions: ' +
+              summary +
+              '.';
       } else if (result.title.includes('2FA no es obligatorio')) {
         result.title =
           locale === 'es'
@@ -247,8 +253,12 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : '2FA is not required for moderation';
         result.detail =
           locale === 'es'
-            ? 'El servidor no exige autenticación en dos factores para acciones administrativas. Roles que deberían estar protegidos: ' + summary + '.'
-            : 'The server does not require two-factor authentication for administrative actions. Roles that should be protected: ' + summary + '.';
+            ? 'El servidor no exige autenticación en dos factores para acciones administrativas. Roles que deberían estar protegidos: ' +
+              summary +
+              '.'
+            : 'The server does not require two-factor authentication for administrative actions. Roles that should be protected: ' +
+              summary +
+              '.';
         result.fixHint =
           locale === 'es'
             ? 'Activa el requisito de 2FA para moderación en Seguridad del servidor.'
@@ -264,18 +274,17 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       break;
     }
     case 'explicit-filter':
-      result.title =
-        result.title.includes('no disponible')
+      result.title = result.title.includes('no disponible')
+        ? locale === 'es'
+          ? 'Filtro explícito no disponible'
+          : 'Explicit-content filter unavailable'
+        : result.title.includes('por debajo')
           ? locale === 'es'
-            ? 'Filtro explícito no disponible'
-            : 'Explicit-content filter unavailable'
-          : result.title.includes('por debajo')
-            ? locale === 'es'
-              ? 'Filtro de contenido explícito por debajo del máximo'
-              : 'Explicit-content filter below maximum'
-            : locale === 'es'
-              ? 'Filtro de contenido explícito en nivel máximo'
-              : 'Explicit-content filter at maximum';
+            ? 'Filtro de contenido explícito por debajo del máximo'
+            : 'Explicit-content filter below maximum'
+          : locale === 'es'
+            ? 'Filtro de contenido explícito en nivel máximo'
+            : 'Explicit-content filter at maximum';
       result.detail =
         locale === 'es'
           ? result.detail.includes('no se pudo leer')
@@ -291,14 +300,13 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : 'Review Server Settings > Safety Setup > Explicit Media Content Filter.';
       break;
     case 'default-notifications':
-      result.title =
-        result.title.includes('Recomendación')
-          ? locale === 'es'
-            ? 'Recomendación: limitar notificaciones predeterminadas'
-            : 'Recommendation: limit default notifications'
-          : locale === 'es'
-            ? 'Notificaciones predeterminadas limitadas'
-            : 'Default notifications limited';
+      result.title = result.title.includes('Recomendación')
+        ? locale === 'es'
+          ? 'Recomendación: limitar notificaciones predeterminadas'
+          : 'Recommendation: limit default notifications'
+        : locale === 'es'
+          ? 'Notificaciones predeterminadas limitadas'
+          : 'Default notifications limited';
       result.detail =
         locale === 'es'
           ? 'La configuración de notificaciones es una preferencia de experiencia, no un riesgo de seguridad.'
@@ -314,7 +322,9 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : 'Manage Server is required to inspect AutoMod. Invite Hexguard with Full Review permissions to expand coverage.';
       } else if (result.title.includes('no tiene reglas')) {
         result.title =
-          locale === 'es' ? 'AutoMod no tiene reglas configuradas' : 'AutoMod has no rules configured';
+          locale === 'es'
+            ? 'AutoMod no tiene reglas configuradas'
+            : 'AutoMod has no rules configured';
         result.detail =
           locale === 'es'
             ? 'No se detectan reglas automáticas contra spam o menciones masivas.'
@@ -328,14 +338,20 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           locale === 'es'
             ? 'AutoMod tiene ' + count + ' regla(s)'
             : 'AutoMod has ' + count + ' rule(s)';
-        result.detail = locale === 'es' ? 'Hay reglas de AutoMod configuradas.' : 'AutoMod rules are configured.';
+        result.detail =
+          locale === 'es' ? 'Hay reglas de AutoMod configuradas.' : 'AutoMod rules are configured.';
       }
       break;
     }
     case 'vanity-invite':
-      result.title = locale === 'es'
-        ? result.title.includes('Recomendación') ? 'Recomendación: invitación personalizada' : 'Invitación personalizada configurada'
-        : result.title.includes('Recomendación') ? 'Recommendation: custom invite' : 'Custom invite configured';
+      result.title =
+        locale === 'es'
+          ? result.title.includes('Recomendación')
+            ? 'Recomendación: invitación personalizada'
+            : 'Invitación personalizada configurada'
+          : result.title.includes('Recomendación')
+            ? 'Recommendation: custom invite'
+            : 'Custom invite configured';
       result.detail =
         locale === 'es'
           ? 'No disponer de una vanity URL no constituye un riesgo de seguridad.'
@@ -350,9 +366,10 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             ? 'Se necesita Gestionar servidor o Ver registro de auditoría para consultar invitaciones. Invita a Hexguard con Revisión completa.'
             : 'Manage Server or View Audit Log is required to inspect invites. Invite Hexguard with Full Review permissions.';
       } else if (count) {
-        result.title = locale === 'es'
-          ? count + ' invitación(es) sin caducidad o límite'
-          : count + ' invite(s) without expiry or use limit';
+        result.title =
+          locale === 'es'
+            ? count + ' invitación(es) sin caducidad o límite'
+            : count + ' invite(s) without expiry or use limit';
         result.detail =
           locale === 'es'
             ? 'Las invitaciones permanentes pueden seguir circulando.'
@@ -362,13 +379,21 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             ? 'Revoca invitaciones antiguas y limita su duración y número de usos.'
             : 'Revoke old invites and limit their duration and number of uses.';
       } else {
-        result.title = locale === 'es' ? 'No se detectan invitaciones permanentes' : 'No permanent invites detected';
-        result.detail = locale === 'es' ? 'No se detectan invitaciones sin límites.' : 'No unlimited invites were detected.';
+        result.title =
+          locale === 'es'
+            ? 'No se detectan invitaciones permanentes'
+            : 'No permanent invites detected';
+        result.detail =
+          locale === 'es'
+            ? 'No se detectan invitaciones sin límites.'
+            : 'No unlimited invites were detected.';
       }
       break;
     }
     case 'role-hierarchy-gaps': {
-      const count = result.title.match(/^(\d+) rol\(es\) de integración por encima del staff$/)?.[1];
+      const count = result.title.match(
+        /^(\d+) rol\(es\) de integración por encima del staff$/,
+      )?.[1];
       result.title = count
         ? locale === 'es'
           ? count + ' rol(es) de integración por encima del equipo'
@@ -387,98 +412,160 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
     case 'integrations': {
       const count = result.title.match(/Recomendación: revisar (\d+) integración\(es\)/)?.[1];
       if (result.title.startsWith('No comprobado')) {
-        result.title = locale === 'es' ? 'No comprobado: integraciones' : 'Not checked: integrations';
+        result.title =
+          locale === 'es' ? 'No comprobado: integraciones' : 'Not checked: integrations';
         result.detail =
           locale === 'es'
             ? 'Se necesita Ver registro de auditoría o Gestionar servidor para consultar integraciones. Invita a Hexguard con Revisión completa.'
             : 'View Audit Log or Manage Server is required to inspect integrations. Invite Hexguard with Full Review permissions.';
       } else if (count) {
-        result.title = locale === 'es'
-          ? 'Recomendación: revisar ' + count + ' integración(es)'
-          : 'Recommendation: review ' + count + ' integration(s)';
+        result.title =
+          locale === 'es'
+            ? 'Recomendación: revisar ' + count + ' integración(es)'
+            : 'Recommendation: review ' + count + ' integration(s)';
         result.detail =
           locale === 'es'
-            ? result.detail.replace('. La presencia de integraciones no es un riesgo por sí sola.', '. La presencia de integraciones no es un riesgo por sí sola.')
-            : result.detail.replace('. La presencia de integraciones no es un riesgo por sí sola.', '. The presence of integrations is not a risk by itself.');
+            ? result.detail.replace(
+                '. La presencia de integraciones no es un riesgo por sí sola.',
+                '. La presencia de integraciones no es un riesgo por sí sola.',
+              )
+            : result.detail.replace(
+                '. La presencia de integraciones no es un riesgo por sí sola.',
+                '. The presence of integrations is not a risk by itself.',
+              );
       } else {
-        result.title = locale === 'es' ? 'No se detectan integraciones externas' : 'No external integrations detected';
-        result.detail = locale === 'es' ? 'No hay integraciones externas.' : 'No external integrations were detected.';
+        result.title =
+          locale === 'es'
+            ? 'No se detectan integraciones externas'
+            : 'No external integrations detected';
+        result.detail =
+          locale === 'es'
+            ? 'No hay integraciones externas.'
+            : 'No external integrations were detected.';
       }
       break;
     }
     case 'staff-overwrites': {
       const channel = result.title.replace('Canal interno expuesto: #', '');
-      result.title = locale === 'es'
-        ? 'Canal interno expuesto: #' + channel
-        : 'Exposed internal channel: #' + channel;
-      result.detail = locale === 'es'
-        ? '@everyone puede ver y enviar mensajes en este canal.'
-        : '@everyone can view and send messages in this channel.';
-      result.fixHint = locale === 'es'
-        ? 'Revisa los permisos del canal y concede Ver canal y Enviar mensajes solo a roles autorizados.'
-        : 'Review channel overwrites and grant View Channel and Send Messages only to authorised roles.';
+      result.title =
+        locale === 'es'
+          ? 'Canal interno expuesto: #' + channel
+          : 'Exposed internal channel: #' + channel;
+      result.detail =
+        locale === 'es'
+          ? '@everyone puede ver y enviar mensajes en este canal.'
+          : '@everyone can view and send messages in this channel.';
+      result.fixHint =
+        locale === 'es'
+          ? 'Revisa los permisos del canal y concede Ver canal y Enviar mensajes solo a roles autorizados.'
+          : 'Review channel overwrites and grant View Channel and Send Messages only to authorised roles.';
       break;
     }
     case 'community-settings': {
       const recommendation = result.title.includes('Recomendación');
       result.title = recommendation
-        ? locale === 'es' ? 'Recomendación: valorar las funciones de Comunidad' : 'Recommendation: consider Community features'
-        : locale === 'es' ? 'Funciones de Comunidad activadas' : 'Community features enabled';
+        ? locale === 'es'
+          ? 'Recomendación: valorar las funciones de Comunidad'
+          : 'Recommendation: consider Community features'
+        : locale === 'es'
+          ? 'Funciones de Comunidad activadas'
+          : 'Community features enabled';
       result.detail = recommendation
-        ? locale === 'es' ? 'La Comunidad es opcional; no activarla no constituye un riesgo de seguridad.' : 'Community features are optional; not enabling them is not a security risk.'
-        : locale === 'es' ? 'Las funciones de Comunidad están activadas.' : 'Community features are enabled.';
+        ? locale === 'es'
+          ? 'La Comunidad es opcional; no activarla no constituye un riesgo de seguridad.'
+          : 'Community features are optional; not enabling them is not a security risk.'
+        : locale === 'es'
+          ? 'Las funciones de Comunidad están activadas.'
+          : 'Community features are enabled.';
       break;
     }
     case 'rules-channel': {
       const recommendation = result.title.includes('Recomendación');
       result.title = recommendation
-        ? locale === 'es' ? 'Recomendación: configurar un canal de reglas' : 'Recommendation: configure a rules channel'
-        : locale === 'es' ? 'Canal de reglas configurado' : 'Rules channel configured';
+        ? locale === 'es'
+          ? 'Recomendación: configurar un canal de reglas'
+          : 'Recommendation: configure a rules channel'
+        : locale === 'es'
+          ? 'Canal de reglas configurado'
+          : 'Rules channel configured';
       result.detail = recommendation
-        ? locale === 'es' ? 'Un canal de reglas orienta a los miembros; su ausencia no es un riesgo técnico.' : 'A rules channel helps guide members; its absence is not a technical risk.'
-        : locale === 'es' ? 'Hay un canal de reglas configurado.' : 'A rules channel is configured.';
+        ? locale === 'es'
+          ? 'Un canal de reglas orienta a los miembros; su ausencia no es un riesgo técnico.'
+          : 'A rules channel helps guide members; its absence is not a technical risk.'
+        : locale === 'es'
+          ? 'Hay un canal de reglas configurado.'
+          : 'A rules channel is configured.';
       break;
     }
     case 'updates-channel': {
       const recommendation = result.title.includes('Recomendación');
       result.title = recommendation
-        ? locale === 'es' ? 'Recomendación: configurar un canal de novedades' : 'Recommendation: configure an updates channel'
-        : locale === 'es' ? 'Canal de actualizaciones configurado' : 'Updates channel configured';
+        ? locale === 'es'
+          ? 'Recomendación: configurar un canal de novedades'
+          : 'Recommendation: configure an updates channel'
+        : locale === 'es'
+          ? 'Canal de actualizaciones configurado'
+          : 'Updates channel configured';
       result.detail = recommendation
-        ? locale === 'es' ? 'El canal de novedades es opcional; su ausencia no es un riesgo de seguridad.' : 'An updates channel is optional; its absence is not a security risk.'
-        : locale === 'es' ? 'Hay un canal de actualizaciones configurado.' : 'An updates channel is configured.';
+        ? locale === 'es'
+          ? 'El canal de novedades es opcional; su ausencia no es un riesgo de seguridad.'
+          : 'An updates channel is optional; its absence is not a security risk.'
+        : locale === 'es'
+          ? 'Hay un canal de actualizaciones configurado.'
+          : 'An updates channel is configured.';
       break;
     }
     case 'system-channel': {
       const recommendation = result.title.includes('Recomendación');
       result.title = recommendation
-        ? locale === 'es' ? 'Recomendación: configurar un canal del sistema' : 'Recommendation: configure a system channel'
-        : locale === 'es' ? 'Canal del sistema configurado' : 'System channel configured';
+        ? locale === 'es'
+          ? 'Recomendación: configurar un canal del sistema'
+          : 'Recommendation: configure a system channel'
+        : locale === 'es'
+          ? 'Canal del sistema configurado'
+          : 'System channel configured';
       result.detail = recommendation
-        ? locale === 'es' ? 'El canal del sistema es opcional; su ausencia no es un riesgo de seguridad.' : 'A system channel is optional; its absence is not a security risk.'
-        : locale === 'es' ? 'Hay un canal del sistema configurado.' : 'A system channel is configured.';
+        ? locale === 'es'
+          ? 'El canal del sistema es opcional; su ausencia no es un riesgo de seguridad.'
+          : 'A system channel is optional; its absence is not a security risk.'
+        : locale === 'es'
+          ? 'Hay un canal del sistema configurado.'
+          : 'A system channel is configured.';
       break;
     }
     case 'afk-timeout': {
       const recommendation = result.title.includes('Recomendación');
       result.title = recommendation
-        ? locale === 'es' ? 'Recomendación: revisar el tiempo AFK' : 'Recommendation: review the AFK timeout'
-        : locale === 'es' ? 'Tiempo AFK razonable' : 'Reasonable AFK timeout';
-      result.detail = locale === 'es'
-        ? 'El tiempo AFK es una preferencia operativa, no un riesgo de seguridad.'
-        : 'The AFK timeout is an operational preference, not a security risk.';
+        ? locale === 'es'
+          ? 'Recomendación: revisar el tiempo AFK'
+          : 'Recommendation: review the AFK timeout'
+        : locale === 'es'
+          ? 'Tiempo AFK razonable'
+          : 'Reasonable AFK timeout';
+      result.detail =
+        locale === 'es'
+          ? 'El tiempo AFK es una preferencia operativa, no un riesgo de seguridad.'
+          : 'The AFK timeout is an operational preference, not a security risk.';
       break;
     }
     case 'bot-inventory': {
       const count = result.title.match(/^(\d+) bots instalados e inventariados$/)?.[1] ?? '0';
-      result.title = locale === 'es'
-        ? count + ' bots instalados e inventariados'
-        : count + ' bots installed and inventoried';
-      result.detail = locale === 'es'
-        ? result.detail.replace('No hay bots adicionales.', 'No hay bots adicionales.')
-          .replace(/Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members/g, (permission) => permissionLabels[permission] ?? permission)
-          .replace('no permissions', 'sin permisos')
-        : result.detail.replace('sin permisos de rol', 'no role permissions').replace('No hay bots adicionales.', 'No additional bots.');
+      result.title =
+        locale === 'es'
+          ? count + ' bots instalados e inventariados'
+          : count + ' bots installed and inventoried';
+      result.detail =
+        locale === 'es'
+          ? result.detail
+              .replace('No hay bots adicionales.', 'No hay bots adicionales.')
+              .replace(
+                /Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members/g,
+                (permission) => permissionLabels[permission] ?? permission,
+              )
+              .replace('no permissions', 'sin permisos')
+          : result.detail
+              .replace('sin permisos de rol', 'no role permissions')
+              .replace('No hay bots adicionales.', 'No additional bots.');
       break;
     }
     case 'toxic-permission-combos':
