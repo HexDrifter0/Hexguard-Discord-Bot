@@ -9,6 +9,7 @@ export type AntiNukeTestModeSession = {
 
 type ActiveSession = AntiNukeTestModeSession & {
   timer: ReturnType<typeof setTimeout>;
+  onExpire: (session: AntiNukeTestModeSession) => void;
 };
 
 export class AntiNukeTestModeManager {
@@ -31,10 +32,10 @@ export class AntiNukeTestModeManager {
       const active = this.sessions.get(guildId);
       if (!active || active.startedAt !== session.startedAt) return;
       this.sessions.delete(guildId);
-      onExpire(session);
+      active.onExpire(session);
     }, ANTINUKE_TEST_MODE_DURATION_MS);
     timer.unref?.();
-    this.sessions.set(guildId, { ...session, timer });
+    this.sessions.set(guildId, { ...session, timer, onExpire });
     return session;
   }
 
@@ -44,6 +45,12 @@ export class AntiNukeTestModeManager {
     if (session.expiresAt <= now) {
       clearTimeout(session.timer);
       this.sessions.delete(guildId);
+      session.onExpire({
+        guildId: session.guildId,
+        ownerId: session.ownerId,
+        startedAt: session.startedAt,
+        expiresAt: session.expiresAt,
+      });
       return false;
     }
     return true;
