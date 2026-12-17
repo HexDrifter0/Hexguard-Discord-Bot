@@ -381,6 +381,7 @@ async function loadFullAntiNukeSettings(guildId: string): Promise<AntiNukeSettin
     quarantineRoleId:
       typeof saved.quarantine_role_id === 'string' ? saved.quarantine_role_id : null,
     timeoutMinutes: Number(saved.timeout_minutes ?? 60),
+    rollbackMode: ['off', 'cleanup', 'cleanup_and_restore'].includes(saved.rollback_mode) ? saved.rollback_mode : 'cleanup_and_restore',
   };
 }
 
