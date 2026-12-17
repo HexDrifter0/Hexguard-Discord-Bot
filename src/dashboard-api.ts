@@ -903,6 +903,158 @@ export function validateTicketDashboardSettings(
   };
 }
 
+type SavedSecurityPresetState = {
+  activePreset: SecurityPresetName | null;
+  previousPreset: SecurityPresetName | null;
+  previousSnapshot: SecurityPresetSnapshot | null;
+};
+function isSecurityPresetName(value: unknown): value is SecurityPresetName {
+  return value === 'watch' || value === 'protect' || value === 'bunker';
+}
+function isSecurityPresetSnapshot(value: unknown): value is SecurityPresetSnapshot {
+  if (!value || typeof value !== 'object') return false;
+  const candidate = value as Record<string, unknown>;
+  return Boolean(
+    candidate.antiNuke &&
+      typeof candidate.antiNuke === 'object' &&
+      candidate.raid &&
+      typeof candidate.raid === 'object',
+  );
+}
+async function getSecurityPresetConfiguration(guildId: string): Promise<{
+  snapshot: SecurityPresetSnapshot;
+  state: SavedSecurityPresetState;
+}> {
+  const [antiRows, raidRows, presetRows] = await Promise.all([
+    db(
+      'antinuke_settings?guild_id=eq.' +
+        encodeURIComponent(guildId) +
+        '&select=enabled,log_channel_id,channel_delete_threshold,channel_create_threshold,role_delete_threshold,role_create_threshold,ban_kick_threshold,window_seconds,cooldown_seconds,actions_enabled,dry_run,response_action,quarantine_role_id,timeout_minutes',
+    ),
+    db(
+      'raid_settings?guild_id=eq.' +
+        encodeURIComponent(guildId) +
+        '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id',
+    ),
+    db(
+      'guild_security_presets?guild_id=eq.' +
+        encodeURIComponent(guildId) +
+        '&select=active_preset,previous_preset,previous_snapshot',
+    ),
+  ]);
+  const anti = antiRows[0] ?? {};
+  const raid = raidRows[0] ?? {};
+  const saved = presetRows[0] ?? {};
+  const responseAction = ['none', 'remove-roles', 'quarantine', 'timeout', 'kick', 'ban'].includes(
+    anti.response_action,
+  )
+    ? anti.response_action
+    : 'none';
+  const snapshot: SecurityPresetSnapshot = {
+    antiNuke: {
+      ...DEFAULT_ANTINUKE_SETTINGS,
+      enabled: anti.enabled === true,
+      logChannelId: typeof anti.log_channel_id === 'string' ? anti.log_channel_id : null,
+      channelDeleteThreshold: Number(anti.channel_delete_threshold ?? 3),
+      channelCreateThreshold: Number(anti.channel_create_threshold ?? 5),
+      roleDeleteThreshold: Number(anti.role_delete_threshold ?? 3),
+      roleCreateThreshold: Number(anti.role_create_threshold ?? 5),
+      banKickThreshold: Number(anti.ban_kick_threshold ?? 5),
+      windowSeconds: Number(anti.window_seconds ?? 60),
+      cooldownSeconds: Number(anti.cooldown_seconds ?? 60),
+      trustedUserIds: [],
+      trustedRoleIds: [],
+      actionsEnabled: anti.actions_enabled === true,
+      dryRun: anti.dry_run !== false,
+      responseAction: responseAction as AntiNukeSettings['responseAction'],
+      quarantineRoleId:
+        typeof anti.quarantine_role_id === 'string' ? anti.quarantine_role_id : null,
+      timeoutMinutes: Number(anti.timeout_minutes ?? 60),
+    },
+    raid: {
+      enabled: raid.enabled === true,
+      joinThreshold: Number(raid.join_threshold ?? DEFAULT_RAID_SETTINGS.joinThreshold),
+      windowSeconds: Number(raid.window_seconds ?? DEFAULT_RAID_SETTINGS.windowSeconds),
+      minAccountAgeDays: Number(
+        raid.min_account_age_days ?? DEFAULT_RAID_SETTINGS.minAccountAgeDays,
+      ),
+      autoLockdown: raid.auto_lockdown === true,
+      newAccountAction: raid.new_account_action === 'timeout' ? 'timeout' : 'alert_only',
+      logChannelId: typeof raid.log_channel_id === 'string' ? raid.log_channel_id : null,
+    } satisfies RaidSettings,
+  };
+  return {
+    snapshot,
+    state: {
+      activePreset: isSecurityPresetName(saved.active_preset) ? saved.active_preset : null,
+      previousPreset: isSecurityPresetName(saved.previous_preset) ? saved.previous_preset : null,
+      previousSnapshot: isSecurityPresetSnapshot(saved.previous_snapshot)
+        ? (saved.previous_snapshot as SecurityPresetSnapshot)
+        : null,
+    },
+  };
+}
+function validateSecurityPresetTarget(guild: Guild, target: SecurityPresetSnapshot): string | null {
+  const bot = guild.members.me;
+  if (!bot?.permissions.has(PermissionFlagsBits.ViewAuditLog)) {
+    return 'Hexguard needs View Audit Log to enable Anti-nuke monitoring.';
+  }
+  const logChannelId = target.antiNuke.logChannelId;
+  if (!logChannelId || target.raid.logChannelId !== logChannelId) {
+    return 'Choose one shared text log channel for Anti-nuke and Raid Mode.';
+  }
+  const channel = guild.channels.cache.get(logChannelId);
+  if (
+    !channel ||
+    (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)
+  ) {
+    return 'The selected log channel must be an existing text or announcement channel in this server.';
+  }
+  const channelPermissions = channel.permissionsFor(bot);
+  if (
+    !channelPermissions?.has([
+      PermissionFlagsBits.ViewChannel,
+      PermissionFlagsBits.SendMessages,
+      PermissionFlagsBits.EmbedLinks,
+    ])
+  ) {
+    return 'Hexguard needs View Channel, Send Messages and Embed Links in the selected log channel.';
+  }
+  if (target.antiNuke.actionsEnabled && !bot.permissions.has(PermissionFlagsBits.ManageRoles)) {
+    return 'Hexguard needs Manage Roles for the selected automatic Anti-nuke response.';
+  }
+  if (target.antiNuke.responseAction === 'quarantine') {
+    const roleId = target.antiNuke.quarantineRoleId;
+    const role = roleId ? guild.roles.cache.get(roleId) : null;
+    if (!role || role.id === guild.id || role.managed) {
+      return 'Búnker requires an existing, unmanaged quarantine role.';
+    }
+    if (
+      !bot.permissions.has(PermissionFlagsBits.ManageRoles) ||
+      bot.roles.highest.comparePositionTo(role) <= 0
+    ) {
+      return 'The quarantine role must be below Hexguard and Hexguard must have Manage Roles.';
+    }
+  }
+  if (
+    target.raid.autoLockdown &&
+    (!bot.permissions.has(PermissionFlagsBits.ManageChannels) ||
+      !bot.permissions.has(PermissionFlagsBits.ManageGuild))
+  ) {
+    return 'Búnker requires Hexguard to have Manage Channels and Manage Server for reversible raid lockdowns.';
+  }
+  return null;
+}
+function isMissingSecurityPresetSchemaError(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    isMissingGuildDataTableError(error) ||
+    message.includes('PGRST202') ||
+    message.includes('Could not find the function') ||
+    message.includes('apply_guild_security_preset')
+  );
+}
+
 export function startDashboardServer(
   client: Client,
   port = Number(process.env.PORT ?? 3000),
