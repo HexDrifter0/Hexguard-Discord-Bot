@@ -917,10 +917,70 @@ export const socQueueCommand = new SlashCommandBuilder()
       ),
   );
 
+
+export const snapshotCommand = new SlashCommandBuilder()
+  .setName('snapshot')
+  .setDescription('Manage daily structure-only server snapshots')
+  .setDescriptionLocalizations(
+    descriptions(
+      'Manage daily structure-only server snapshots',
+      'Gestiona snapshots diarios de la estructura del servidor',
+    ),
+  )
+  .setDefaultMemberPermissions(manage)
+  .setContexts(InteractionContextType.Guild)
+  .addSubcommand((s) =>
+    s
+      .setName('enable')
+      .setDescription('Opt in to daily snapshots (disabled by default)')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Opt in to daily snapshots (disabled by default)',
+          'Activa los snapshots diarios (desactivados por defecto)',
+        ),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('disable')
+      .setDescription('Disable automatic daily snapshots')
+      .setDescriptionLocalizations(
+        descriptions('Disable automatic daily snapshots', 'Desactiva los snapshots diarios'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('now')
+      .setDescription('Save a structure-only snapshot now')
+      .setDescriptionLocalizations(
+        descriptions('Save a structure-only snapshot now', 'Guarda un snapshot de estructura ahora'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('list')
+      .setDescription('List the latest retained snapshots')
+      .setDescriptionLocalizations(
+        descriptions('List the latest retained snapshots', 'Lista los últimos snapshots conservados'),
+      ),
+  )
+  .addSubcommand((s) =>
+    s
+      .setName('status')
+      .setDescription('Show snapshot opt-in and retention status')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Show snapshot opt-in and retention status',
+          'Muestra el estado y la conservación de snapshots',
+        ),
+      ),
+  );
+
 export const commands = [
   joinGateCommand,
   autoModPhishingCommand,
   socQueueCommand,
+  snapshotCommand,
   botScreeningCommand,
   playbookCommand,
   ghostPingsCommand,
