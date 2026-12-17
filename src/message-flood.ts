@@ -93,8 +93,7 @@ export class MessageFloodMonitor {
     const burst = entries.filter(
       (entry) => entry.at > now - settings.messageFloodWindowSeconds * 1000,
     );
-    if (burst.length >= settings.messageFloodThreshold)
-      return this.result('rate', message, burst);
+    if (burst.length >= settings.messageFloodThreshold) return this.result('rate', message, burst);
     const repeatedWindow = entries.filter(
       (entry) =>
         entry.at > now - settings.repeatedMessageWindowSeconds * 1000 && entry.content.length > 0,
