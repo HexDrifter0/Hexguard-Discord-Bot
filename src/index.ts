@@ -1535,6 +1535,10 @@ async function handleDmComponent(
 }
 
 client.on(Events.InteractionCreate, async (i) => {
+  if (i.isButton() && i.customId.startsWith('automodphishing:')) {
+    await handleAutoModPhishingButton(i);
+    return;
+  }
   if (i.isButton() && i.customId.startsWith('playbook:')) {
     await handlePlaybookButton(i);
     return;
@@ -1909,6 +1913,7 @@ client.on(Events.InteractionCreate, async (i) => {
       );
       return;
     }
+    if (await handleAutoModPhishingCommand(i)) return;
     if (await handleRaidCommand(i)) return;
     if (await handleBotScreeningCommand(i)) return;
     if (await handlePlaybookCommand(i)) return;
