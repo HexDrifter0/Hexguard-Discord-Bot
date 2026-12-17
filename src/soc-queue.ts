@@ -3,6 +3,8 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
+  Client,
+  EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
   type ButtonInteraction,
@@ -12,6 +14,9 @@ import {
 } from 'discord.js';
 import {
   buildTicketSummary,
+  getExpiredSocQueueCases,
+  getSocQueueMetrics,
+  getSocQueueRetentionCutoff,
   getTicketCase,
   getTicketSettings,
   getTicketPanelChannelIds,
@@ -19,6 +24,7 @@ import {
   isSocQueueChannelAllowed,
   isSocQueuePrincipalAllowed,
   updateTicketCase,
+  SOC_QUEUE_RETENTION_DAYS,
   type TicketCase,
 } from './tickets.js';
 
@@ -44,18 +50,62 @@ function controls(ticketId: number) {
   );
 }
 
-function queueEmbed(ticket: TicketCase, spanish = false) {
-  return buildTicketSummary(ticket, spanish).addFields(
-    {
-      name: spanish ? 'Estado de la cola SOC' : 'SOC queue status',
-      value: ticket.status.toUpperCase(),
+export function buildSocQueueCaseEmbed(ticket: TicketCase, spanish = false) {
+  const labels: Record<TicketCase['status'], string> = {
+    open: spanish ? 'Abierto' : 'Open',
+    claimed: spanish ? 'En curso' : 'Claimed',
+    closed: spanish ? 'Cerrado' : 'Closed',
+    approved: spanish ? 'Aprobado' : 'Approved',
+    denied: spanish ? 'Denegado' : 'Denied',
+    error: spanish ? 'Requiere revisión' : 'Needs review',
+  };
+  return new EmbedBuilder()
+    .setTitle('SOC · ' + ticket.case_number)
+    .addFields({
+      name: spanish ? 'Estado' : 'Status',
+      value: labels[ticket.status],
       inline: true,
-    },
-    {
-      name: spanish ? 'Responsable' : 'Assigned staff',
-      value: ticket.assigned_staff_id ? '<@' + ticket.assigned_staff_id + '>' : 'Unassigned',
-      inline: true,
-    },
+    })
+    .setTimestamp(ticket.created_at ? new Date(ticket.created_at) : new Date());
+}
+
+export function buildSocQueueMetricsEmbed(
+  metrics: { open: number; claimed: number; resolved: number },
+  spanish = false,
+) {
+  return new EmbedBuilder()
+    .setTitle(spanish ? 'Resumen SOC' : 'SOC overview')
+    .setDescription(
+      spanish
+        ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan a los 45 días.'
+        : 'The queue displays case IDs only. Queue cards expire after 45 days.',
+    )
+    .addFields(
+      {
+        name: spanish ? 'Abiertos' : 'Open',
+        value: String(metrics.open),
+        inline: true,
+      },
+      {
+        name: spanish ? 'En curso' : 'In progress',
+        value: String(metrics.claimed),
+        inline: true,
+      },
+      {
+        name: spanish ? 'Resueltos (45 días)' : 'Resolved (45 days)',
+        value: String(metrics.resolved),
+        inline: true,
+      },
+    )
+    .setTimestamp();
+}
+
+function isMissingDiscordResource(error: unknown) {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    [10003, 10004, 10008].includes(Number(error.code))
   );
 }
 
@@ -119,19 +169,19 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
       return true;
     }
     if (sub === 'disable') {
-      await setSocQueueChannel(i.guild.id, null);
+      await setSocQueueEnabled(i.guild.id, false);
       await i.editReply(
-        'SOC queue disabled. The channel and its private permission overwrites are retained; no messages or tickets were deleted.',
+        'SOC queue disabled. The private channel and panel are retained; existing cards remain private and are removed after 45 days.',
       );
       return true;
     }
     const settings = await getTicketSettings(i.guild.id);
     await i.editReply(
-      settings.soc_queue_channel_id
+      settings.soc_queue_enabled && settings.soc_queue_channel_id
         ? 'Private SOC queue: <#' +
             settings.soc_queue_channel_id +
             '>\nNew security-report tickets are mirrored there.'
-        : 'Private SOC queue is not configured.',
+        : 'Private SOC queue is not enabled.',
     );
   } catch (error) {
     console.error('SOC queue command failed:', error);
@@ -228,6 +278,7 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       ManageMessages: true,
     });
     await setSocQueueChannel(i.guild.id, channel.id);
+    await syncSocQueuePanel(i.guild);
     await i.message.edit({
       content:
         'Private SOC queue enabled in <#' +
@@ -250,15 +301,16 @@ export async function publishSocQueueTicket(guild: Guild, ticket: TicketCase, sp
   if (ticket.department_key !== 'report') return;
   try {
     const settings = await getTicketSettings(guild.id);
-    if (!settings.soc_queue_channel_id) return;
+    if (!settings.soc_queue_enabled || !settings.soc_queue_channel_id) return;
     const channel = await guild.channels.fetch(settings.soc_queue_channel_id).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) return;
     const message = await (channel as TextChannel).send({
-      embeds: [queueEmbed(ticket, spanish)],
+      embeds: [buildSocQueueCaseEmbed(ticket, spanish)],
       components: [controls(ticket.id)],
       allowedMentions: { parse: [] },
     });
     await updateTicketCase(ticket.id, { queue_message_id: message.id });
+    await syncSocQueuePanel(guild);
   } catch (error) {
     console.error('SOC queue could not mirror security report ' + ticket.case_number + ':', error);
   }
@@ -269,7 +321,7 @@ export async function syncSocQueueTicket(guild: Guild, ticketId: number) {
     const ticket = await getTicketCase(ticketId);
     if (!ticket?.queue_message_id) return;
     const settings = await getTicketSettings(guild.id);
-    if (!settings.soc_queue_channel_id) return;
+    if (!settings.soc_queue_enabled || !settings.soc_queue_channel_id) return;
     const channel = await guild.channels.fetch(settings.soc_queue_channel_id).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) return;
     const message = await (channel as TextChannel).messages
@@ -278,21 +330,110 @@ export async function syncSocQueueTicket(guild: Guild, ticketId: number) {
     if (!message) return;
     const active = ticket.status === 'open' || ticket.status === 'claimed';
     await message.edit({
-      embeds: [queueEmbed(ticket)],
+      embeds: [buildSocQueueCaseEmbed(ticket)],
       components: active ? [controls(ticket.id)] : [],
       allowedMentions: { parse: [] },
     });
+    await syncSocQueuePanel(guild);
   } catch (error) {
     console.error('SOC queue message sync failed for ticket ' + ticketId + ':', error);
   }
 }
 
-async function setSocQueueChannel(guildId: string, channelId: string | null) {
+export async function syncSocQueuePanel(guild: Guild) {
+  const settings = await getTicketSettings(guild.id);
+  if (!settings.soc_queue_enabled || !settings.soc_queue_channel_id) return;
+  const channel = await guild.channels.fetch(settings.soc_queue_channel_id).catch(() => null);
+  if (!channel || channel.type !== ChannelType.GuildText) return;
+  const metrics = await getSocQueueMetrics(guild.id);
+  const payload = {
+    embeds: [buildSocQueueMetricsEmbed(metrics)],
+    allowedMentions: { parse: [] as string[] },
+  };
+  const existing = settings.soc_queue_panel_message_id
+    ? await channel.messages.fetch(settings.soc_queue_panel_message_id).catch((error) => {
+        if (isMissingDiscordResource(error)) return null;
+        throw error;
+      })
+    : null;
+  if (existing) {
+    await existing.edit(payload);
+    return;
+  }
+  const message = await channel.send(payload);
+  await setSocQueuePanelMessage(guild.id, message.id);
+}
+
+export async function purgeExpiredSocQueueMessages(client: Client, now = new Date()) {
+  const expired = await getExpiredSocQueueCases(getSocQueueRetentionCutoff(now));
+  let removed = 0;
+  for (const ticket of expired) {
+    try {
+      const guild =
+        client.guilds.cache.get(ticket.guild_id) ??
+        (await client.guilds.fetch(ticket.guild_id).catch((error) => {
+          if (isMissingDiscordResource(error)) return null;
+          throw error;
+        }));
+      if (guild) {
+        const settings = await getTicketSettings(ticket.guild_id);
+        if (settings.soc_queue_channel_id) {
+          const channel = await guild.channels
+            .fetch(settings.soc_queue_channel_id)
+            .catch((error) => {
+              if (isMissingDiscordResource(error)) return null;
+              throw error;
+            });
+          if (channel?.type === ChannelType.GuildText) {
+            const message = await channel.messages.fetch(ticket.queue_message_id).catch((error) => {
+              if (isMissingDiscordResource(error)) return null;
+              throw error;
+            });
+            if (message) await message.delete();
+          }
+        }
+      }
+      await updateTicketCase(ticket.id, { queue_message_id: null });
+      removed += 1;
+    } catch (error) {
+      console.error('SOC queue 45-day retention cleanup failed for ticket ' + ticket.id + ':', error);
+    }
+  }
+  return removed;
+}
+
+async function setSocQueueChannel(guildId: string, channelId: string) {
+  const current = await getTicketSettings(guildId);
+  const panelMessageId =
+    current.soc_queue_channel_id === channelId ? current.soc_queue_panel_message_id : null;
+  await updateSocQueueSettings(guildId, {
+    soc_queue_channel_id: channelId,
+    soc_queue_enabled: true,
+    soc_queue_panel_message_id: panelMessageId,
+  });
+}
+
+async function setSocQueueEnabled(guildId: string, enabled: boolean) {
+  await updateSocQueueSettings(guildId, { soc_queue_enabled: enabled });
+}
+
+async function setSocQueuePanelMessage(guildId: string, messageId: string) {
+  await updateSocQueueSettings(guildId, { soc_queue_panel_message_id: messageId });
+}
+
+async function updateSocQueueSettings(
+  guildId: string,
+  changes: {
+    soc_queue_channel_id?: string | null;
+    soc_queue_enabled?: boolean;
+    soc_queue_panel_message_id?: string | null;
+  },
+) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error('Supabase service-role configuration is required.');
   const response = await fetch(
-    base.replace(/\/$/, '') +
+    base.replace(/\\/$/, '') +
       '/rest/v1/tickets_settings?guild_id=eq.' +
       encodeURIComponent(guildId),
     {
@@ -304,7 +445,7 @@ async function setSocQueueChannel(guildId: string, channelId: string | null) {
         Prefer: 'return=minimal',
       },
       body: JSON.stringify({
-        soc_queue_channel_id: channelId,
+        ...changes,
         updated_at: new Date().toISOString(),
       }),
     },
