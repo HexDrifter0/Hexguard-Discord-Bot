@@ -310,7 +310,7 @@ export async function cleanupIncidentResources(
 
 import { AuditLogEvent as RestoreAuditLogEvent, type Guild as DiscordGuild } from 'discord.js';
 import { applyRestore, type RestoreReport } from './snapshot-restore.js';
-import type { GuildStructureSnapshot } from './snapshots.js';
+import { captureGuildStructure, type GuildStructureSnapshot } from './snapshots.js';
 
 export type IncidentRestoreReport = RestoreReport & {
   membersUpdated: number;
@@ -362,22 +362,37 @@ export async function restoreIncidentStructure(
     }
   }
 
-  const channelsById = new Map(snapshot.channels.map((channel) => [channel.id, channel]));
-  const requiredChannelIds = new Set(channelIds);
-  for (const channelId of channelIds) {
-    let parentId = channelsById.get(channelId)?.parent_id ?? null;
-    while (parentId && !requiredChannelIds.has(parentId)) {
-      requiredChannelIds.add(parentId);
-      parentId = channelsById.get(parentId)?.parent_id ?? null;
+  const directChannels = snapshot.channels.filter((channel) => channelIds.has(channel.id));
+  const directRoles = snapshot.roles.filter((role) => roleIds.has(role.id));
+  const currentSnapshot = await captureGuildStructure(guild);
+  const currentChannels = new Map(currentSnapshot.channels.map((channel) => [channel.id, channel]));
+  const currentRoles = new Map(currentSnapshot.roles.map((role) => [role.id, role]));
+
+  const supportChannelIds = new Set<string>();
+  for (const channel of directChannels) {
+    let parentId = channel.parent_id;
+    while (parentId && !channelIds.has(parentId) && !supportChannelIds.has(parentId)) {
+      if (!currentChannels.has(parentId)) break;
+      supportChannelIds.add(parentId);
+      parentId = currentChannels.get(parentId)?.parent_id ?? null;
     }
   }
-  const channels = snapshot.channels.filter((channel) => requiredChannelIds.has(channel.id));
-  for (const channel of channels) {
+  const supportChannels = [...supportChannelIds].flatMap((id) =>
+    currentChannels.has(id) ? [currentChannels.get(id)!] : [],
+  );
+  const supportRoleIds = new Set<string>();
+  for (const channel of directChannels) {
     for (const overwrite of channel.overwrites) {
-      if (overwrite.type === 0 && overwrite.id !== guild.id) roleIds.add(overwrite.id);
+      if (overwrite.type === 0 && overwrite.id !== guild.id && !roleIds.has(overwrite.id)) {
+        supportRoleIds.add(overwrite.id);
+      }
     }
   }
-  const roles = snapshot.roles.filter((role) => roleIds.has(role.id));
+  const supportRoles = [...supportRoleIds].flatMap((id) =>
+    currentRoles.has(id) ? [currentRoles.get(id)!] : [],
+  );
+  const roles = [...directRoles, ...supportRoles];
+  const channels = [...directChannels, ...supportChannels];
   const targeted: GuildStructureSnapshot = { ...snapshot, roles, channels };
 
   if (roles.length || channels.length) {
@@ -396,7 +411,7 @@ export async function restoreIncidentStructure(
   }
 
   const bot = guild.members.me;
-  for (const wanted of roles) {
+  for (const wanted of directRoles) {
     let role = guild.roles.cache.get(wanted.id) ?? null;
     if (!role) {
       const matches = guild.roles.cache.filter(
@@ -442,7 +457,7 @@ export async function restoreIncidentStructure(
   }
 
   const channelMap = new Map<string, string>();
-  const orderedChannels = [...channels].sort(
+  const orderedChannels = [...directChannels].sort(
     (a, b) => Number(a.type !== 4) - Number(b.type !== 4) || a.position - b.position,
   );
   for (const wanted of orderedChannels) {
