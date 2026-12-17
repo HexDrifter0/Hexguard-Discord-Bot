@@ -43,7 +43,7 @@ import {
   isMissingAuditHistoryRetentionColumnError,
 } from './audit-history.js';
 import { verifyTurnstileToken } from './turnstile.js';
-import { securityFingerprint, securityPresetConflict } from './security-preset-fingerprint.js';
+import { securityPresetConflict } from './security-preset-fingerprint.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
 import { getRaidSettings, invalidateRaidSettingsCache, saveRaidSettings } from './raid-store.js';
 import {
@@ -1321,7 +1321,10 @@ export async function applySecurityPresetFromWizard(
   target: SecurityPresetSnapshot,
 ): Promise<void> {
   const { snapshot: latest, state: latestState } = await getSecurityPresetConfiguration(guildId);
-  if (securityFingerprint(latest, latestState) !== securityFingerprint(before, beforeState)) {
+  if (
+    JSON.stringify(latest) !== JSON.stringify(before) ||
+    JSON.stringify(latestState) !== JSON.stringify(beforeState)
+  ) {
     throw new Error(
       'Security settings changed during setup. Run /setup again to review a fresh preview.',
     );
