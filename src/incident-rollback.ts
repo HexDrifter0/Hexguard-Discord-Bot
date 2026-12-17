@@ -440,8 +440,77 @@ export async function restoreIncidentStructure(
     }
   }
 
-  const directChannels = snapshot.channels.filter((channel) => channelIds.has(channel.id));
-  const directRoles = snapshot.roles.filter((role) => roleIds.has(role.id));
+  const beforeValue = (entry: IncidentAuditRecord | undefined, key: string) =>
+    entry?.changes.find((change) => change.key === key)?.old;
+  const channelEntries = new Map(
+    plan.restore
+      .filter((entry) => entry.action === RestoreAuditLogEvent.ChannelDelete ||
+        entry.action === RestoreAuditLogEvent.ChannelUpdate)
+      .map((entry) => [entry.targetId, entry]),
+  );
+  const roleEntries = new Map(
+    plan.restore
+      .filter((entry) => entry.action === RestoreAuditLogEvent.RoleDelete ||
+        entry.action === RestoreAuditLogEvent.RoleUpdate)
+      .map((entry) => [entry.targetId, entry]),
+  );
+  const directChannels = snapshot.channels
+    .filter((channel) => channelIds.has(channel.id))
+    .map((channel) => {
+      const entry = channelEntries.get(channel.id);
+      const oldOverwrites = beforeValue(entry, 'permission_overwrites');
+      const overwrites = Array.isArray(oldOverwrites)
+        ? oldOverwrites.flatMap((item) => {
+            if (!item || typeof item !== 'object') return [];
+            const value = item as Record<string, unknown>;
+            if (typeof value.id !== 'string') return [];
+            return [{
+              id: value.id,
+              type: typeof value.type === 'number' ? value.type : 0,
+              allow: String(value.allow ?? '0'),
+              deny: String(value.deny ?? '0'),
+            }];
+          })
+        : channel.overwrites;
+      const oldName = beforeValue(entry, 'name');
+      const oldType = beforeValue(entry, 'type');
+      const oldPosition = beforeValue(entry, 'position');
+      const oldParent = beforeValue(entry, 'parent_id');
+      const oldTopic = beforeValue(entry, 'topic');
+      const oldSlowmode = beforeValue(entry, 'rate_limit_per_user');
+      const oldNsfw = beforeValue(entry, 'nsfw');
+      return {
+        ...channel,
+        name: typeof oldName === 'string' ? oldName : channel.name,
+        type: typeof oldType === 'number' ? oldType : channel.type,
+        position: typeof oldPosition === 'number' ? oldPosition : channel.position,
+        parent_id: oldParent === null || typeof oldParent === 'string' ? oldParent : channel.parent_id,
+        topic: oldTopic === null || typeof oldTopic === 'string' ? oldTopic : channel.topic,
+        slowmode: typeof oldSlowmode === 'number' ? oldSlowmode : channel.slowmode,
+        nsfw: typeof oldNsfw === 'boolean' ? oldNsfw : channel.nsfw,
+        overwrites,
+      };
+    });
+  const directRoles = snapshot.roles
+    .filter((role) => roleIds.has(role.id))
+    .map((role) => {
+      const entry = roleEntries.get(role.id);
+      const oldName = beforeValue(entry, 'name');
+      const oldPermissions = beforeValue(entry, 'permissions');
+      const oldColor = beforeValue(entry, 'color');
+      const oldHoist = beforeValue(entry, 'hoist');
+      const oldMentionable = beforeValue(entry, 'mentionable');
+      const oldPosition = beforeValue(entry, 'position');
+      return {
+        ...role,
+        name: typeof oldName === 'string' ? oldName : role.name,
+        permissions: typeof oldPermissions === 'string' ? oldPermissions : role.permissions,
+        color: typeof oldColor === 'number' ? oldColor : role.color,
+        hoist: typeof oldHoist === 'boolean' ? oldHoist : role.hoist,
+        mentionable: typeof oldMentionable === 'boolean' ? oldMentionable : role.mentionable,
+        position: typeof oldPosition === 'number' ? oldPosition : role.position,
+      };
+    });
   let currentSnapshot: GuildStructureSnapshot;
   try {
     currentSnapshot = await captureGuildStructure(guild);
@@ -634,17 +703,21 @@ export async function restoreIncidentStructure(
 
   if (guildKeys.size) {
     const settings = snapshot.settings;
+    const guildBefore = new Map<string, unknown>();
+    for (const entry of plan.restore.filter((item) => item.action === RestoreAuditLogEvent.GuildUpdate)) {
+      for (const change of entry.changes) guildBefore.set(change.key, change.old);
+    }
     const source: Record<string, unknown> = {
-      name: settings.name,
-      verification_level: settings.verification_level,
-      default_message_notifications: settings.default_message_notifications,
-      explicit_content_filter: settings.explicit_content_filter,
-      afk_timeout: settings.afk_timeout,
-      afk_channel_id: settings.afk_channel_id,
-      system_channel_id: settings.system_channel_id,
-      rules_channel_id: settings.rules_channel_id,
-      public_updates_channel_id: settings.public_updates_channel_id,
-      safety_alerts_channel_id: settings.safety_alerts_channel_id,
+      name: guildBefore.has('name') ? guildBefore.get('name') : settings.name,
+      verification_level: guildBefore.has('verification_level') ? guildBefore.get('verification_level') : settings.verification_level,
+      default_message_notifications: guildBefore.has('default_message_notifications') ? guildBefore.get('default_message_notifications') : settings.default_message_notifications,
+      explicit_content_filter: guildBefore.has('explicit_content_filter') ? guildBefore.get('explicit_content_filter') : settings.explicit_content_filter,
+      afk_timeout: guildBefore.has('afk_timeout') ? guildBefore.get('afk_timeout') : settings.afk_timeout,
+      afk_channel_id: guildBefore.has('afk_channel_id') ? guildBefore.get('afk_channel_id') : settings.afk_channel_id,
+      system_channel_id: guildBefore.has('system_channel_id') ? guildBefore.get('system_channel_id') : settings.system_channel_id,
+      rules_channel_id: guildBefore.has('rules_channel_id') ? guildBefore.get('rules_channel_id') : settings.rules_channel_id,
+      public_updates_channel_id: guildBefore.has('public_updates_channel_id') ? guildBefore.get('public_updates_channel_id') : settings.public_updates_channel_id,
+      safety_alerts_channel_id: guildBefore.has('safety_alerts_channel_id') ? guildBefore.get('safety_alerts_channel_id') : settings.safety_alerts_channel_id,
     };
     const names: Record<string, string> = {
       name: 'name',
