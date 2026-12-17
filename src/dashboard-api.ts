@@ -2580,8 +2580,9 @@ export function startDashboardServer(
               return;
             }
           }
+          let rollbackModePersisted = true;
           try {
-            await db('antinuke_settings?on_conflict=guild_id', {
+            await db('antinuke_settings?on_conflict=guild_id',
               method: 'POST',
               headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
               body: JSON.stringify({
@@ -2607,6 +2608,7 @@ export function startDashboardServer(
             });
           } catch (error) {
             if (!isMissingAntiNukeSchemaError(error)) throw error;
+            rollbackModePersisted = false;
             const legacyValue = { ...value };
             delete (legacyValue as Partial<typeof value>).rollbackMode;
             await db('antinuke_settings?on_conflict=guild_id', {
@@ -2672,7 +2674,10 @@ export function startDashboardServer(
             },
           );
           json(res, 200, {
-            settings: value,
+            settings: rollbackModePersisted
+              ? value
+              : { ...value, rollbackMode: 'cleanup_and_restore' },
+            rollbackModeMigrationRequired: !rollbackModePersisted,
             ownerId: serverGuild.ownerId,
             botRolePosition: serverGuild.members.me?.roles.highest.position ?? null,
           });
