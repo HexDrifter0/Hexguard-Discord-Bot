@@ -34,7 +34,7 @@ export function registerMessageFloodProtection(client: Client) {
       if ((cooldowns.get(key) ?? 0) > Date.now()) return;
       cooldowns.set(key, Date.now() + 30_000);
       while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
-      const deleted = await deleteBurstMessages(message, detection.messageIds);
+      const deleted = webhook && settings.webhookSpamAction === 'alert_only' ? 0 : await deleteBurstMessages(message, detection.messageIds);
       let action = webhook ? 'alert_only' : 'messages_deleted';
       if (webhook && settings.webhookSpamAction === 'delete-webhook' && message.webhookId) {
         const hooks = await guild.fetchWebhooks();

@@ -568,6 +568,8 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       if (sub === 'config') {
         const settings: RaidSettings = {
           ...current,
+          mentionRaidProtectionEnabled: i.options.getBoolean('mention_protection_enabled') ?? current.mentionRaidProtectionEnabled,
+          mentionTotalLimit: bounded(i.options.getInteger('mention_limit'), current.mentionTotalLimit, 1, 50),
           messageFloodEnabled: i.options.getBoolean('message_flood_enabled') ?? current.messageFloodEnabled,
           messageFloodThreshold: bounded(i.options.getInteger('message_threshold'), current.messageFloodThreshold, 2, 30),
           messageFloodWindowSeconds: bounded(i.options.getInteger('message_window'), current.messageFloodWindowSeconds, 2, 60),

@@ -25,7 +25,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
   const actions = buildRaidAutoModActions(settings.logChannelId ?? guild.systemChannelId);
   const inviteCodes = await ownInviteCodes(guild);
   const options = [
-    { name: RULES[0].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[0].triggerType, triggerMetadata: { mentionTotalLimit: 5 }, actions, enabled: true },
+    ...(settings.mentionRaidProtectionEnabled ? [{ name: RULES[0].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[0].triggerType, triggerMetadata: { mentionTotalLimit: settings.mentionTotalLimit }, actions, enabled: true }] : []),
     { name: RULES[1].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[1].triggerType, triggerMetadata: {}, actions, enabled: true },
     { name: RULES[2].name, eventType: AutoModerationRuleEventType.MessageSend, triggerType: RULES[2].triggerType, triggerMetadata: { regexPatterns: ['(?:https?://)?(?:www\\.)?discord\\.gg/[A-Za-z0-9-]+', '(?:https?://)?(?:www\\.)?discord\\.com/invite/[A-Za-z0-9-]+', '(?:https?://)?(?:www\\.)?discordapp\\.com/invite/[A-Za-z0-9-]+'], allowList: inviteCodes }, actions, enabled: true },
   ];

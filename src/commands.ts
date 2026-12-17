@@ -466,6 +466,8 @@ export const raidCommand = new SlashCommandBuilder()
   )
   .addSubcommand((s) =>
     s.setName('config').setDescription('Configure message and webhook flood protection')
+      .addIntegerOption((o) => o.setName('mention_limit').setDescription('AutoMod mention total limit (default 5)').setMinValue(1).setMaxValue(50))
+      .addBooleanOption((o) => o.setName('mention_protection_enabled').setDescription('Enable native mention spam protection'))
       .addIntegerOption((o) => o.setName('message_threshold').setDescription('Messages in the burst window (default 6)').setMinValue(2).setMaxValue(30))
       .addIntegerOption((o) => o.setName('message_window').setDescription('Burst window in seconds (default 5)').setMinValue(2).setMaxValue(60))
       .addIntegerOption((o) => o.setName('repeat_threshold').setDescription('Identical messages (default 4)').setMinValue(2).setMaxValue(20))

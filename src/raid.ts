@@ -6,6 +6,8 @@ export const DEFAULT_RAID_SETTINGS = {
   autoLockdown: false,
   newAccountAction: 'alert_only' as 'alert_only' | 'timeout',
   logChannelId: null as string | null,
+  mentionRaidProtectionEnabled: true,
+  mentionTotalLimit: 5,
   messageFloodEnabled: true,
   messageFloodThreshold: 6,
   messageFloodWindowSeconds: 5,

@@ -1244,6 +1244,8 @@ export async function getSecurityPresetConfiguration(guildId: string): Promise<{
       autoLockdown: raid.auto_lockdown === true,
       newAccountAction: raid.new_account_action === 'timeout' ? 'timeout' : 'alert_only',
       logChannelId: typeof raid.log_channel_id === 'string' ? raid.log_channel_id : null,
+      mentionRaidProtectionEnabled: raid.mention_raid_protection_enabled ?? DEFAULT_RAID_SETTINGS.mentionRaidProtectionEnabled,
+      mentionTotalLimit: Number(raid.mention_total_limit ?? DEFAULT_RAID_SETTINGS.mentionTotalLimit),
       messageFloodEnabled: raid.message_flood_enabled ?? DEFAULT_RAID_SETTINGS.messageFloodEnabled,
       messageFloodThreshold: Number(raid.message_flood_threshold ?? DEFAULT_RAID_SETTINGS.messageFloodThreshold),
       messageFloodWindowSeconds: Number(raid.message_flood_window_seconds ?? DEFAULT_RAID_SETTINGS.messageFloodWindowSeconds),
@@ -1607,6 +1609,8 @@ export function startDashboardServer(
           }
           const settings: RaidSettings = {
             ...previous,
+            mentionRaidProtectionEnabled: data.mentionRaidProtectionEnabled ?? previous.mentionRaidProtectionEnabled,
+            mentionTotalLimit: integer('mentionTotalLimit', previous.mentionTotalLimit, 1, 50),
             messageFloodEnabled: data.messageFloodEnabled ?? previous.messageFloodEnabled,
             messageFloodThreshold: integer('messageFloodThreshold', previous.messageFloodThreshold, 2, 30),
             messageFloodWindowSeconds: integer('messageFloodWindowSeconds', previous.messageFloodWindowSeconds, 2, 60),
