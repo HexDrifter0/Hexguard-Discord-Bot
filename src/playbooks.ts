@@ -445,18 +445,22 @@ function formatPlaybookError(error: unknown, spanish: boolean) {
       'Hexguard necesita Gestionar servidor para pausar las invitaciones.',
   };
   if (spanish) {
-    return englishToSpanish[message] ??
+    return (
+      englishToSpanish[message] ??
       (/[áéíóúñ¿¡]/i.test(message)
         ? message
-        : 'No se pudo completar la operación de forma segura. Revisa los permisos y el estado actual del servidor.');
+        : 'No se pudo completar la operación de forma segura. Revisa los permisos y el estado actual del servidor.')
+    );
   }
   const spanishToEnglish = Object.fromEntries(
     Object.entries(englishToSpanish).map(([en, es]) => [es, en]),
   );
-  return spanishToEnglish[message] ??
+  return (
+    spanishToEnglish[message] ??
     (/[áéíóúñ¿¡]/i.test(message)
       ? 'The playbook could not be completed safely. Review permissions and the current server state.'
-      : message);
+      : message)
+  );
 }
 
 export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Promise<boolean> {
