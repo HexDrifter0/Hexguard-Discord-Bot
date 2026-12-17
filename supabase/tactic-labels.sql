@@ -46,7 +46,7 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'raid_events_tactic_check') then
     alter table public.raid_events
       add constraint raid_events_tactic_check
-      check (tactic in ('mass-delete', 'mass-create', 'mass-ban-kick', 'permission-escalation', 'webhook-abuse', 'join-flood', 'rogue-bot', 'other'));
+      check (tactic in ('mass-delete', 'mass-create', 'mass-ban-kick', 'permission-escalation', 'webhook-abuse', 'join-flood', 'new-account-risk', 'rogue-bot', 'other'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'bot_screening_cases_tactic_check') then
     alter table public.bot_screening_cases
