@@ -18,6 +18,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - name: Verify src/index.ts with Prettier 3.4.2
+        run: npx --yes prettier@3.4.2 --check src/index.ts
       - run: npm run format:check
       - run: npm test
       - run: npm run build
