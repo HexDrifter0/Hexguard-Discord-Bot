@@ -401,12 +401,10 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
               throw error;
             });
           if (channel?.type === ChannelType.GuildText) {
-            const message = await channel.messages
-              .fetch(ticket.queue_message_id)
-              .catch((error) => {
-                if (isMissingDiscordResource(error)) return null;
-                throw error;
-              });
+            const message = await channel.messages.fetch(ticket.queue_message_id).catch((error) => {
+              if (isMissingDiscordResource(error)) return null;
+              throw error;
+            });
             if (message) await message.delete();
           }
         }
