@@ -105,17 +105,20 @@ function currentStructure(guild: Guild) {
     permissions: r.permissions.bitfield.toString(),
     managed: r.managed,
   }));
-  const channels: CurrentChannel[] = [...guild.channels.cache.values()]
-    .filter((c): c is GuildChannel => 'permissionOverwrites' in c && !c.isThread())
-    .map((c) => ({
-      id: c.id,
-      overwrites: [...c.permissionOverwrites.cache.values()].map((o) => ({
+  const channels: CurrentChannel[] = [];
+  for (const c of guild.channels.cache.values()) {
+    if (c.isThread() || !('permissionOverwrites' in c)) continue;
+    const ch = c as GuildChannel;
+    channels.push({
+      id: ch.id,
+      overwrites: [...ch.permissionOverwrites.cache.values()].map((o) => ({
         id: o.id,
         type: o.type,
         allow: o.allow.bitfield.toString(),
         deny: o.deny.bitfield.toString(),
       })),
-    }));
+    });
+  }
   return { roles, channels };
 }
 
