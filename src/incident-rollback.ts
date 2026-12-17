@@ -345,9 +345,8 @@ export async function restoreIncidentStructure(
     report.failures.push(
       'No pre-incident structure snapshot is available; structure restoration was skipped.',
     );
-  
 
-  for (const change of plan.memberRoleChanges) {
+    for (const change of plan.memberRoleChanges) {
       const member = await guild.members.fetch(change.memberId).catch(() => null);
       if (!member || !bot) {
         report.failures.push('member ' + change.memberId + ': member or bot role unavailable');
@@ -355,18 +354,27 @@ export async function restoreIncidentStructure(
       }
       const manageable = (id: string) => {
         const role = guild.roles.cache.get(id);
-        return Boolean(role && !role.managed && role.id !== guild.id &&
-          bot.roles.highest.comparePositionTo(role) > 0);
+        return Boolean(
+          role &&
+            !role.managed &&
+            role.id !== guild.id &&
+            bot.roles.highest.comparePositionTo(role) > 0,
+        );
       };
       try {
         const add = change.addBack.filter(manageable);
         const remove = change.remove.filter(manageable);
         if (add.length) await member.roles.add(add, 'Hexguard automatic incident rollback');
-        if (remove.length) await member.roles.remove(remove, 'Hexguard automatic incident rollback');
+        if (remove.length)
+          await member.roles.remove(remove, 'Hexguard automatic incident rollback');
         if (add.length || remove.length) report.membersUpdated++;
       } catch (error) {
-        report.failures.push('member ' + change.memberId + ' roles: ' +
-          (error instanceof Error ? error.message : 'Discord API error'));
+        report.failures.push(
+          'member ' +
+            change.memberId +
+            ' roles: ' +
+            (error instanceof Error ? error.message : 'Discord API error'),
+        );
       }
       await restorePause();
     }
