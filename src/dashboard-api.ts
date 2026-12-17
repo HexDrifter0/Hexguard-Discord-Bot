@@ -1347,7 +1347,15 @@ export function startDashboardServer(
         }
         if (
           req.method === 'POST' &&
-          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo', 'presets/preview', 'presets/confirm'].includes(section)
+          [
+            'audit',
+            'fix/actions',
+            'fix/preview',
+            'fix/confirm',
+            'fix/undo',
+            'presets/preview',
+            'presets/confirm',
+          ].includes(section)
         ) {
           if (
             !validDashboardMutation(
@@ -1383,7 +1391,7 @@ export function startDashboardServer(
               const logChannelId =
                 typeof data.logChannelId === 'string'
                   ? data.logChannelId
-                  : before.antiNuke.logChannelId ?? before.raid.logChannelId ?? '';
+                  : (before.antiNuke.logChannelId ?? before.raid.logChannelId ?? '');
               const quarantineRoleId =
                 typeof data.quarantineRoleId === 'string'
                   ? data.quarantineRoleId
@@ -1395,7 +1403,9 @@ export function startDashboardServer(
               activePresetAfter = requested;
               previousPreset = state.activePreset;
             } else {
-              json(res, 400, { error: 'Choose Vigilar, Proteger, Búnker or the previous configuration.' });
+              json(res, 400, {
+                error: 'Choose Vigilar, Proteger, Búnker or the previous configuration.',
+              });
               return;
             }
             const requirementError = validateSecurityPresetTarget(serverGuild, target);
@@ -1441,14 +1451,16 @@ export function startDashboardServer(
               json(res, 410, { error: 'Security preset preview expired. Request a new preview.' });
               return;
             }
-            const { snapshot: latest, state: latestState } = await getSecurityPresetConfiguration(id);
+            const { snapshot: latest, state: latestState } =
+              await getSecurityPresetConfiguration(id);
             if (
               JSON.stringify(latest) !== JSON.stringify(pending.before) ||
               JSON.stringify(latestState) !== JSON.stringify(pending.beforeState)
             ) {
               pendingDashboardPresets.delete(token);
               json(res, 409, {
-                error: 'Security settings changed after the preview. Review a fresh preview before confirming.',
+                error:
+                  'Security settings changed after the preview. Review a fresh preview before confirming.',
               });
               return;
             }

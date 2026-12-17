@@ -59,12 +59,24 @@ export function describeSecurityPresetChanges(
     ['Anti-nuke monitoring', String(before.antiNuke.enabled), String(after.antiNuke.enabled)],
     ['Anti-nuke response', actionLabel(before.antiNuke), actionLabel(after.antiNuke)],
     ['Anti-nuke dry-run', String(before.antiNuke.dryRun), String(after.antiNuke.dryRun)],
-    ['Quarantine role', before.antiNuke.quarantineRoleId ?? 'Not set', after.antiNuke.quarantineRoleId ?? 'Not set'],
+    [
+      'Quarantine role',
+      before.antiNuke.quarantineRoleId ?? 'Not set',
+      after.antiNuke.quarantineRoleId ?? 'Not set',
+    ],
     ['Raid monitoring', String(before.raid.enabled), String(after.raid.enabled)],
-    ['Minimum account age', before.raid.minAccountAgeDays + ' days', after.raid.minAccountAgeDays + ' days'],
+    [
+      'Minimum account age',
+      before.raid.minAccountAgeDays + ' days',
+      after.raid.minAccountAgeDays + ' days',
+    ],
     ['New-account response', before.raid.newAccountAction, after.raid.newAccountAction],
     ['Automatic lockdown', String(before.raid.autoLockdown), String(after.raid.autoLockdown)],
-    ['Alert log channel', before.antiNuke.logChannelId ?? 'Not set', after.antiNuke.logChannelId ?? 'Not set'],
+    [
+      'Alert log channel',
+      before.antiNuke.logChannelId ?? 'Not set',
+      after.antiNuke.logChannelId ?? 'Not set',
+    ],
   ];
   return values
     .filter(([, previous, next]) => previous !== next)
