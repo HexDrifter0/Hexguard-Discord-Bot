@@ -17,17 +17,25 @@ export class RaidJoinWindow {
     this.joins.set(guildId, recent);
     return recent.length;
   }
-  clear(guildId: string) { this.joins.delete(guildId); }
+  clear(guildId: string) {
+    this.joins.delete(guildId);
+  }
 }
 export function accountAgeDays(createdTimestamp: number, now = Date.now()): number {
   if (!Number.isFinite(createdTimestamp) || createdTimestamp < 0) return Number.POSITIVE_INFINITY;
   return Math.max(0, Math.floor((now - createdTimestamp) / 86_400_000));
 }
-export function isBelowMinimumAccountAge(createdTimestamp: number, minimumDays: number, now = Date.now()) {
+export function isBelowMinimumAccountAge(
+  createdTimestamp: number,
+  minimumDays: number,
+  now = Date.now(),
+) {
   return minimumDays > 0 && accountAgeDays(createdTimestamp, now) < minimumDays;
 }
 export function isRaidThresholdReached(count: number, threshold: number) {
-  return Number.isInteger(count) && Number.isInteger(threshold) && threshold > 0 && count >= threshold;
+  return (
+    Number.isInteger(count) && Number.isInteger(threshold) && threshold > 0 && count >= threshold
+  );
 }
 export function isLockdownExpired(expiresAt: string, now = Date.now()) {
   const timestamp = Date.parse(expiresAt);
