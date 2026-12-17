@@ -2254,8 +2254,7 @@ client.on(Events.MessageDelete, async (message) => {
       audit.entries.map((entry) => ({
         targetId: entry.targetId,
         executorId: entry.executorId,
-        channelId:
-          (entry.extra as { channel?: { id?: string } } | null)?.channel?.id ?? null,
+        channelId: (entry.extra as { channel?: { id?: string } } | null)?.channel?.id ?? null,
         createdTimestamp: entry.createdTimestamp,
       })),
       snapshot.authorId,
@@ -2271,10 +2270,7 @@ client.on(Events.MessageDelete, async (message) => {
       }
     }
   } catch (error) {
-    console.warn(
-      'Ghost Ping moderator attribution unavailable for guild ' + guildId,
-      error,
-    );
+    console.warn('Ghost Ping moderator attribution unavailable for guild ' + guildId, error);
   }
 
   const key = guildId + ':' + snapshot.channelId;
@@ -2292,18 +2288,20 @@ client.on(Events.MessageDelete, async (message) => {
     const logChannel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
     if (!logChannel?.isTextBased() || !('send' in logChannel)) return;
 
-    const items = snapshots.slice(0, 5).map(
-      (item) =>
-        'Message `' +
-        item.messageId +
-        '` · author `' +
-        item.authorId +
-        '` · users ' +
-        (item.userIds.map((id) => '`' + id + '`').join(', ') || '—') +
-        ' · roles ' +
-        (item.roleIds.map((id) => '`' + id + '`').join(', ') || '—') +
-        (item.mentionEveryone ? ' · @everyone/@here' : ''),
-    );
+    const items = snapshots
+      .slice(0, 5)
+      .map(
+        (item) =>
+          'Message `' +
+          item.messageId +
+          '` · author `' +
+          item.authorId +
+          '` · users ' +
+          (item.userIds.map((id) => '`' + id + '`').join(', ') || '—') +
+          ' · roles ' +
+          (item.roleIds.map((id) => '`' + id + '`').join(', ') || '—') +
+          (item.mentionEveryone ? ' · @everyone/@here' : ''),
+      );
     const omitted =
       snapshots.length > 5
         ? '\n… +' + (snapshots.length - 5) + ' more deleted message(s).'
@@ -2311,9 +2309,7 @@ client.on(Events.MessageDelete, async (message) => {
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
       .setTitle(
-        snapshots.length > 1
-          ? 'Hexguard · Possible Ghost Pings'
-          : 'Hexguard · Possible Ghost Ping',
+        snapshots.length > 1 ? 'Hexguard · Possible Ghost Pings' : 'Hexguard · Possible Ghost Ping',
       )
       .setDescription(
         snapshots.length +
