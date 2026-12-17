@@ -68,10 +68,7 @@ export function snapshotByteSize(snapshot: unknown) {
   return Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
 }
 
-export function isDailySnapshotDue(
-  latestCreatedAt: string | null,
-  now = Date.now(),
-): boolean {
+export function isDailySnapshotDue(latestCreatedAt: string | null, now = Date.now()): boolean {
   if (!latestCreatedAt) return true;
   const timestamp = Date.parse(latestCreatedAt);
   return !Number.isFinite(timestamp) || now - timestamp >= DAILY_SNAPSHOT_INTERVAL_MS;
@@ -111,8 +108,7 @@ export async function captureGuildStructure(guild: Guild): Promise<GuildStructur
       type: channel.type,
       position: channel.position,
       parent_id: channel.parentId,
-      topic:
-        'topic' in channel && typeof channel.topic === 'string' ? channel.topic : null,
+      topic: 'topic' in channel && typeof channel.topic === 'string' ? channel.topic : null,
       slowmode:
         'rateLimitPerUser' in channel && typeof channel.rateLimitPerUser === 'number'
           ? channel.rateLimitPerUser
@@ -229,7 +225,8 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
       snapshots
         .map(
           (snapshot, index) =>
-            (index + 1) +
+            index +
+            1 +
             '. ' +
             new Date(snapshot.created_at).toLocaleString(spanish ? 'es-ES' : 'en-US') +
             ' · ' +
