@@ -1,4 +1,4 @@
-import { ChannelType, EmbedBuilder, Events, PermissionFlagsBits, type ChatInputCommandInteraction, type Client, type Guild, type GuildBasedChannel, type GuildMember } from 'discord.js';
+import { ChannelType, EmbedBuilder, Events, PermissionFlagsBits, PermissionsBitField, type ChatInputCommandInteraction, type Client, type Guild, type GuildBasedChannel, type GuildMember } from 'discord.js';
 import { accountAgeDays, DEFAULT_RAID_SETTINGS, isBelowMinimumAccountAge, isLockdownExpired, isRaidThresholdReached, RaidJoinWindow, type RaidSettings } from './raid.js';
 import { getActiveRaidLockdown, getRaidSettings, markRaidLockdownRestored, recordRaidEvent, saveRaidLockdown, saveRaidSettings, type RaidLockdownRecord, type RaidOverwriteSnapshot } from './raid-store.js';
 const LOCKDOWN_MS = 30 * 60 * 1000, NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
@@ -11,14 +11,14 @@ async function sendLog(guild: Guild, settings: RaidSettings, title: string, desc
   await channel.send({ embeds: [new EmbedBuilder().setColor(color).setTitle(title).setDescription(description.slice(0, 3900)).setTimestamp()], allowedMentions: { parse: [] } });
   return true;
 }
-async function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
+function previousOverwriteOptions(snapshot: RaidOverwriteSnapshot): Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> {\n  const options: Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> = { SendMessages: null };\n  for (const permission of new PermissionsBitField(BigInt(snapshot.allow)).toArray()) options[permission] = true;\n  for (const permission of new PermissionsBitField(BigInt(snapshot.deny)).toArray()) options[permission] = false;\n  return options;\n}\nasync function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
   const failures: string[] = [];
   for (const snapshot of snapshots) {
     const channel = await guild.channels.fetch(snapshot.channelId).catch(() => null);
     if (!channel || !writable(channel)) continue;
     try {
       const current = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
-      if (snapshot.existed) await channel.permissionOverwrites.edit(guild.roles.everyone, { allow: BigInt(snapshot.allow), deny: BigInt(snapshot.deny) }, 'Hexguard Raid Mode: restore previous @everyone overwrite');
+      if (snapshot.existed) await channel.permissionOverwrites.edit(guild.roles.everyone, previousOverwriteOptions(snapshot), { reason: 'Hexguard Raid Mode: restore previous @everyone overwrite' });
       else if (current) await channel.permissionOverwrites.delete(guild.roles.everyone, 'Hexguard Raid Mode: remove temporary @everyone overwrite');
     } catch (error) { failures.push(snapshot.channelId + ': ' + (error instanceof Error ? error.message : 'unknown error')); }
   }
@@ -67,7 +67,7 @@ async function applyLockdown(guild: Guild, actorId: string) {
       if (!channel || !writable(channel)) continue;
       const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
       snapshots.push({ channelId: channel.id, existed: Boolean(previous), allow: previous?.allow.bitfield.toString() ?? '0', deny: previous?.deny.bitfield.toString() ?? '0' });
-      await channel.permissionOverwrites.edit(guild.roles.everyone, { SendMessages: false }, 'Hexguard Raid Mode: temporary 30-minute lockdown');
+      await channel.permissionOverwrites.edit(guild.roles.everyone, { SendMessages: false }, { reason: 'Hexguard Raid Mode: temporary 30-minute lockdown' });
     }
     if (!invitesWereDisabled) await guild.disableInvites(true);
     const record: RaidLockdownRecord = { guildId: guild.id, expiresAt: new Date(Date.now() + LOCKDOWN_MS).toISOString(), overwrites: snapshots, invitesWereDisabled, active: true, createdBy: actorId };
