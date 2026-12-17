@@ -88,7 +88,8 @@ export function buildAutoModActions(mode: ActionMode, alertChannelId: string | n
       type: AutoModerationActionType.BlockMessage,
       metadata: {
         customMessage:
-          'Hexguard: this message matched a phishing/scam protection rule. If you believe this is a mistake, contact a moderator.',
+          'Hexguard: this message matched a phishing/scam protection rule. ' +
+            'If you believe this is a mistake, contact a moderator.',
       },
     });
   }
@@ -250,7 +251,8 @@ export async function handleAutoModPhishingCommand(
       }
       if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
         await i.editReply(
-          'Supabase service-role configuration is required to track and safely remove Hexguard-managed rules.',
+          'Supabase service-role configuration is required to track and safely remove ' +
+            'Hexguard-managed rules.',
         );
         return true;
       }
@@ -260,7 +262,8 @@ export async function handleAutoModPhishingCommand(
       const unownedCount = [...fetchedRules.keys()].filter((id) => !managedIds.has(id)).length;
       if (unownedCount > 4) {
         await i.editReply(
-          'Discord allows at most 6 AutoMod rules per server. Free at least two slots before applying these presets.',
+          'Discord allows at most 6 AutoMod rules per server. ' +
+            'Free at least two slots before applying these presets.',
         );
         return true;
       }
@@ -333,7 +336,8 @@ export async function handleAutoModPhishingCommand(
   } catch (error) {
     console.error('AutoMod phishing command failed:', error);
     await i.editReply(
-      'AutoMod phishing could not complete the operation. No success is assumed; inspect the rules in Discord before retrying.',
+      'AutoMod phishing could not complete the operation. No success is assumed; ' +
+        'inspect the rules in Discord before retrying.',
     );
   }
   return true;
@@ -358,7 +362,8 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
     pending.delete(id);
     await i.reply({
       content:
-        'This AutoMod preview expired or belongs to another moderator. Run the preview again.',
+        'This AutoMod preview expired or belongs to another moderator. ' +
+          'Run the preview again.',
       flags: MessageFlags.Ephemeral,
     });
     return;
