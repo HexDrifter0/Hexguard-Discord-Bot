@@ -567,7 +567,8 @@ export const raidCommand = new SlashCommandBuilder()
       ),
   )
   .addSubcommand((s) =>
-    s.setName('automod-off')
+    s
+      .setName('automod-off')
       .setNameLocalizations(names('automoddesactivar'))
       .setDescription('Remove Hexguard-managed anti-raid AutoMod rules')
       .setDescriptionLocalizations(
