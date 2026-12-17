@@ -7,7 +7,6 @@ import {
   EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
-  PermissionsBitField,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type Guild,
