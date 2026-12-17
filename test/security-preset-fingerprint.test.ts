@@ -40,31 +40,12 @@ describe('security preset preview/confirm fingerprint', () => {
 
   it('ignores property insertion order and fields not managed by presets', () => {
     const reordered = {
-      raid: {
-        ...snapshot.raid,
-        webhookSpamThreshold: 99,
-        logChannelId: 'channel-1',
-        autoLockdown: false,
-        newAccountAction: 'alert_only' as const,
-        minAccountAgeDays: 7,
-        enabled: true,
-      },
-      antiNuke: {
-        quarantineRoleId: null,
-        responseAction: 'remove-roles' as const,
-        dryRun: false,
-        actionsEnabled: true,
-        logChannelId: 'channel-1',
-        enabled: true,
-        ...DEFAULT_ANTINUKE_SETTINGS,
-        enabled: true,
-        logChannelId: 'channel-1',
-        actionsEnabled: true,
-        dryRun: false,
-        responseAction: 'remove-roles' as const,
-        quarantineRoleId: null,
-      },
-    } as SecurityPresetSnapshot;
+      antiNuke: Object.fromEntries(Object.entries(snapshot.antiNuke).reverse()),
+      raid: Object.fromEntries([
+        ...Object.entries(snapshot.raid).reverse(),
+        ['webhookSpamThreshold', 99],
+      ]),
+    } as unknown as SecurityPresetSnapshot;
 
     expect(securityFingerprint(snapshot, state)).toBe(
       securityFingerprint(reordered, state),
