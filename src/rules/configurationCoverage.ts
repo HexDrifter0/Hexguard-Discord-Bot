@@ -24,6 +24,7 @@ const MODERATION_PERMISSIONS: Record<string, { es: string; en: string }> = {
   DeafenMembers: { es: 'Ensordecer miembros', en: 'Deafen Members' },
   MoveMembers: { es: 'Mover miembros', en: 'Move Members' },
 };
+const bilingual = (spanish: string, english: string) => spanish + ' / ' + english;
 const permissionChecks = checkCatalog.filter((check) => check.id.startsWith('role-permission-'));
 const permissions = permissionChecks.map((check) => check.id.slice('role-permission-'.length));
 const labels: Record<string, string> = Object.fromEntries(
@@ -119,7 +120,10 @@ export const configurationCoverage: Rule = {
               ')',
           )
           .join('; ')
-      : 'No se detectan roles con permisos de moderación. / No roles with moderation permissions were found.';
+      : bilingual(
+          'No se detectan roles con permisos de moderación.',
+          'No roles with moderation permissions were found.',
+        );
     push(
       g.mfaLevel === undefined
         ? {
@@ -127,12 +131,14 @@ export const configurationCoverage: Rule = {
             severity: 'warning',
             category: 'settings',
             title: 'No se pudo comprobar el requisito de 2FA',
-            detail:
+            detail: bilingual(
               'Nivel de autenticación no disponible. Roles con permisos sensibles: ' +
-              moderationRoleSummary +
-              '. / Authentication level unavailable. Roles with sensitive permissions: ' +
-              moderationRoleSummary +
-              '.',
+                moderationRoleSummary +
+                '.',
+              'Authentication level unavailable. Roles with sensitive permissions: ' +
+                moderationRoleSummary +
+                '.',
+            ),
           }
         : g.mfaLevel === 0
           ? {
@@ -140,15 +146,20 @@ export const configurationCoverage: Rule = {
               severity: 'warning',
               category: 'settings',
               title: '2FA no es obligatorio para moderación',
-              detail:
+              detail: bilingual(
                 'El servidor no exige autenticación en dos factores para acciones administrativas. ' +
-                'Roles que deberían estar protegidos: ' +
-                moderationRoleSummary +
-                '. / The server does not require two-factor authentication for administrative actions. ' +
-                'Roles that should be protected: ' +
-                moderationRoleSummary +
-                '.',
-              fixHint: 'Activa el requisito de 2FA para moderación en Seguridad. / Enable the 2FA requirement for moderation in Server Security.',
+                  'Roles que deberían estar protegidos: ' +
+                  moderationRoleSummary +
+                  '.',
+                'The server does not require two-factor authentication for administrative actions. ' +
+                  'Roles that should be protected: ' +
+                  moderationRoleSummary +
+                  '.',
+              ),
+              fixHint: bilingual(
+                'Activa el requisito de 2FA para moderación en Seguridad.',
+                'Enable the 2FA requirement for moderation in Server Security.',
+              ),
             }
           : ok('moderator-2fa', '2FA exigido para moderación', 'settings'),
     );
