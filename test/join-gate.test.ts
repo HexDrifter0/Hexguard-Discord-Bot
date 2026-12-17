@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   getJoinGatePendingCutoff,
+  isPendingRoleBelowBot,
+  canPendingViewVerificationChannel,
   purgeExpiredJoinGatePending,
   removePending,
   JOIN_GATE_PENDING_RETENTION_DAYS,
@@ -59,5 +61,18 @@ describe('Join Gate pending-record cleanup', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       'pending_since=lt.2026-12-10T12%3A00%3A00.000Z',
     );
+  });
+});
+
+describe('Join Gate setup prerequisites', () => {
+  it('requires the Pending role to be strictly below Hexguard', () => {
+    expect(isPendingRoleBelowBot(10, 9)).toBe(true);
+    expect(isPendingRoleBelowBot(10, 10)).toBe(false);
+    expect(isPendingRoleBelowBot(9, 10)).toBe(false);
+  });
+
+  it('requires Pending to be able to view the verification channel', () => {
+    expect(canPendingViewVerificationChannel(true)).toBe(true);
+    expect(canPendingViewVerificationChannel(false)).toBe(false);
   });
 });
