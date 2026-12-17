@@ -64,6 +64,7 @@ import {
 } from './antinuke.js';
 import { filterFindings, runAudit } from './audit.js';
 import { buildAuditPages } from './embed.js';
+import { formatScoreSummary } from './audit-localization.js';
 import { buildHelpEmbed } from './commandHelp.js';
 import { commands } from './commands.js';
 import { handleSetupWizard } from './setup-wizard.js';
@@ -1994,10 +1995,10 @@ client.on(Events.InteractionCreate, async (i) => {
         logChannel.type !== ChannelType.GuildText &&
         logChannel.type !== ChannelType.GuildAnnouncement
       ) {
-        await i.editReply('Selecciona un canal de texto del servidor.');
+        await i.editReply(spanish ? 'Selecciona un canal de texto del servidor.' : 'Choose a server text channel.');
         return;
       }
-      const spanish = i.locale.toLowerCase().startsWith('es');
+      const spanish = i.locale === 'es-ES';
       const snap = await collect(i.guild, presences);
       const actions = buildFixActions(snap, spanish ? 'es' : 'en');
       if (!actions.length) {
