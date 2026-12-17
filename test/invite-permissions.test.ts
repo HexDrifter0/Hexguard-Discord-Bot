@@ -5,8 +5,14 @@ import { INVITE_LINKS, INVITE_PERMISSION_BITS } from '../src/invite-permissions.
 describe('invite permission tiers', () => {
   it('locks the exact permission bitfields', () => {
     expect(INVITE_PERMISSION_BITS.auditOnly.toString()).toBe('85120');
-    expect(INVITE_PERMISSION_BITS.recommended.toString()).toBe('1495454043286');
-    expect(INVITE_PERMISSION_BITS.full.toString()).toBe('1495454043318');
+    expect(INVITE_PERMISSION_BITS.recommended.toString()).toBe('1495454051478');
+    expect(INVITE_PERMISSION_BITS.full.toString()).toBe('1495454051510');
+  });
+  it('includes Manage Messages in Recommended and Full without Administrator', () => {
+    expect(INVITE_PERMISSION_BITS.recommended & PermissionFlagsBits.ManageMessages).toBe(PermissionFlagsBits.ManageMessages);
+    expect(INVITE_PERMISSION_BITS.full & PermissionFlagsBits.ManageMessages).toBe(PermissionFlagsBits.ManageMessages);
+    for (const bits of Object.values(INVITE_PERMISSION_BITS)) expect(bits & PermissionFlagsBits.Administrator).toBe(0n);
+    expect(INVITE_PERMISSION_BITS.full ^ INVITE_PERMISSION_BITS.recommended).toBe(PermissionFlagsBits.ManageGuild);
   });
   it('never requests Administrator and adds only Manage Guild in Full', () => {
     for (const bits of Object.values(INVITE_PERMISSION_BITS)) expect(bits & PermissionFlagsBits.Administrator).toBe(0n);
