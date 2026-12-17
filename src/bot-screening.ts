@@ -152,7 +152,7 @@ async function notifyOwner(
   );
   await owner.send({ embeds: [embed], components: [row] });
 }
-async function restoreExactRoles(
+export async function restoreExactRoles(
   member: GuildMember,
   roleIds: string[],
   actorId: string,
