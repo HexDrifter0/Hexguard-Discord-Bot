@@ -377,6 +377,7 @@ export const ticketsCommand = new SlashCommandBuilder()
 
 export const raidCommand = new SlashCommandBuilder()
   .setName('raid')
+  .setNameLocalizations(names('raid'))
   .setDescription('Configure Raid Mode monitoring')
   .setDescriptionLocalizations(
     descriptions('Configure Raid Mode monitoring', 'Configura la vigilancia anti-raid'),
@@ -446,6 +447,7 @@ export const raidCommand = new SlashCommandBuilder()
   );
 export const lockdownCommand = new SlashCommandBuilder()
   .setName('lockdown')
+  .setNameLocalizations(names('bloqueo'))
   .setDescription('Apply or undo a temporary server lockdown')
   .setDescriptionLocalizations(
     descriptions(
