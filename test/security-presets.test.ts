@@ -15,7 +15,7 @@ const current: SecurityPresetSnapshot = {
     trustedUserIds: ['trusted-user'],
     trustedRoleIds: ['trusted-role'],
   },
-  raid: { ...DEFAULT_RAID_SETTINGS, enabled: false, logChannelId: 'old-log' },
+  raid: { ...DEFAULT_RAID_SETTINGS, enabled: false, minAccountAgeDays: 0, logChannelId: 'old-log' },
 };
 
 describe('dashboard security presets', () => {
