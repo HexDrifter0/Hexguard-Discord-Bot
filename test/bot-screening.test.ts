@@ -26,7 +26,7 @@ describe('Bot Screening permission classification', () => {
   it('only selects unmanaged roles strictly below Hexguard', () => {
     const role = (id: string, managed = false) => ({ id, managed });
     const member = {
-      guild: { members: { me: { roles: { highest: { comparePositionTo: (candidate: { id: string }) => candidate.id === 'lower' ? 1 : 0 } } } } },
+      guild: { members: { me: { permissions: { has: () => true }, roles: { highest: { comparePositionTo: (candidate: { id: string }) => candidate.id === 'lower' ? 1 : 0 } } } } },
       roles: { cache: { filter: (predicate: (role: { id: string; managed: boolean }) => boolean) => ({ toJSON: () => [role('lower'), role('higher'), role('managed', true)].filter(predicate) }) } },
     } as never;
     expect(getScreenableBotRoles(member).map((item) => item.id)).toEqual(['lower']);
