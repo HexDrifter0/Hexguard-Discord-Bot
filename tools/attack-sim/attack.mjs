@@ -34,6 +34,7 @@ export function parseArgs(argv) {
     if (!value || value.startsWith('--')) {
       if (flag === '--ids') {
         parsed.ids = '';
+        i += 1;
         continue;
       }
       throw new Error('Missing value for ' + flag);
@@ -158,7 +159,7 @@ async function runNukeScenario(name, guild, ids, log) {
     for (let i = 1; i <= 7; i += 1) {
       const roleName = 'sim-role-' + i;
       await attempt(log, 'role.create', { name: roleName }, () =>
-        guild.roles.create({ name: roleName, reason: 'attack-sim test' }),
+        guild.roles.create({ name: roleName, color: 0xa77a51, reason: 'attack-sim test' }),
       );
     }
     return;
@@ -183,6 +184,7 @@ async function runNukeScenario(name, guild, ids, log) {
       guild.roles.create({
         name: 'sim-admin',
         permissions: [PermissionFlagsBits.Administrator],
+        color: 0xa77a51,
         reason: 'attack-sim test',
       }),
     );
@@ -357,13 +359,12 @@ async function runRaidScenario(name, guild, ids, log) {
 
 async function runCleanup(guild, log) {
   await guild.channels.fetch();
-  const channels = [...guild.channels.cache.values()].filter(
-    (channel) =>
-      channel.name.startsWith('sim-') &&
-      (channel.topic === MANAGED_TOPIC || /^sim-ch-[1-6]$/.test(channel.name) || channel.name === 'sim-hooks'),
+  const allSimChannels = [...guild.channels.cache.values()].filter((channel) =>
+    channel.name.startsWith('sim-'),
   );
+  const channelsToDelete = allSimChannels.filter((channel) => channel.topic === MANAGED_TOPIC);
 
-  for (const channel of channels) {
+  for (const channel of allSimChannels) {
     if (channel.type === ChannelType.GuildText) {
       const hooks = await attempt(log, 'cleanup.webhooks.fetch', { channelId: channel.id }, () =>
         channel.fetchWebhooks(),
@@ -378,9 +379,11 @@ async function runCleanup(guild, log) {
         }
       }
     }
-    await attempt(log, 'cleanup.channel.delete', { id: channel.id, name: channel.name }, () =>
-      channel.delete('attack-sim cleanup'),
-    );
+    if (channelsToDelete.some((managed) => managed.id === channel.id)) {
+      await attempt(log, 'cleanup.channel.delete', { id: channel.id, name: channel.name }, () =>
+        channel.delete('attack-sim cleanup'),
+      );
+    }
   }
 
   const roles = await guild.roles.fetch();
@@ -388,6 +391,7 @@ async function runCleanup(guild, log) {
     if (
       !role.managed &&
       role.id !== guild.id &&
+      role.color === 0xa77a51 &&
       (/^sim-role-[1-7]$/.test(role.name) || role.name === 'sim-admin')
     ) {
       await attempt(log, 'cleanup.role.delete', { id: role.id, name: role.name }, () =>
