@@ -338,6 +338,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const actionSettings = {
       actionsEnabled: settings.actionsEnabled,
       dryRun: testMode || settings.dryRun,
+      forceDryRun: testMode,
       responseAction: settings.responseAction,
       quarantineRoleId: settings.quarantineRoleId,
       timeoutMinutes: settings.timeoutMinutes,
