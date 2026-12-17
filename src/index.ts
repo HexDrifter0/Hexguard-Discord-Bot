@@ -99,6 +99,7 @@ import {
   deleteExpiredCounterBaselineSamples,
   recordCounterBaselineEvent,
 } from './counter-baselines.js';
+import { registerJoinGate, handleJoinGateButton, handleJoinGateCommand } from './join-gate.js';
 import {
   handleBotScreeningButton,
   handleBotScreeningCommand,
