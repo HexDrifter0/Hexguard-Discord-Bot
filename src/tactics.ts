@@ -5,6 +5,7 @@ export const SECURITY_TACTICS = [
   'permission-escalation',
   'webhook-abuse',
   'join-flood',
+  'new-account-risk',
   'rogue-bot',
   'other',
 ] as const;
@@ -18,6 +19,7 @@ const TACTIC_COPY: Record<SecurityTactic, { en: string; es: string }> = {
   'permission-escalation': { en: 'Permission escalation', es: 'Escalada de permisos' },
   'webhook-abuse': { en: 'Webhook abuse', es: 'Abuso de webhooks' },
   'join-flood': { en: 'Join flood', es: 'Avalancha de entradas' },
+  'new-account-risk': { en: 'New-account risk', es: 'Riesgo de cuenta reciente' },
   'rogue-bot': { en: 'Rogue bot', es: 'Bot no autorizado' },
   other: { en: 'Other security event', es: 'Otro evento de seguridad' },
 };
@@ -47,8 +49,9 @@ export function getAntiNukeTactic(eventKind: string): SecurityTactic {
 export function getRaidTactic(eventType: string): SecurityTactic {
   switch (eventType) {
     case 'raid.join_burst':
-    case 'raid.new_account':
       return 'join-flood';
+    case 'raid.new_account':
+      return 'new-account-risk';
     default:
       return 'other';
   }
