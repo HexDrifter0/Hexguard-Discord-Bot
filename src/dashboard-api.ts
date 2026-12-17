@@ -789,7 +789,7 @@ export async function deleteUserData(userId: string) {
   return { completed, skipped };
 }
 
-async function recordDashboardChange(
+export async function recordDashboardChange(
   guildId: string,
   actor: { id: string; username: string },
   action: string,
@@ -1918,14 +1918,23 @@ export function startDashboardServer(
           return;
         }
         if (req.method === 'GET' && section === 'settings') {
-          const rows = await db('guild_settings?guild_id=eq.' + id + '&select=*');
+          const [rows, presetConfiguration] = await Promise.all([
+            db('guild_settings?guild_id=eq.' + id + '&select=*'),
+            getSecurityPresetConfiguration(id).catch(() => null),
+          ]);
+          const saved = rows[0] ?? {
+            guild_id: id,
+            log_channel_id: null,
+            modules: defaults,
+            audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
+          };
+          const setupLogChannelId =
+            saved.log_channel_id ||
+            presetConfiguration?.snapshot.antiNuke.logChannelId ||
+            presetConfiguration?.snapshot.raid.logChannelId ||
+            null;
           json(res, 200, {
-            settings: rows[0] ?? {
-              guild_id: id,
-              log_channel_id: null,
-              modules: defaults,
-              audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
-            },
+            settings: { ...saved, log_channel_id: setupLogChannelId },
           });
           return;
         }
