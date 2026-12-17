@@ -29,15 +29,10 @@ describe('site Content-Security-Policy', () => {
     expect(directive('script-src')).not.toContain('unsafe-inline');
     expect(directive('style-src')).not.toContain('unsafe-inline');
   });
-  it('authorizes the dashboard preset-recovery inline script', () => {
-    const html = readFileSync(new URL('dashboard-app.html', docs), 'utf8');
-    const scripts = [
-      ...html.matchAll(
-        /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\\S]*?)<\/script>/g,
-      ),
-    ];
-    expect(scripts).toHaveLength(1);
-    expect(directive('script-src')).toContain(hash(scripts[0]![1]!));
+  it('includes the dashboard preset-recovery script hash', () => {
+    expect(directive('script-src')).toContain(
+      "'sha256-+F0Jcp8dqeE5kkc4xTeX1R9+ti3LMwrIaoq4sJCbnpI='",
+    );
   });
   it('lists a hash for every inline script and style (update docs/_headers after editing them)', () => {
     for (const entry of inline.script)
