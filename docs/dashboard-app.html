@@ -327,7 +327,7 @@ async function selectGuild(id,name){
  if(selected&&id!==selected&&hasUnsavedChanges()&&!window.confirm(t("Discard unsaved changes and switch servers?","¿Descartar los cambios sin guardar y cambiar de servidor?")))return;
  selected=id;selectedName=name;deleteConfirm.value="";deleteStatus.textContent="";updateDeleteConfirmation();renderGuilds(window.__guilds||[]);message(t("Loading ","Cargando ")+name+"…");$("overview").textContent=t("Loading…","Cargando…");$("settings").textContent=t("Loading…","Cargando…");$("history").textContent=t("Loading…","Cargando…");$("clear-audit-history").disabled=true;$("save").disabled=true;$("audit-now").disabled=false;$("fix-open").disabled=false;
  try{
-  const [overview,history,config,channelData,changeData,ticketsData,antiNukeData]=await Promise.all([api("/api/guilds/"+id),api("/api/guilds/"+id+"/history"),api("/api/guilds/"+id+"/settings"),api("/api/guilds/"+id+"/channels"),api("/api/guilds/"+id+"/changes"),api("/api/guilds/"+id+"/tickets",{headers:{"Accept-Language":language}}).catch(error=>({unavailable:true,error:error.message})),api("/api/guilds/"+id+"/antinuke").catch(error=>({unavailable:true,error:error.message}))]);
+  const [overview,history,config,channelData,changeData,ticketsData,antiNukeData,presetsData]=await Promise.all([api("/api/guilds/"+id),api("/api/guilds/"+id+"/history"),api("/api/guilds/"+id+"/settings"),api("/api/guilds/"+id+"/channels"),api("/api/guilds/"+id+"/changes"),api("/api/guilds/"+id+"/tickets",{headers:{"Accept-Language":language}}).catch(error=>({unavailable:true,error:error.message})),api("/api/guilds/"+id+"/antinuke").catch(error=>({unavailable:true,error:error.message})),api("/api/guilds/"+id+"/presets").catch(error=>({unavailable:true,error:error.message}))]);
   $("overview").replaceChildren();
   if(overview.latestAudit){
    renderScoreGauge($("overview"),overview.latestAudit.score,overview.latestAudit.created_at);
@@ -346,7 +346,7 @@ async function selectGuild(id,name){
   $("clear-audit-history").disabled=!Array.isArray(history.history)||history.history.length===0;
   if(!history.history?.length)$("history").append(node("p","muted",t("No audit history yet.","Todavía no hay historial de auditorías.")));
   else{renderScoreChart($("history"),history.history);for(const h of history.history){const row=node("div","row"),label=node("span","",new Date(h.created_at).toLocaleString(language==="es"?"es-ES":"en-US")),score=node("b","",h.score+"/100");row.append(label,score);$("history").append(row)}}
-  renderChangeHistory(changeData);settings=config.settings;channels=channelData.channels||[];renderSettings();antiNukeSettings=antiNukeData.settings||null;antiNukeOwnerId=antiNukeData.ownerId||"";antiNukeChannels=antiNukeData.channels||[];antiNukeRoles=antiNukeData.roles||[];renderAntiNukeSettings(antiNukeData);ticketSettings=ticketsData.tickets||null;ticketRoles=ticketsData.roles||[];ticketChannels=ticketsData.channels||[];ticketError=ticketsData.unavailable?t("Ticket setup is unavailable. Apply supabase/tickets.sql manually before using this panel.","La configuración de tickets no está disponible. Aplica manualmente supabase/tickets.sql antes de usar este panel."):ticketsData.error||"";renderTickets();await refreshSetupWizard(overview.latestAudit);message(t("Loaded ","Cargado ")+name);
+  renderChangeHistory(changeData);settings=config.settings;channels=channelData.channels||[];renderSettings();antiNukeSettings=antiNukeData.settings||null;antiNukeOwnerId=antiNukeData.ownerId||"";antiNukeChannels=antiNukeData.channels||[];antiNukeRoles=antiNukeData.roles||[];renderAntiNukeSettings(antiNukeData);presetData=presetsData;renderSecurityPresets(presetsData);ticketSettings=ticketsData.tickets||null;ticketRoles=ticketsData.roles||[];ticketChannels=ticketsData.channels||[];ticketError=ticketsData.unavailable?t("Ticket setup is unavailable. Apply supabase/tickets.sql manually before using this panel.","La configuración de tickets no está disponible. Aplica manualmente supabase/tickets.sql antes de usar este panel."):ticketsData.error||"";renderTickets();await refreshSetupWizard(overview.latestAudit);message(t("Loaded ","Cargado ")+name);
  }catch(error){message(error.message,true)}
 }
 
@@ -417,6 +417,76 @@ async function saveTicketsSettings(){
   const data=await api("/api/guilds/"+selected+"/tickets",{method:"PATCH",headers:{"X-CSRF-Token":csrf,"Accept-Language":language},body:JSON.stringify({staffRoleIds,departments,cooldowns})});
   ticketSettings=data.tickets;renderTickets();$("tickets-status").textContent=t("Ticket settings saved.","Ajustes de tickets guardados.");$("tickets-status").className="status success";
  }catch(error){$("tickets-status").textContent=error.message;$("tickets-status").className="status error";button.disabled=false}
+}
+function presetLabel(name){
+ const labels={watch:t("Vigilar","Vigilar"),protect:t("Proteger","Proteger"),bunker:t("Búnker","Búnker")};
+ return labels[name]||t("Custom configuration","Configuración personalizada");
+}
+function renderSecurityPresets(data){
+ const root=$("security-presets");root.replaceChildren();presetPreviewToken="";
+ if(data.unavailable||!data.settings){
+  root.append(node("p","status error",data.error||t("Security presets are unavailable. Apply the Anti-nuke, Raid Mode and security-presets SQL migrations, then reload.","Los modos de protección no están disponibles. Aplica las migraciones SQL de Anti-nuke, Raid Mode y security-presets y vuelve a cargar.")));
+  return;
+ }
+ const active=node("p","status success",t("Active preset: ","Modo activo: ")+presetLabel(data.activePreset));
+ root.append(active);
+ const channelLabel=node("label","",t("Shared alert log channel","Canal compartido de alertas")),channel=document.createElement("select");channel.id="security-preset-log-channel";
+ const none=node("option","","— "+t("Choose a text channel","Elige un canal de texto")+" —");none.value="";channel.append(none);
+ for(const item of data.channels||[]){const option=node("option","","#"+item.name);option.value=item.id;channel.append(option)}
+ channel.value=data.settings.antiNuke.logChannelId||data.settings.raid.logChannelId||"";
+ channelLabel.append(channel);root.append(channelLabel);
+ const roleLabel=node("label","",t("Búnker quarantine role","Rol de cuarentena de Búnker")),roleSelect=document.createElement("select");roleSelect.id="security-preset-quarantine-role";
+ const roleNone=node("option","",t("Choose a quarantine role","Elige un rol de cuarentena"));roleNone.value="";roleSelect.append(roleNone);
+ for(const role of data.roles||[]){const option=node("option","",role.name+" · "+role.id);option.value=role.id;option.disabled=Number.isFinite(data.botRolePosition)&&role.position>=data.botRolePosition;roleSelect.append(option)}
+ roleSelect.value=data.settings.antiNuke.quarantineRoleId||"";roleLabel.append(roleSelect);root.append(roleLabel);
+ root.append(node("p","muted",t("Vigilar keeps all responses alert-only. Proteger enables only reversible role removal. Búnker enables quarantine and automatic raid lockdown; it requires Manage Roles, Manage Channels, Manage Server and a quarantine role below Hexguard.","Vigilar mantiene todas las respuestas en modo alerta. Proteger solo permite retirar roles de forma reversible. Búnker activa cuarentena y bloqueo automático ante raids; necesita Gestionar roles, Gestionar canales, Gestionar servidor y un rol de cuarentena por debajo de Hexguard.")));
+ const grid=node("div","module-card-grid");
+ const presets=[
+  ["watch",t("Vigilar","Vigilar"),t("Monitoring enabled; no automatic moderation or lockdown.","Supervisión activada; sin moderación ni bloqueos automáticos.")],
+  ["protect",t("Proteger","Proteger"),t("Anti-nuke may only remove manageable roles; Raid Mode alerts on new accounts aged under 7 days.","Anti-nuke solo puede retirar roles gestionables; Raid Mode alerta de cuentas con menos de 7 días.")],
+  ["bunker",t("Búnker","Búnker"),t("Quarantine response for Anti-nuke and automatic reversible raid lockdown.","Respuesta de cuarentena para Anti-nuke y bloqueo reversible automático ante raids.")]
+ ];
+ for(const [key,title,description] of presets){
+  const card=node("article","module-card"),head=node("div","module-card-head"),copy=node("div");
+  copy.append(node("h3","",title),node("p","",description));
+  const button=node("button","",t("Preview changes","Previsualizar cambios"));button.type="button";button.addEventListener("click",()=>previewSecurityPreset(key));
+  head.append(copy);card.append(head,button);grid.append(card);
+ }
+ root.append(grid);
+ const previous=node("button","",t("Preview return to previous preset","Previsualizar vuelta al modo anterior"));previous.type="button";previous.disabled!==data.previousAvailable;previous.disabled=!data.previousAvailable;previous.addEventListener("click",()=>previewSecurityPreset("previous"));root.append(previous);
+ root.append(node("p","status muted",""));
+}
+async function previewSecurityPreset(preset){
+ if(!selected)return;
+ const root=$("security-presets");presetPreviewToken="";
+ try{
+  const data=await api("/api/guilds/"+selected+"/presets/preview",{method:"POST",headers:{"X-CSRF-Token":csrf,"Accept-Language":language},body:JSON.stringify({preset,logChannelId:$("security-preset-log-channel")?.value||null,quarantineRoleId:$("security-preset-quarantine-role")?.value||null})});
+  presetPreviewToken=data.token;
+  const preview=node("section","fix-preview"),title=node("b","",data.undo?t("Restore previous configuration","Restaurar configuración anterior"):t("Review preset changes","Revisar cambios del modo"));
+  preview.append(title);
+  const list=node("div","preset-change-list");
+  if(!data.changes.length)list.append(node("p","muted",t("This preset does not change the current security settings.","Este modo no cambia los ajustes de seguridad actuales.")));
+  for(const change of data.changes){const row=node("div","row"),copy=node("div");copy.append(node("b","",change.setting),node("small","muted",change.before+" → "+change.after));row.append(copy);list.append(row)}
+  preview.append(list);
+  const confirmLabel=node("label","module-switch"),check=document.createElement("input");check.type="checkbox";check.id="security-preset-confirm-check";confirmLabel.append(check,node("span","",t("I have reviewed and approve these exact changes.","He revisado y apruebo estos cambios exactos.")));preview.append(confirmLabel);
+  const actions=node("div","actions"),confirm=node("button","primary",data.undo?t("Confirm restoration","Confirmar restauración"):t("Confirm and apply preset","Confirmar y aplicar modo")),cancel=node("button","",t("Cancel preview","Cancelar vista previa"));
+  confirm.type="button";confirm.disabled=true;check.addEventListener("change",()=>{confirm.disabled=!check.checked});confirm.addEventListener("click",confirmSecurityPreset);
+  cancel.type="button";cancel.addEventListener("click",()=>{presetPreviewToken="";renderSecurityPresets(presetData)});
+  actions.append(confirm,cancel);preview.append(actions);root.append(preview);
+ }catch(error){const status=node("p","status error",error.message);root.append(status)}
+}
+async function confirmSecurityPreset(){
+ if(!selected||!presetPreviewToken)return;
+ const token=presetPreviewToken;
+ const button=$("security-presets").querySelector(".fix-preview button.primary");if(button)button.disabled=true;
+ try{
+  await api("/api/guilds/"+selected+"/presets/confirm",{method:"POST",headers:{"X-CSRF-Token":csrf,"Accept-Language":language},body:JSON.stringify({token})});
+  presetPreviewToken="";
+  const [presets,antiNuke]=await Promise.all([api("/api/guilds/"+selected+"/presets"),api("/api/guilds/"+selected+"/antinuke")]);
+  presetData=presets;antiNukeSettings=antiNuke.settings||null;antiNukeOwnerId=antiNuke.ownerId||"";antiNukeChannels=antiNuke.channels||[];antiNukeRoles=antiNuke.roles||[];
+  renderSecurityPresets(presets);renderAntiNukeSettings(antiNuke);
+  message(t("Security preset applied. The previous configuration can be restored from this panel.","Modo de protección aplicado. Puedes restaurar la configuración anterior desde este panel."));
+ }catch(error){const root=$("security-presets");root.append(node("p","status error",error.message));if(button)button.disabled=false}
 }
 function renderAntiNukeSettings(data){
  const root=$("antinuke-settings");root.replaceChildren();
