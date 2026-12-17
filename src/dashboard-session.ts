@@ -31,10 +31,7 @@ export function hashSessionCookie(cookie: string): string {
   return createHash('sha256').update(cookie).digest('base64url');
 }
 
-export function encryptDashboardSession(
-  value: DashboardSessionPayload,
-  secret: string,
-): string {
+export function encryptDashboardSession(value: DashboardSessionPayload, secret: string): string {
   const iv = randomBytes(SESSION_IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', deriveSessionKey(secret), iv);
   const ciphertext = Buffer.concat([
@@ -66,14 +63,16 @@ export function decryptDashboardSession<
     const iv = Buffer.from(encodedIv, 'base64url');
     const ciphertext = Buffer.from(encodedCiphertext, 'base64url');
     const tag = Buffer.from(encodedTag, 'base64url');
-    if (iv.length !== SESSION_IV_BYTES || tag.length !== SESSION_TAG_BYTES || !ciphertext.length) {
+    if (
+      iv.length !== SESSION_IV_BYTES ||
+      tag.length !== SESSION_TAG_BYTES ||
+      !ciphertext.length
+    ) {
       return null;
     }
     const decipher = createDecipheriv('aes-256-gcm', deriveSessionKey(secret), iv);
     decipher.setAuthTag(tag);
-    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
-      'utf8',
-    );
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
     const value = JSON.parse(plaintext) as T;
     if (
       !value ||
