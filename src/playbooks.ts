@@ -456,6 +456,69 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     return true;
   }
 
+  const subcommand = i.options.getSubcommand();
+  if (subcommand === 'undo') {
+    const spanish = i.locale === 'es-ES';
+    try {
+      const runId = i.options.getString('run_id', true);
+      const run = await getRun(runId, guild.id);
+      if (!run || !['applied', 'partial'].includes(run.status)) {
+        throw new Error(
+          spanish
+            ? 'Este playbook no está disponible, ha caducado o ya se ha revertido.'
+            : 'This playbook is unavailable, expired, or already reverted.',
+        );
+      }
+      if (run.actor_id !== i.user.id && i.user.id !== guild.ownerId) {
+        throw new Error(
+          spanish
+            ? 'Solo quien confirmó este playbook o el propietario del servidor puede deshacerlo.'
+            : 'Only the moderator who confirmed this playbook or the server owner can undo it.',
+        );
+      }
+      if (
+        run.applied_steps.includes('remove-roles') &&
+        !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)
+      ) {
+        throw new Error(
+          spanish
+            ? 'Necesitas Gestionar roles para restaurar los roles del objetivo.'
+            : 'Manage Roles is required to restore the target roles.',
+        );
+      }
+      await updateRun(run.id, guild.id, { status: 'reverting' });
+      const remaining: Step[] = [];
+      const failures: string[] = [];
+      for (const step of [...run.applied_steps].reverse()) {
+        try {
+          await undoStep(guild, step, run.snapshot, run.target_id, i.user.id);
+        } catch (error) {
+          failures.push(step + ': ' + (error instanceof Error ? error.message : 'restore failed'));
+          remaining.push(step);
+        }
+      }
+      await updateRun(run.id, guild.id, {
+        status: failures.length ? 'partial' : 'reverted',
+        applied_steps: [...remaining].reverse(),
+      });
+      await i.editReply(
+        failures.length
+          ? (spanish
+              ? 'Playbook revertido parcialmente. Los pasos restantes requieren revisión manual: '
+              : 'Playbook partially reverted. Remaining steps need manual review: ') +
+              failures.join('; ')
+          : spanish
+            ? 'Playbook revertido correctamente. Todos los cambios se restauraron en orden inverso.'
+            : 'Playbook reverted successfully. All changes were restored in reverse order.',
+      );
+    } catch (error) {
+      await i.editReply(
+        (spanish ? 'No se pudo deshacer el playbook: ' : 'Could not undo playbook: ') +
+          (error instanceof Error ? error.message : 'Unexpected error'),
+      );
+    }
+    return true;
+  }
   const key = i.options.getString('name', true) as PlaybookKey;
   if (!(key in DEFINITIONS)) {
     await i.editReply('Unknown playbook.');
