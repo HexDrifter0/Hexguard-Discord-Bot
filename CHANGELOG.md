@@ -6,8 +6,8 @@ All notable changes to Hexguard are documented here.
 
 ### Fixed
 
+- Route Cloudflare Pages `/auth/*` requests to the Render Discord OAuth handler.
 - Security presets can be applied again from the dashboard.
-
 - Dashboard sessions now survive restarts and deploys.
 
 ### Changed
