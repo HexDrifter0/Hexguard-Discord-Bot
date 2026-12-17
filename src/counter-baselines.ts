@@ -2,6 +2,13 @@ export const COUNTER_BASELINE_WINDOW_DAYS = 30;
 export const COUNTER_BASELINE_MINIMUM_BUCKETS = 20;
 export const COUNTER_BASELINE_BUCKET_SECONDS = 60;
 
+export type CounterBaselineEventKind =
+  | 'channel-delete'
+  | 'channel-create'
+  | 'role-delete'
+  | 'role-create'
+  | 'ban-kick';
+
 export type CounterBaselineRow = {
   event_kind: string;
   sample_buckets: number;
@@ -10,19 +17,20 @@ export type CounterBaselineRow = {
 };
 
 export type CounterBaselineSuggestion = {
-  eventKind: 'channel-delete' | 'channel-create' | 'role-delete' | 'role-create' | 'ban-kick';
+  eventKind: CounterBaselineEventKind;
   sampleBuckets: number;
   averageEventsPerMinute: number;
   suggestedThreshold: number;
 };
 
-const THRESHOLD_EVENT_KINDS = new Set<CounterBaselineSuggestion['eventKind']>([
+const THRESHOLD_EVENT_KINDS = new Set<CounterBaselineEventKind>([
   'channel-delete',
   'channel-create',
   'role-delete',
   'role-create',
   'ban-kick',
 ]);
+
 let missingSchemaWarningShown = false;
 let lastSampleFailureWarningAt = 0;
 
@@ -30,8 +38,11 @@ async function db(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) {
-    throw new Error('Supabase service-role configuration is required for counter baselines.');
+    throw new Error(
+      'Supabase service-role configuration is required for counter baselines.',
+    );
   }
+
   const response = await fetch(
     base.replace(/\/$/, '') + '/rest/v1/' + path,
     {
@@ -44,6 +55,7 @@ async function db(path: string, init: RequestInit = {}) {
       },
     },
   );
+
   if (!response.ok) {
     throw new Error(
       'Counter baseline storage request failed (' +
@@ -52,13 +64,19 @@ async function db(path: string, init: RequestInit = {}) {
         (await response.text()).slice(0, 400),
     );
   }
+
   const body = await response.text();
   return body ? JSON.parse(body) : null;
 }
 
 function isMissingSchemaError(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
-  return ['(404)', 'PGRST205', '42P01', 'schema cache'].some((marker) => message.includes(marker));
+  return (
+    message.includes('(404)') ||
+    message.includes('PGRST205') ||
+    message.includes('42P01') ||
+    message.includes('schema cache')
+  );
 }
 
 function warnMissingSchemaOnce(error: unknown) {
@@ -75,10 +93,15 @@ export function getSuggestedCounterThreshold(
   stddevEventsPerMinute: number,
   windowSeconds: number,
 ): number {
-  const windowFactor = Math.max(1 / 60, windowSeconds / COUNTER_BASELINE_BUCKET_SECONDS);
+  const windowFactor = Math.max(
+    1 / 60,
+    windowSeconds / COUNTER_BASELINE_BUCKET_SECONDS,
+  );
   const projectedAverage = averageEventsPerMinute * windowFactor;
-  const projectedDeviation = Math.max(0, stddevEventsPerMinute) * Math.sqrt(windowFactor);
-  return Math.max(2, Math.min(100, Math.ceil(projectedAverage + 2 * projectedDeviation)));
+  const projectedDeviation =
+    Math.max(0, stddevEventsPerMinute) * Math.sqrt(windowFactor);
+  const suggested = Math.ceil(projectedAverage + 2 * projectedDeviation);
+  return Math.max(2, Math.min(100, suggested));
 }
 
 export async function recordCounterBaselineEvent(
@@ -86,12 +109,13 @@ export async function recordCounterBaselineEvent(
   eventKind: string,
   now = Date.now(),
 ): Promise<boolean> {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return false;
-  const bucketStart = new Date(
-    Math.floor(now / (COUNTER_BASELINE_BUCKET_SECONDS * 1000)) *
-      COUNTER_BASELINE_BUCKET_SECONDS *
-      1000,
-  ).toISOString();
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return false;
+  }
+
+  const bucketMs = COUNTER_BASELINE_BUCKET_SECONDS * 1000;
+  const bucketStart = new Date(Math.floor(now / bucketMs) * bucketMs).toISOString();
+
   try {
     await db(
       'rpc/record_antinuke_counter_sample',
@@ -110,9 +134,13 @@ export async function recordCounterBaselineEvent(
       warnMissingSchemaOnce(error);
       return false;
     }
+
     if (Date.now() - lastSampleFailureWarningAt > 60_000) {
       lastSampleFailureWarningAt = Date.now();
-      console.warn('Anti-nuke counter baseline sample could not be recorded:', error);
+      console.warn(
+        'Anti-nuke counter baseline sample could not be recorded:',
+        error,
+      );
     }
     return false;
   }
@@ -123,26 +151,34 @@ export async function getCounterBaselineSuggestions(
   windowSeconds = 60,
   now = Date.now(),
 ): Promise<CounterBaselineSuggestion[]> {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return [];
-  const since = new Date(
-    now - COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return [];
+  }
+
+  const windowMs = COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const since = new Date(now - windowMs).toISOString();
+
   try {
-    const rows = (await db(
+    const rawRows = await db(
       'rpc/get_antinuke_counter_baselines',
       {
         method: 'POST',
-        body: JSON.stringify({ p_guild_id: guildId, p_since: since }),
+        body: JSON.stringify({
+          p_guild_id: guildId,
+          p_since: since,
+        }),
       },
-    )) as CounterBaselineRow[];
-    if (!Array.isArray(rows)) return [];
+    );
+    if (!Array.isArray(rawRows)) return [];
+
+    const rows = rawRows as CounterBaselineRow[];
     return rows.flatMap((row) => {
-      if (
-        !THRESHOLD_EVENT_KINDS.has(row.event_kind as CounterBaselineSuggestion['eventKind']) ||
-        Number(row.sample_buckets) < COUNTER_BASELINE_MINIMUM_BUCKETS
-      ) {
-        return [];
-      }
+      const eventKind = row.event_kind as CounterBaselineEventKind;
+      if (!THRESHOLD_EVENT_KINDS.has(eventKind)) return [];
+
+      const sampleBuckets = Number(row.sample_buckets);
+      if (sampleBuckets < COUNTER_BASELINE_MINIMUM_BUCKETS) return [];
+
       const average = Number(row.average_events_per_minute);
       const deviation = Number(row.stddev_events_per_minute);
       if (
@@ -153,27 +189,43 @@ export async function getCounterBaselineSuggestions(
       ) {
         return [];
       }
+
       return [
         {
-          eventKind: row.event_kind as CounterBaselineSuggestion['eventKind'],
-          sampleBuckets: Number(row.sample_buckets),
+          eventKind,
+          sampleBuckets,
           averageEventsPerMinute: Number(average.toFixed(2)),
-          suggestedThreshold: getSuggestedCounterThreshold(average, deviation, windowSeconds),
+          suggestedThreshold: getSuggestedCounterThreshold(
+            average,
+            deviation,
+            windowSeconds,
+          ),
         },
       ];
     });
   } catch (error) {
-    if (isMissingSchemaError(error)) warnMissingSchemaOnce(error);
-    else console.warn('Anti-nuke counter baseline suggestions could not be loaded:', error);
+    if (isMissingSchemaError(error)) {
+      warnMissingSchemaOnce(error);
+    } else {
+      console.warn(
+        'Anti-nuke counter baseline suggestions could not be loaded:',
+        error,
+      );
+    }
     return [];
   }
 }
 
-export async function deleteExpiredCounterBaselineSamples(now = new Date()): Promise<void> {
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-  const cutoff = new Date(
-    now.getTime() - COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+export async function deleteExpiredCounterBaselineSamples(
+  now = new Date(),
+): Promise<void> {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return;
+  }
+
+  const retentionMs = COUNTER_BASELINE_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+  const cutoff = new Date(now.getTime() - retentionMs).toISOString();
+
   try {
     await db(
       'antinuke_counter_samples?bucket_start=lt.' + encodeURIComponent(cutoff),
