@@ -131,8 +131,12 @@ async function restoreSnapshots(
       const currentAllow = allow.toString();
       const currentDeny = deny.toString();
       if (currentAllow === snapshot.allow && currentDeny === snapshot.deny) continue;
-      const expectedAllow = (BigInt(snapshot.allow) & ~BigInt(PermissionFlagsBits.SendMessages)).toString();
-      const expectedDeny = (BigInt(snapshot.deny) | BigInt(PermissionFlagsBits.SendMessages)).toString();
+      const expectedAllow = (
+        BigInt(snapshot.allow) & ~BigInt(PermissionFlagsBits.SendMessages)
+      ).toString();
+      const expectedDeny = (
+        BigInt(snapshot.deny) | BigInt(PermissionFlagsBits.SendMessages)
+      ).toString();
       if (currentAllow !== expectedAllow || currentDeny !== expectedDeny) {
         failures.push(snapshot.channelId + ': permissions changed after the playbook');
         continue;
@@ -149,7 +153,9 @@ async function restoreSnapshots(
         await channel.permissionOverwrites.delete(guild.roles.everyone, reason);
       }
     } catch (error) {
-      failures.push(snapshot.channelId + ': ' + (error instanceof Error ? error.message : 'unknown error'));
+      failures.push(
+        snapshot.channelId + ': ' + (error instanceof Error ? error.message : 'unknown error'),
+      );
     }
   }
   return failures;
@@ -183,7 +189,8 @@ export async function applyChannelLockdownSnapshots(
     if (failures.length) {
       throw new Error(
         (error instanceof Error ? error.message : 'Lockdown failed') +
-          '; partial rollback failed: ' + failures.join('; '),
+          '; partial rollback failed: ' +
+          failures.join('; '),
       );
     }
     throw error;
