@@ -38,9 +38,7 @@ export type TicketDepartmentStatus = 'open' | 'paused';
 export const SOC_QUEUE_RETENTION_DAYS = 45;
 
 export function getSocQueueRetentionCutoff(now = new Date()) {
-  return new Date(
-    now.getTime() - SOC_QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000,
-  ).toISOString();
+  return new Date(now.getTime() - SOC_QUEUE_RETENTION_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
 
 export function countSocQueueMetrics(
@@ -625,9 +623,9 @@ export async function getSocQueueMetrics(guildId: string, now = new Date()) {
   return countSocQueueMetrics(cases, now);
 }
 
-export async function getExpiredSocQueueCases(cutoff: string): Promise<
-  Array<{ id: number; guild_id: string; queue_message_id: string }>
-> {
+export async function getExpiredSocQueueCases(
+  cutoff: string,
+): Promise<Array<{ id: number; guild_id: string; queue_message_id: string }>> {
   const rows = await ticketsDb(
     'tickets_cases?department_key=eq.report&queue_message_id=not.is.null&created_at=lt.' +
       encodeURIComponent(cutoff) +
