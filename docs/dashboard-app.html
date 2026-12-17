@@ -323,7 +323,7 @@ function renderChangeHistory(data){
   item.append(copy);root.append(item);
  }
 }
-async function renderSecurityLogs(changeData,antiNukeData){
+function renderSecurityLogs(changeData,antiNukeData){
  const root=$("security-logs");root.replaceChildren();
  const events=[];
  for(const entry of Array.isArray(changeData.history)?changeData.history:[])events.push({...entry,eventType:"change"});
@@ -343,7 +343,7 @@ async function renderSecurityLogs(changeData,antiNukeData){
   item.append(copy);root.append(item);
  }
 }
-function selectGuild(id,name){
+async function selectGuild(id,name){
  if(selected&&id!==selected&&hasUnsavedChanges()&&!window.confirm(t("Discard unsaved changes and switch servers?","¿Descartar los cambios sin guardar y cambiar de servidor?")))return;
  selected=id;selectedName=name;deleteConfirm.value="";deleteStatus.textContent="";updateDeleteConfirmation();renderGuilds(window.__guilds||[]);message(t("Loading ","Cargando ")+name+"…");$("overview").textContent=t("Loading…","Cargando…");$("settings").textContent=t("Loading…","Cargando…");$("history").textContent=t("Loading…","Cargando…");$("clear-audit-history").disabled=true;$("save").disabled=true;$("audit-now").disabled=false;$("fix-open").disabled=false;
  try{
