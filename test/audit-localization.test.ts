@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runAudit, DEFAULT_AUDIT_MODULES } from '../src/audit.js';
+import { formatScoreSummary } from '../src/audit-localization.js';
 import { messyGuild } from './fixtures.js';
 
 describe('/audit locale selection', () => {
@@ -38,5 +39,23 @@ describe('/audit locale selection', () => {
     expect(esDisabled.every((finding) => finding.title.startsWith('Módulo desactivado'))).toBe(true);
     expect(enDisabled.every((finding) => !finding.title.includes(' / '))).toBe(true);
     expect(esDisabled.every((finding) => !finding.title.includes(' / '))).toBe(true);
+  });
+});
+
+describe('/score locale selection', () => {
+  it('uses Spanish only for es-ES and English for every other locale', () => {
+    const findings = [
+      { severity: 'critical' as const },
+      { severity: 'warning' as const },
+      { severity: 'ok' as const },
+    ];
+    const spanish = formatScoreSummary(72, findings, 'es');
+    const english = formatScoreSummary(72, findings, 'en');
+    expect(spanish).toContain('Puntuación de configuración');
+    expect(spanish).toContain('críticos');
+    expect(spanish).not.toContain('warnings');
+    expect(english).toContain('Configuration score');
+    expect(english).toContain('warnings');
+    expect(english).not.toContain('Puntuación');
   });
 });
