@@ -604,7 +604,10 @@ export const ghostPingsCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('activar'))
       .setDescription('Enable detection and choose its alert channel')
       .setDescriptionLocalizations(
-        descriptions('Enable detection and choose its alert channel', 'Activa la detección y elige el canal de alertas'),
+        descriptions(
+          'Enable detection and choose its alert channel',
+          'Activa la detección y elige el canal de alertas',
+        ),
       )
       .addChannelOption((o) =>
         o
@@ -633,7 +636,10 @@ export const ghostPingsCommand = new SlashCommandBuilder()
       .setNameLocalizations(names('estado'))
       .setDescription('Show Ghost Ping detection status')
       .setDescriptionLocalizations(
-        descriptions('Show Ghost Ping detection status', 'Muestra el estado de la detección de ghost pings'),
+        descriptions(
+          'Show Ghost Ping detection status',
+          'Muestra el estado de la detección de ghost pings',
+        ),
       ),
   );
 
