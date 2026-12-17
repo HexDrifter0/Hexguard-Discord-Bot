@@ -83,8 +83,8 @@ describe('security preset preview/confirm fingerprint', () => {
     normalized.antiNuke.logChannelId = null;
     normalized.raid.minAccountAgeDays = null;
 
-    expect(securityFingerprint(malformed as SecurityPresetSnapshot, state)).toBe(
-      securityFingerprint(normalized as SecurityPresetSnapshot, state),
+    expect(securityFingerprint(malformed as unknown as SecurityPresetSnapshot, state)).toBe(
+      securityFingerprint(normalized as unknown as SecurityPresetSnapshot, state),
     );
   });
 });
