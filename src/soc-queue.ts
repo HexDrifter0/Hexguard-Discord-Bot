@@ -76,8 +76,12 @@ export function buildSocQueueMetricsEmbed(
     .setTitle(spanish ? 'Resumen SOC' : 'SOC overview')
     .setDescription(
       spanish
-        ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan tras ' + SOC_QUEUE_RETENTION_DAYS + ' días.'
-        : 'The queue displays case IDs only. Queue cards expire after ' + SOC_QUEUE_RETENTION_DAYS + ' days.',
+        ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan tras ' +
+          SOC_QUEUE_RETENTION_DAYS +
+          ' días.'
+        : 'The queue displays case IDs only. Queue cards expire after ' +
+          SOC_QUEUE_RETENTION_DAYS +
+          ' days.',
     )
     .addFields(
       {
@@ -394,10 +398,12 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
               throw error;
             });
           if (channel?.type === ChannelType.GuildText) {
-            const message = await channel.messages.fetch(ticket.queue_message_id).catch((error) => {
+            const message = await channel.messages
+              .fetch(ticket.queue_message_id)
+              .catch((error) => {
               if (isMissingDiscordResource(error)) return null;
-              throw error;
-            });
+                throw error;
+              });
             if (message) await message.delete();
           }
         }
@@ -405,7 +411,10 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
       await updateTicketCase(ticket.id, { queue_message_id: null });
       removed += 1;
     } catch (error) {
-      console.error('SOC queue 45-day retention cleanup failed for ticket ' + ticket.id + ':', error);
+      console.error(
+        'SOC queue 45-day retention cleanup failed for ticket ' + ticket.id + ':',
+        error,
+      );
     }
   }
   return removed;
