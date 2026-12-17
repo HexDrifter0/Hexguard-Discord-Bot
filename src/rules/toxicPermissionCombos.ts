@@ -1,24 +1,15 @@
-import type { Finding, Rule } from '../types.js';
-
-const STAFF_PERMISSIONS = [
-  'Administrator',
-  'ManageGuild',
-  'ManageRoles',
-  'ManageChannels',
-  'BanMembers',
-  'KickMembers',
-] as const;
+import type { Rule } from '../types.js';
 
 export const toxicPermissionCombos: Rule = {
   id: 'toxic-permission-combos',
   name: 'Permisos combinados peligrosos / Dangerous permission combinations',
   run(g) {
-    const findings: Finding[] = [];
+    const findings = [];
     const everyone = g.roles.find((role) => role.id === g.id);
 
     if (everyone?.permissions.includes('ManageWebhooks')) {
       findings.push({
-        rule: 'toxic-permission-combos',
+        rule: this.id,
         severity: 'info',
         weight: 0,
         category: 'roles',
@@ -32,15 +23,9 @@ export const toxicPermissionCombos: Rule = {
     const humanRoleIds = new Set(
       g.members.filter((member) => !member.bot).flatMap((member) => member.roleIds),
     );
-    const highestStaffPosition = Math.max(
+    const highestHumanRolePosition = Math.max(
       0,
-      ...g.roles
-        .filter(
-          (role) =>
-            humanRoleIds.has(role.id) &&
-            STAFF_PERMISSIONS.some((permission) => role.permissions.includes(permission)),
-        )
-        .map((role) => role.position),
+      ...g.roles.filter((role) => humanRoleIds.has(role.id)).map((role) => role.position),
     );
 
     for (const role of g.roles) {
@@ -48,21 +33,16 @@ export const toxicPermissionCombos: Rule = {
         role.id !== g.id &&
         !role.managed &&
         role.permissions.includes('ManageRoles') &&
-        highestStaffPosition > 0 &&
-        role.position >= highestStaffPosition
+        highestHumanRolePosition > 0 &&
+        role.position >= highestHumanRolePosition
       ) {
         findings.push({
-          rule: 'toxic-permission-combos',
+          rule: this.id,
           severity: 'info',
           weight: 0,
           category: 'roles',
           title: 'Manage Roles en rol alto / Manage Roles on a high role',
-          detail:
-            'El rol ' +
-            role.name +
-            ' puede gestionar roles inferiores. / Role ' +
-            role.name +
-            ' can manage lower roles.',
+          detail: `Rol ${role.name}: gestiona roles inferiores. / Role ${role.name}: manages lower roles.`,
           fixHint: 'Limita su alcance y miembros. / Limit its scope and members.',
           roleId: role.id,
         });
@@ -85,7 +65,9 @@ export const toxicPermissionCombos: Rule = {
     for (const bot of managingBots) {
       const highestBotPosition = Math.max(
         0,
-        ...bot.roleIds.map((roleId) => g.roles.find((role) => role.id === roleId)?.position ?? 0),
+        ...bot.roleIds.map(
+          (roleId) => g.roles.find((role) => role.id === roleId)?.position ?? 0,
+        ),
       );
       const assignableAdminRoles = g.roles.filter(
         (role) =>
@@ -97,21 +79,12 @@ export const toxicPermissionCombos: Rule = {
 
       for (const role of assignableAdminRoles) {
         findings.push({
-          rule: 'toxic-permission-combos',
+          rule: this.id,
           severity: 'info',
           weight: 0,
           category: 'roles',
           title: 'Bot puede asignar Administrator / Bot can assign Administrator',
-          detail:
-            'El bot ' +
-            bot.name +
-            ' está por encima de ' +
-            role.name +
-            '. / Bot ' +
-            bot.name +
-            ' is above ' +
-            role.name +
-            '.',
+          detail: `Bot ${bot.name} está sobre ${role.name}. / Bot ${bot.name} is above ${role.name}.`,
           fixHint: 'Baja el rol del bot. / Move the bot role lower.',
           roleId: role.id,
         });
