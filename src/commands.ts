@@ -387,6 +387,7 @@ export const raidCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('on')
+      .setNameLocalizations(names('activar'))
       .setDescription('Enable Raid Mode')
       .setDescriptionLocalizations(descriptions('Enable Raid Mode', 'Activa Raid Mode'))
       .addIntegerOption((o) =>
@@ -434,12 +435,14 @@ export const raidCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('off')
+      .setNameLocalizations(names('desactivar'))
       .setDescription('Disable Raid Mode')
       .setDescriptionLocalizations(descriptions('Disable Raid Mode', 'Desactiva Raid Mode')),
   )
   .addSubcommand((s) =>
     s
       .setName('status')
+      .setNameLocalizations(names('estado'))
       .setDescription('Show Raid Mode status')
       .setDescriptionLocalizations(
         descriptions('Show Raid Mode status', 'Muestra el estado de Raid Mode'),
@@ -460,6 +463,7 @@ export const lockdownCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('on')
+      .setNameLocalizations(names('activar'))
       .setDescription('Block writing and pause invites for 30 minutes')
       .setDescriptionLocalizations(
         descriptions(
@@ -471,6 +475,7 @@ export const lockdownCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('off')
+      .setNameLocalizations(names('desactivar'))
       .setDescription('Undo the active lockdown and restore previous settings')
       .setDescriptionLocalizations(
         descriptions(
