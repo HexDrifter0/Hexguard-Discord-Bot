@@ -1926,7 +1926,7 @@ export function startDashboardServer(
             let target: SecurityPresetSnapshot;
             let activePresetAfter: SecurityPresetName | null;
             let previousPreset: SecurityPresetName | null;
-            if (undo) {
+            if (pending.preset === 'previous') {
               if (!latestState.previousSnapshot) {
                 json(res, 409, {
                   error: 'There is no previous security configuration available to restore.',
