@@ -146,18 +146,24 @@ async function notifyOwner(
   );
   await owner.send({ embeds: [embed], components: [row] });
 }
-async function restoreExactRoles(member: GuildMember, roleIds: string[], actorId: string) {
+async function restoreExactRoles(
+  member: GuildMember,
+  roleIds: string[],
+  actorId: string,
+): Promise<{ unavailable: string[] }> {
   const latest = await member.fetch();
   const highest = latest.guild.members.me?.roles.highest;
-  if (!highest) throw new Error('Hexguard member or role hierarchy is unavailable.');
-  const restorable = roleIds.filter((id) => {
+  const unavailable = roleIds.filter((id) => {
     const role = latest.guild.roles.cache.get(id);
-    return (
-      role && !role.managed && highest.comparePositionTo(role) > 0 && !latest.roles.cache.has(id)
-    );
+    return !role || role.managed || !highest || highest.comparePositionTo(role) <= 0;
   });
-  if (restorable.length)
+  const restorable = roleIds.filter(
+    (id) => !unavailable.includes(id) && !latest.roles.cache.has(id),
+  );
+  if (restorable.length) {
     await latest.roles.add(restorable, 'Bot Screening approved by server owner ' + actorId);
+  }
+  return { unavailable };
 }
 export function registerBotScreening(client: Client) {
   client.on(Events.GuildMemberAdd, async (member) => {
@@ -204,13 +210,22 @@ export function registerBotScreening(client: Client) {
           quarantined = true;
         } catch (error) {
           if (caseId) {
-            await restoreExactRoles(
+            const rollback = await restoreExactRoles(
               member,
               roles.map((role) => role.id),
               'system-rollback',
-            ).catch((rollbackError) =>
-              console.error('Bot Screening rollback failed for ' + member.id, rollbackError),
-            );
+            ).catch((rollbackError) => {
+              console.error('Bot Screening rollback failed for ' + member.id, rollbackError);
+              return null;
+            });
+            if (rollback?.unavailable.length) {
+              console.error(
+                'Bot Screening rollback could not restore roles for ' +
+                  member.id +
+                  ': ' +
+                  rollback.unavailable.join(', '),
+              );
+            }
             await updateBotScreeningCase(caseId, 'failed');
           }
           console.error('Bot Screening role quarantine failed for ' + member.id, error);
@@ -349,10 +364,22 @@ export async function handleBotScreeningButton(i: ButtonInteraction): Promise<bo
       return true;
     }
     await i.deferUpdate();
-    await restoreExactRoles(member, record.roleIds, i.user.id);
+    const restoration = await restoreExactRoles(member, record.roleIds, i.user.id);
+    if (restoration.unavailable.length) {
+      await updateBotScreeningCase(record.id, 'failed');
+      await i.message.edit({
+        content:
+          'Owner approval was recorded, but these saved roles could not be restored because they are missing or no longer below Hexguard: ' +
+          restoration.unavailable.join(', ') +
+          '. Correct the role hierarchy and retry, or restore them manually.',
+        embeds: i.message.embeds,
+        components: i.message.components,
+      });
+      return true;
+    }
     await updateBotScreeningCase(record.id, 'approved');
     await i.message.edit({
-      content: 'Bot approved by the server owner. The saved manageable roles were restored.',
+      content: 'Bot approved by the server owner. The complete saved role snapshot was restored.',
       embeds: i.message.embeds,
       components: [],
     });
