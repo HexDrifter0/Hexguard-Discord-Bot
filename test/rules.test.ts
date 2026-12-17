@@ -305,7 +305,7 @@ describe('Requisito de 2FA para moderación', () => {
     expect(finding?.detail).toContain('Authentication level unavailable');
   });
 
-  it('no penaliza la puntuación por enumerar roles ni por el informe 2FA', () => {
+  it('mantiene un único aviso 2FA aunque enumere varios roles', () => {
     const base = cleanGuild();
     const moderator = {
       id: 'mod-team',
@@ -315,12 +315,15 @@ describe('Requisito de 2FA para moderación', () => {
       managed: false,
       memberCount: 2,
     };
-    const finding = configurationCoverage.run({
-      ...base,
-      mfaLevel: 0,
-      roles: [...base.roles, moderator],
-    }).find((entry) => entry.rule === 'moderator-2fa');
-    expect(finding?.severity).toBe('warning');
-    expect(finding?.weight).toBeUndefined();
+    const findings = configurationCoverage
+      .run({
+        ...base,
+        mfaLevel: 0,
+        roles: [...base.roles, moderator],
+      })
+      .filter((entry) => entry.rule === 'moderator-2fa');
+    expect(findings).toHaveLength(1);
+    expect(findings[0].severity).toBe('warning');
+    expect(findings[0].weight).toBeUndefined();
   });
 });
