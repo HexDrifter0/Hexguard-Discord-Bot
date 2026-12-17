@@ -46,7 +46,10 @@ export function parseArgs(argv) {
   }
 
   const ids = parsed.ids
-    ? parsed.ids.split(',').map((id) => id.trim()).filter(Boolean)
+    ? parsed.ids
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
     : [];
   if (parsed.scenario === 'ban' || parsed.scenario === 'all') {
     if (ids.length !== 6 || new Set(ids).size !== 6 || ids.some((id) => !/^\d{17,20}$/.test(id))) {
