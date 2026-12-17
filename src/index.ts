@@ -1750,6 +1750,7 @@ client.on(Events.InteractionCreate, async (i) => {
   guildCommandCooldowns.set(i.guild.id, now);
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
+    if (await handleRaidCommand(i)) return;
     const commandName = normalizeCommand(i.commandName);
     if (commandName === 'tickets' && i.options.getSubcommand() === 'setup') {
       await runTicketHandlerSafely(
@@ -2130,4 +2131,5 @@ setInterval(() => {
   for (const [id, s] of dmUndoPlans) if (now - s.createdAt > DM_SESSION_TTL) dmUndoPlans.delete(id);
 }, 60_000).unref();
 startDashboardServer(client);
+registerRaidProtection(client);
 client.login(token);
