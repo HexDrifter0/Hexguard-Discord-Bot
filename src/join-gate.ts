@@ -392,3 +392,4 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
     );
   }
   return true;
+}
