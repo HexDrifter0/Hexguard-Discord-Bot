@@ -470,7 +470,14 @@ export const raidCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('config')
+      .setNameLocalizations(names('config'))
       .setDescription('Configure message and webhook flood protection')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Configure message and webhook flood protection',
+          'Configura la protección contra inundaciones de mensajes y webhooks',
+        ),
+      )
       .addIntegerOption((o) =>
         o
           .setName('mention_limit')
@@ -550,10 +557,25 @@ export const raidCommand = new SlashCommandBuilder()
   .addSubcommand((s) =>
     s
       .setName('automod-on')
-      .setDescription('Create or update native Discord anti-raid AutoMod rules'),
+      .setNameLocalizations(names('automodactivar'))
+      .setDescription('Create or update native Discord anti-raid AutoMod rules')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Create or update native Discord anti-raid AutoMod rules',
+          'Crea o actualiza las reglas nativas de AutoMod anti-raid de Discord',
+        ),
+      ),
   )
   .addSubcommand((s) =>
-    s.setName('automod-off').setDescription('Remove Hexguard-managed anti-raid AutoMod rules'),
+    s.setName('automod-off')
+      .setNameLocalizations(names('automoddesactivar'))
+      .setDescription('Remove Hexguard-managed anti-raid AutoMod rules')
+      .setDescriptionLocalizations(
+        descriptions(
+          'Remove Hexguard-managed anti-raid AutoMod rules',
+          'Elimina las reglas anti-raid de AutoMod gestionadas por Hexguard',
+        ),
+      ),
   )
   .addSubcommand((s) =>
     s
