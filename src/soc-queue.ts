@@ -56,6 +56,15 @@ function queueEmbed(ticket: TicketCase, spanish = false) {
   );
 }
 
+export function isSocQueuePrincipalAllowed(
+  principalId: string,
+  guildId: string,
+  botId: string,
+  staffRoleIds: readonly string[],
+) {
+  return principalId === botId || (principalId !== guildId && staffRoleIds.includes(principalId));
+}
+
 export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'soc-queue') return false;
   if (!i.guild) {
@@ -194,9 +203,15 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
     if (roles.some((role) => !role || role.id === i.guild!.id || role.managed)) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
     }
-    const allowedIds = new Set([i.guild.id, bot.id, ...settings.staff_role_ids]);
     for (const overwrite of channel.permissionOverwrites.cache.values()) {
-      if (!allowedIds.has(overwrite.id)) {
+      if (
+        !isSocQueuePrincipalAllowed(
+          overwrite.id,
+          i.guild.id,
+          bot.id,
+          settings.staff_role_ids,
+        )
+      ) {
         await channel.permissionOverwrites.edit(overwrite.id, { ViewChannel: false });
       }
     }
