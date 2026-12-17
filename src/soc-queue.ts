@@ -72,6 +72,19 @@ export function isSocQueueChannelAllowed(
   return !publicPanelChannelIds.includes(channelId);
 }
 
+export function getUnconfiguredAdministratorRoleIds(
+  roles: Iterable<{ id: string; permissions: { has(permission: bigint): boolean } }>,
+  staffRoleIds: readonly string[],
+) {
+  return [...roles]
+    .filter(
+      (role) =>
+        role.permissions.has(PermissionFlagsBits.Administrator) &&
+        !staffRoleIds.includes(role.id),
+    )
+    .map((role) => role.id);
+}
+
 export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'soc-queue') return false;
   if (!i.guild) {
@@ -194,7 +207,7 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
     }
     const settings = await getTicketSettings(i.guild.id);
     const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
-    if (panelChannelIds.includes(channel.id)) {
+    if (!isSocQueueChannelAllowed(channel.id, panelChannelIds)) {
       throw new Error('The SOC queue cannot use a public ticket intake panel channel.');
     }
     if (!settings.staff_role_ids.length) {
@@ -209,6 +222,12 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
     const roles = await Promise.all(settings.staff_role_ids.map((id) => i.guild!.roles.fetch(id)));
     if (roles.some((role) => !role || role.id === i.guild!.id || role.managed)) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
+    }
+    const allRoles = await i.guild.roles.fetch();
+    if (getUnconfiguredAdministratorRoleIds(allRoles.values(), settings.staff_role_ids).length) {
+      throw new Error(
+        'Add every Administrator role to the configured ticket staff roles. Discord Administrator bypasses channel visibility overwrites.',
+      );
     }
     for (const overwrite of channel.permissionOverwrites.cache.values()) {
       if (
