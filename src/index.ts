@@ -1090,7 +1090,11 @@ async function handleDmComponent(
     session = dmSession(userId);
   if (i.isStringSelectMenu()) {
     if (i.customId === 'dm:server') {
-      if (!session?.adultConfirmed || !session.consentedToGemini) {
+      if (
+        !session?.adultConfirmed ||
+        !session.consentedToGemini ||
+        !(await hasDmAiConsent(userId))
+      ) {
         await i.reply({
           content: 'Confirm the adult-use and Google Gemini processing notice before continuing.',
           flags: MessageFlags.Ephemeral,
@@ -1151,6 +1155,14 @@ async function handleDmComponent(
       return;
     }
     if (i.customId === 'dm:log') {
+      if (!session?.consentedToGemini || !(await hasDmAiConsent(userId))) {
+        dmSessions.delete(userId);
+        await i.reply({
+          content: 'Your Google Gemini consent is no longer active. Start again to review the notice.',
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
       if (!session?.guildId) {
         await i.reply({
           content: 'Your DM session expired. Send a new message to start again.',
@@ -1231,6 +1243,14 @@ async function handleDmComponent(
     await i.update({
       content:
         'Thank you. You confirmed that you are 18 or older and agreed to Google Gemini processing. Send a new DM to choose a server.',
+      components: [],
+    });
+    return;
+  }
+  if (mode !== 'cancel' && session?.consentedToGemini && !(await hasDmAiConsent(userId))) {
+    dmSessions.delete(userId);
+    await i.update({
+      content: 'Your Google Gemini consent is no longer active. No further action was taken.',
       components: [],
     });
     return;
