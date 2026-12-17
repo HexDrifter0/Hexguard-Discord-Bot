@@ -90,6 +90,7 @@ import {
   setupTicketPanels,
   updateTicketDepartmentStatusCommand,
 } from './tickets-interactions.js';
+import { handleSocQueueButton, handleSocQueueCommand } from './soc-queue.js';
 import { handleRaidCommand, registerRaidProtection } from './raid-runtime.js';
 import { handlePlaybookButton, handlePlaybookCommand } from './playbooks.js';
 import { findMatchingDeleteExecutor, GhostPingMonitor } from './ghost-pings.js';
@@ -1712,6 +1713,10 @@ client.on(Events.InteractionCreate, async (i) => {
     );
     return;
   }
+  if (i.isButton() && i.customId.startsWith('socqueue:')) {
+    await handleSocQueueButton(i);
+    return;
+  }
   if (i.isButton() && i.customId.startsWith('tickets:')) {
     await runTicketHandlerSafely(
       i as unknown as TicketErrorInteraction,
@@ -1912,6 +1917,7 @@ client.on(Events.InteractionCreate, async (i) => {
     if (await handleRaidCommand(i)) return;
     if (await handleBotScreeningCommand(i)) return;
     if (await handlePlaybookCommand(i)) return;
+    if (await handleSocQueueCommand(i)) return;
     const commandName = normalizeCommand(i.commandName);
     if (commandName === 'setup') {
       await handleSetupWizard(i);
