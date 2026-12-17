@@ -1247,7 +1247,11 @@ async function handleDmComponent(
     });
     return;
   }
-  if (mode !== 'cancel' && session?.consentedToGemini && !(await hasDmAiConsent(userId))) {
+  if (
+    mode !== 'cancel' &&
+    session?.consentedToGemini &&
+    !(await hasDmAiConsent(userId))
+  ) {
     dmSessions.delete(userId);
     await i.update({
       content: 'Your Google Gemini consent is no longer active. No further action was taken.',
