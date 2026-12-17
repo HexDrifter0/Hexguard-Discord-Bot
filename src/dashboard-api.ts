@@ -1369,7 +1369,15 @@ export function startDashboardServer(
         }
         if (
           req.method === 'POST' &&
-          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo', 'presets/preview', 'presets/confirm'].includes(section)
+          [
+            'audit',
+            'fix/actions',
+            'fix/preview',
+            'fix/confirm',
+            'fix/undo',
+            'presets/preview',
+            'presets/confirm',
+          ].includes(section)
         ) {
           if (
             !validDashboardMutation(
