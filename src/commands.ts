@@ -917,7 +917,6 @@ export const socQueueCommand = new SlashCommandBuilder()
       ),
   );
 
-
 export const snapshotCommand = new SlashCommandBuilder()
   .setName('snapshot')
   .setNameLocalizations(names('snapshot'))
