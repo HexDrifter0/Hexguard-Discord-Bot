@@ -1774,7 +1774,6 @@ client.on(Events.InteractionCreate, async (i) => {
   if (!cooldownExempt) guildCommandCooldowns.set(i.guild.id, now);
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
-
     if (i.commandName === 'ghost-pings') {
       const guild = i.guild;
       const spanish = i.locale.toLowerCase().startsWith('es');
@@ -2255,7 +2254,8 @@ client.on(Events.MessageDelete, async (message) => {
       audit.entries.map((entry) => ({
         targetId: entry.targetId,
         executorId: entry.executorId,
-        channelId: (entry.extra as { channel?: { id?: string } } | null)?.channel?.id ?? null,
+        channelId:
+          (entry.extra as { channel?: { id?: string } } | null)?.channel?.id ?? null,
         createdTimestamp: entry.createdTimestamp,
       })),
       snapshot.authorId,
@@ -2271,7 +2271,10 @@ client.on(Events.MessageDelete, async (message) => {
       }
     }
   } catch (error) {
-    console.warn('Ghost Ping moderator attribution unavailable for guild ' + guildId, error);
+    console.warn(
+      'Ghost Ping moderator attribution unavailable for guild ' + guildId,
+      error,
+    );
   }
 
   const key = guildId + ':' + snapshot.channelId;
