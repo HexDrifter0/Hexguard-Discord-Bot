@@ -6,6 +6,8 @@ All notable changes to Hexguard are documented here.
 
 ### Changed
 
+- Add configurable Raid message-flood, repeated-content and webhook-spam detection, plus native AutoMod rules for mention spam and invite links.
+
 - Remove the outdated disabled/not-offered statement from the privacy policy age section and bump the policy version to 1.5.
 
 - Lower the optional DM AI assistant eligibility threshold to 14+ in Spain, cite Article 7 LOPDGDD in the bilingual terms/privacy notices, and bump the consent policy version so previous acceptances must be renewed.
