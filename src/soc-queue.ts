@@ -155,9 +155,7 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
         return true;
       }
       if (!settings.staff_role_ids.length) {
-        await i.editReply(
-          buildSocQueueStaffRolesSetupMessage(i.locale === 'es-ES'),
-        );
+        await i.editReply(buildSocQueueStaffRolesSetupMessage(i.locale === 'es-ES'));
         return true;
       }
       const bot = i.guild.members.me ?? (await i.guild.members.fetchMe());
