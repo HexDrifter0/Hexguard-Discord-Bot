@@ -9,7 +9,7 @@ export const DEFAULT_MESSAGE_FLOOD = {
   timeoutMinutes: 10,
   webhookSpamAction: 'delete-webhook' as 'delete-webhook' | 'alert_only',
 };
-export type FloodKind = 'rate' | 'repeated-content' | 'webhook-burst' | 'webhook-everyone';
+export type FloodKind = 'rate' | 'repeated-content' | 'webhook-burst' | 'webhook-everyone' | 'automod-abuse';
 export interface FloodMessage {
   guildId: string;
   authorId: string;
@@ -20,6 +20,7 @@ export interface FloodMessage {
   isWebhook?: boolean;
   isBot?: boolean;
   mentionEveryone?: boolean;
+  automodAbuse?: boolean;
 }
 export interface FloodDetection {
   kind: FloodKind;
@@ -48,7 +49,7 @@ export class MessageFloodMonitor {
     settings: typeof DEFAULT_MESSAGE_FLOOD = DEFAULT_MESSAGE_FLOOD,
     now = message.createdAt ?? Date.now(),
   ): FloodDetection | null {
-    if (!settings.messageFloodEnabled || message.isBot) return null;
+    if (!settings.messageFloodEnabled) return null;
     const webhook = message.isWebhook === true;
     const key =
       message.guildId +
@@ -76,6 +77,12 @@ export class MessageFloodMonitor {
     while (this.windows.size > MESSAGE_FLOOD_MAX_KEYS)
       this.windows.delete(this.windows.keys().next().value!);
     const entries = current.entries;
+    if (!webhook && message.automodAbuse)
+      return this.result('automod-abuse', message, [entries[entries.length - 1]!]);
+    if (!webhook && message.mentionEveryone) {
+      const mentions = entries.filter((entry) => entry.mentionEveryone && entry.at > now - 30_000);
+      if (mentions.length >= 3) return this.result('automod-abuse', message, mentions);
+    }
     if (webhook && message.mentionEveryone)
       return this.result(
         'webhook-everyone',

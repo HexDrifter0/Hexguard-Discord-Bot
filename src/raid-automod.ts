@@ -8,6 +8,24 @@ import {
 } from 'discord.js';
 import { getRaidSettings } from './raid-store.js';
 import { recordDashboardChange } from './dashboard-api.js';
+export const RAID_AUTOMOD_REGEX_PATTERNS = [
+  '(?:https?://)?(?:www\\.)?discord\\.gg/[A-Za-z0-9-]+',
+  '(?:https?://)?(?:www\\.)?discord\\.com/invite/[A-Za-z0-9-]+',
+  '(?:https?://)?(?:www\\.)?discordapp\\.com/invite/[A-Za-z0-9-]+',
+  '(?:https?://)?(?:www\\.)?(?:discordgift|discord-nitro|nitro-gift|steamcommunity\\.com\\.gift)[^\\s]*',
+] as const;
+
+export function isRaidAutoModContentMatch(content: string, allowList: string[] = []): boolean {
+  for (const pattern of RAID_AUTOMOD_REGEX_PATTERNS.slice(0, 3)) {
+    const match = content.match(new RegExp(pattern, 'i'));
+    if (!match) continue;
+    const code = match[0].split('/').filter(Boolean).at(-1)?.toLowerCase();
+    if (code && allowList.some((item) => item.toLowerCase() === code)) continue;
+    return true;
+  }
+  return RAID_AUTOMOD_REGEX_PATTERNS.slice(3).some((pattern) => new RegExp(pattern, 'i').test(content));
+}
+
 const RULES = [
   { name: 'Hexguard · Mention spam', triggerType: AutoModerationRuleTriggerType.MentionSpam },
   { name: 'Hexguard · Message spam', triggerType: AutoModerationRuleTriggerType.Spam },
@@ -29,7 +47,7 @@ export function buildRaidAutoModActions(channelId: string | null) {
     } as unknown as (typeof actions)[number]);
   return actions;
 }
-async function ownInviteCodes(guild: Guild): Promise<string[]> {
+export async function ownInviteCodes(guild: Guild): Promise<string[]> {
   const codes = new Set<string>();
   if (guild.vanityURLCode) codes.add(guild.vanityURLCode);
   try {
@@ -77,11 +95,7 @@ export async function applyRaidAutoMod(guild: Guild, actorId: string) {
       eventType: AutoModerationRuleEventType.MessageSend,
       triggerType: RULES[2].triggerType,
       triggerMetadata: {
-        regexPatterns: [
-          '(?:https?://)?(?:www\\.)?discord\\.gg/[A-Za-z0-9-]+',
-          '(?:https?://)?(?:www\\.)?discord\\.com/invite/[A-Za-z0-9-]+',
-          '(?:https?://)?(?:www\\.)?discordapp\\.com/invite/[A-Za-z0-9-]+',
-        ],
+        regexPatterns: [...RAID_AUTOMOD_REGEX_PATTERNS],
         allowList: inviteCodes,
       },
       actions,
