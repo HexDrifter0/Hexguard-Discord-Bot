@@ -33,7 +33,7 @@ describe('site Content-Security-Policy', () => {
     const html = readFileSync(new URL('dashboard-app.html', docs), 'utf8');
     const scripts = [
       ...html.matchAll(
-        /<script(?![^>]*\\bsrc=)(?![^>]*type="application\\/(?:ld\\+)?json")[^>]*>([\\s\\S]*?)<\\/script>/g,
+        /<script(?![^>]*\bsrc=)(?![^>]*type="application\/(?:ld\+)?json")[^>]*>([\s\\S]*?)<\/script>/g,
       ),
     ];
     expect(scripts).toHaveLength(1);
