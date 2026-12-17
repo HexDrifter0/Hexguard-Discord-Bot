@@ -62,10 +62,7 @@ export function isSocQueuePrincipalAllowed(
   botId: string,
   staffRoleIds: readonly string[],
 ) {
-  return (
-    principalId === botId ||
-    (principalId !== guildId && staffRoleIds.includes(principalId))
-  );
+  return principalId !== guildId && (principalId === botId || staffRoleIds.includes(principalId));
 }
 
 export function isSocQueueChannelAllowed(
@@ -75,20 +72,12 @@ export function isSocQueueChannelAllowed(
   return !publicPanelChannelIds.includes(channelId);
 }
 
-export function getUnconfiguredAdministratorRoleIds(
-  roles: Iterable<{
-    id: string;
-    permissions: { has(permission: bigint): boolean };
-  }>,
+export function isUnconfiguredAdministratorRole(
+  roleId: string,
+  hasAdministrator: boolean,
   staffRoleIds: readonly string[],
 ) {
-  return [...roles]
-    .filter(
-      (role) =>
-        role.permissions.has(PermissionFlagsBits.Administrator) &&
-        !staffRoleIds.includes(role.id),
-    )
-    .map((role) => role.id);
+  return hasAdministrator && !staffRoleIds.includes(roleId);
 }
 
 export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Promise<boolean> {
@@ -230,9 +219,14 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
     }
     const allRoles = await i.guild.roles.fetch();
-    if (
-      getUnconfiguredAdministratorRoleIds(allRoles.values(), settings.staff_role_ids).length
-    ) {
+    const hasUnconfiguredAdministratorRole = allRoles.some((role) =>
+      isUnconfiguredAdministratorRole(
+        role.id,
+        role.permissions.has(PermissionFlagsBits.Administrator),
+        settings.staff_role_ids,
+      ),
+    );
+    if (hasUnconfiguredAdministratorRole) {
       throw new Error(
         'Add every Administrator role to the configured ticket staff roles. Discord Administrator bypasses channel visibility overwrites.',
       );
