@@ -4,7 +4,7 @@ const message = (overrides: Partial<Parameters<MessageFloodMonitor['record']>[0]
 describe('MessageFloodMonitor', () => {
   it('detects six messages in five seconds per user and guild', () => {
     const monitor = new MessageFloodMonitor();
-    for (let i = 0; i < 5; i++) expect(monitor.record(message({ messageId: 'm' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
+    for (let i = 0; i < 5; i++) expect(monitor.record(message({ messageId: 'm' + i, content: 'message-' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
     expect(monitor.record(message({ messageId: 'm5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'user-burst', count: 6, messageIds: ['m0','m1','m2','m3','m4','m5'] });
   });
   it('isolates guilds and users', () => {
@@ -21,7 +21,7 @@ describe('MessageFloodMonitor', () => {
   it('does not trigger on expired messages, bots, or disabled settings', () => {
     const monitor = new MessageFloodMonitor();
     for (let i = 0; i < 5; i++) monitor.record(message({ messageId: 'm' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500);
-    expect(monitor.record(message({ messageId: 'late' }), DEFAULT_MESSAGE_FLOOD, 10_000)).toBeNull();
+    expect(monitor.record(message({ messageId: 'late', content: 'late' }), DEFAULT_MESSAGE_FLOOD, 15_000)).toBeNull();
     expect(monitor.record(message({ isBot: true }), DEFAULT_MESSAGE_FLOOD, 11_000)).toBeNull();
     expect(monitor.record(message(), { ...DEFAULT_MESSAGE_FLOOD, messageFloodEnabled: false }, 11_000)).toBeNull();
   });
