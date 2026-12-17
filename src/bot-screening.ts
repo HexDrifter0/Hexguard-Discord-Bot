@@ -1,7 +1,11 @@
 import {
+  ActionRowBuilder,
   AuditLogEvent,
+  ButtonBuilder,
+  ButtonStyle,
   EmbedBuilder,
   Events,
+  MessageFlags,
   PermissionFlagsBits,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
@@ -76,16 +80,16 @@ async function notifyOwner(
       '\n' + (ignoredOwner ? (spanish ? 'Añadido por el dueño: se omitió cualquier acción automática.' : 'Added by the owner: automatic action was skipped.') : quarantined ? (spanish ? 'Cuarentena aplicada: se retiraron los roles gestionables.' : 'Quarantine applied: manageable roles were removed.') : (spanish ? 'Modo alerta: no se modificó ningún rol.' : 'Alert-only mode: no roles were changed.'))
     )
     .setTimestamp();
-  const row = new (await import('discord.js')).ActionRowBuilder()
+  const row = new ActionRowBuilder<ButtonBuilder>()
     .addComponents(
-      new (await import('discord.js')).ButtonBuilder()
+      new ButtonBuilder()
         .setCustomId('botscreen:approve:' + caseId)
         .setLabel(spanish ? 'Aprobar' : 'Approve')
-        .setStyle((await import('discord.js')).ButtonStyle.Success),
-      new (await import('discord.js')).ButtonBuilder()
+        .setStyle(ButtonStyle.Success),
+      new ButtonBuilder()
         .setCustomId('botscreen:keep:' + caseId)
         .setLabel(spanish ? 'Mantener en cuarentena' : 'Keep quarantined')
-        .setStyle((await import('discord.js')).ButtonStyle.Danger)
+        .setStyle(ButtonStyle.Danger)
         .setDisabled(!quarantined),
     );
   await owner.send({ embeds: [embed], components: [row] });
@@ -168,6 +172,7 @@ export async function handleBotScreeningCommand(i: ChatInputCommandInteraction):
         enabled: true,
         autoQuarantine: i.options.getBoolean('auto_quarantine') ?? false,
         ignoreOwnerAdded: i.options.getBoolean('ignore_owner_added') ?? true,
+        logChannelId: i.options.getChannel('log_channel')?.id ?? current.logChannelId,
       };
   await saveBotScreeningSettings(i.guild!.id, settings, i.user.id);
   await i.editReply('Bot Screening ' + (settings.enabled ? 'enabled' : 'disabled') +
@@ -180,22 +185,22 @@ export async function handleBotScreeningButton(i: ButtonInteraction): Promise<bo
   const [, action, caseId] = i.customId.split(':');
   const record = caseId ? await getBotScreeningCase(caseId) : null;
   if (!record) {
-    await i.reply({ content: 'This Bot Screening case is unavailable.', ephemeral: true });
+    await i.reply({ content: 'This Bot Screening case is unavailable.', flags: MessageFlags.Ephemeral });
     return true;
   }
   const guild = i.client.guilds.cache.get(record.guildId);
   if (!guild || i.user.id !== guild.ownerId) {
-    await i.reply({ content: 'Only the originating server owner can answer this security check.', ephemeral: true });
+    await i.reply({ content: 'Only the originating server owner can answer this security check.', flags: MessageFlags.Ephemeral });
     return true;
   }
   if (record.status === 'approved' || record.status === 'quarantined' && action === 'keep') {
-    await i.reply({ content: 'This Bot Screening decision has already been recorded.', ephemeral: true });
+    await i.reply({ content: 'This Bot Screening decision has already been recorded.', flags: MessageFlags.Ephemeral });
     return true;
   }
   if (action === 'approve') {
     const member = await guild.members.fetch(record.botId).catch(() => null);
     if (!member) {
-      await i.reply({ content: 'The bot has left the server; its roles cannot be restored.', ephemeral: true });
+      await i.reply({ content: 'The bot has left the server; its roles cannot be restored.', flags: MessageFlags.Ephemeral });
       return true;
     }
     await i.deferUpdate();
@@ -209,6 +214,6 @@ export async function handleBotScreeningButton(i: ButtonInteraction): Promise<bo
     await i.update({ content: 'The bot remains in quarantine by owner decision.', embeds: i.message.embeds, components: [] });
     return true;
   }
-  await i.reply({ content: 'Unknown Bot Screening action.', ephemeral: true });
+  await i.reply({ content: 'Unknown Bot Screening action.', flags: MessageFlags.Ephemeral });
   return true;
 }
