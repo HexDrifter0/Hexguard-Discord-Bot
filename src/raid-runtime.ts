@@ -71,7 +71,10 @@ async function sendLog(
   if (tactic) {
     embed.addFields({
       name: 'Tactic',
-      value: formatSecurityTactic(tactic, guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en'),
+      value: formatSecurityTactic(
+        tactic,
+        guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en',
+      ),
       inline: true,
     });
   }
