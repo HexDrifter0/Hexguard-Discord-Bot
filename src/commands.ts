@@ -716,7 +716,9 @@ export const joinGateCommand = new SlashCommandBuilder()
           .setName('channel')
           .setNameLocalizations(names('canal'))
           .setDescription('Verification channel')
-          .setDescriptionLocalizations(descriptions('Verification channel', 'Canal de verificación'))
+          .setDescriptionLocalizations(
+            descriptions('Verification channel', 'Canal de verificación'),
+          )
           .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
           .setRequired(true),
       )
@@ -738,7 +740,10 @@ export const joinGateCommand = new SlashCommandBuilder()
           .setNameLocalizations(names('minutos_limite'))
           .setDescription('Timeout before alert (1–1440; default 30)')
           .setDescriptionLocalizations(
-            descriptions('Timeout before alert (1–1440; default 30)', 'Tiempo antes del aviso (1–1440; por defecto 30)'),
+            descriptions(
+              'Timeout before alert (1–1440; default 30)',
+              'Tiempo antes del aviso (1–1440; por defecto 30)',
+            ),
           )
           .setMinValue(1)
           .setMaxValue(1440),
@@ -768,13 +773,15 @@ export const joinGateCommand = new SlashCommandBuilder()
         ),
       ),
   )
-  .addSubcommand((s) => s
+  .addSubcommand((s) =>
+    s
       .setName('status')
       .setNameLocalizations(names('estado'))
       .setDescription('Show Join Gate configuration')
       .setDescriptionLocalizations(
         descriptions('Show Join Gate configuration', 'Muestra la configuración de Join Gate'),
-      ));
+      ),
+  );
 
 export const commands = [
   joinGateCommand,
