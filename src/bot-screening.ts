@@ -157,8 +157,16 @@ export async function restoreExactRoles(
   roleIds: string[],
   actorId: string,
   reason = 'Bot Screening approved by server owner ' + actorId,
+  expectedRoleIds?: string[],
 ): Promise<{ unavailable: string[] }> {
   const latest = await member.fetch();
+  if (
+    expectedRoleIds &&
+    [...latest.roles.cache.map((role) => role.id)].sort().join(':') !==
+      [...expectedRoleIds].sort().join(':')
+  ) {
+    throw new Error('Member roles changed before the saved role snapshot could be restored.');
+  }
   const highest = latest.guild.members.me?.roles.highest;
   const unavailable = roleIds.filter((id) => {
     const role = latest.guild.roles.cache.get(id);
