@@ -439,3 +439,101 @@ export async function restoreIncidentStructure(
   }
   return report;
 }
+
+export type IncidentRollbackUndoResult = {
+  restored: IncidentRestoreReport;
+  removedRestoredChannels: number;
+  removedRestoredRoles: number;
+  nonRestorable: string[];
+};
+
+/** Best-effort structural undo. Discord cannot recreate deleted message history or webhook tokens. */
+export async function undoIncidentRollback(
+  guild: DiscordGuild,
+  data: Record<string, unknown>,
+): Promise<IncidentRollbackUndoResult> {
+  const startedAt = typeof data.startedAt === 'number' ? data.startedAt : Date.now();
+  const pre = data.preIncidentStructure as {
+    roles?: Array<{ id: string; name: string }>;
+    channels?: Array<{ id: string; name: string; type: number; parent_id: string | null }>;
+  } | undefined;
+  const bot = guild.members.me;
+  let removedRestoredRoles = 0;
+  let removedRestoredChannels = 0;
+  const failures: string[] = [];
+
+  for (const wanted of [...(pre?.channels ?? [])].reverse()) {
+    const matches = guild.channels.cache.filter((channel) =>
+      !channel.isThread() && channel.name === wanted.name && channel.type === wanted.type &&
+      channel.createdTimestamp >= startedAt,
+    );
+    if (matches.size !== 1) {
+      if (matches.size > 1) failures.push('Undo channel ' + wanted.name + ': ambiguous recreated channel');
+      continue;
+    }
+    const channel = matches.first();
+    if (channel?.deletable) {
+      try { await channel.delete('Undo Hexguard automatic incident rollback'); removedRestoredChannels++; }
+      catch (error) { failures.push('Undo channel ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error')); }
+    }
+    await restorePause();
+  }
+
+  for (const wanted of pre?.roles ?? []) {
+    const matches = guild.roles.cache.filter((role) =>
+      !role.managed && role.name === wanted.name && role.createdTimestamp >= startedAt,
+    );
+    if (matches.size !== 1) {
+      if (matches.size > 1) failures.push('Undo role ' + wanted.name + ': ambiguous recreated role');
+      continue;
+    }
+    const role = matches.first();
+    if (!role || !bot || !role.editable || bot.roles.highest.comparePositionTo(role) <= 0) {
+      failures.push('Undo role ' + wanted.name + ': above Hexguard or not editable');
+      continue;
+    }
+    try { await role.delete('Undo Hexguard automatic incident rollback'); removedRestoredRoles++; }
+    catch (error) { failures.push('Undo role ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error')); }
+    await restorePause();
+  }
+
+  const postSnapshot = data.postIncidentSnapshot as GuildStructureSnapshot | undefined;
+  const rawPlan = data.plan as IncidentRollbackPlan | undefined;
+  let restored: IncidentRestoreReport = {
+    rolesCreated: 0, rolesUpdated: 0, channelsCreated: 0, overwritesRestored: 0,
+    failures: [], membersUpdated: 0, guildSettingsRestored: 0,
+  };
+  if (postSnapshot && rawPlan) {
+    const extraRestore = rawPlan.cleanup.flatMap((target) => {
+      if (target.resource === 'channel') return [{
+        id: 'undo-cleaned-channel-' + target.id, action: RestoreAuditLogEvent.ChannelDelete,
+        executorId: rawPlan.actorId, targetId: target.id, createdTimestamp: rawPlan.endAt, changes: [],
+      }];
+      if (target.resource === 'role') return [{
+        id: 'undo-cleaned-role-' + target.id, action: RestoreAuditLogEvent.RoleDelete,
+        executorId: rawPlan.actorId, targetId: target.id, createdTimestamp: rawPlan.endAt, changes: [],
+      }];
+      return [];
+    });
+    const reverseMembers = rawPlan.memberRoleChanges.map((change) => ({
+      memberId: change.memberId, addBack: change.remove, remove: change.addBack,
+    }));
+    restored = await restoreIncidentStructure(
+      guild,
+      { ...rawPlan, restore: [...rawPlan.restore, ...extraRestore], memberRoleChanges: reverseMembers },
+      postSnapshot,
+    );
+  } else {
+    restored.failures.push('Undo snapshot or incident plan is unavailable.');
+  }
+
+  const cleanup = data.cleanup as Partial<IncidentCleanupReport> | undefined;
+  const nonRestorable: string[] = [];
+  if ((cleanup?.messagesDeleted ?? 0) > 0) nonRestorable.push('deleted message history');
+  if ((cleanup?.webhooksDeleted ?? 0) > 0) nonRestorable.push('deleted webhooks and their tokens');
+  if ((cleanup?.invitesDeleted ?? 0) > 0) nonRestorable.push('deleted invite codes');
+  if ((cleanup?.emojisDeleted ?? 0) > 0) nonRestorable.push('deleted custom emojis');
+  if ((cleanup?.stickersDeleted ?? 0) > 0) nonRestorable.push('deleted stickers');
+  restored.failures.push(...failures);
+  return { restored, removedRestoredChannels, removedRestoredRoles, nonRestorable };
+}
