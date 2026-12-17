@@ -10,6 +10,7 @@ import {
   startDashboardServer,
   saveAuditHistory,
   consumeDmAiQuota,
+  saveDmAiConsent,
   getGuildModules,
   getAntiNukeSettings,
   createAntiNukeCase,
@@ -1179,6 +1180,16 @@ async function handleDmComponent(
     if (mode === 'consent-decline') {
       dmSessions.delete(userId);
       await i.update({ content: 'Declined. The AI assistant will not process your messages.', components: [] });
+      return;
+    }
+    try {
+      await saveDmAiConsent(userId, '1.1');
+    } catch (error) {
+      await i.reply({
+        content: 'The consent record could not be saved, so the AI assistant remains unavailable. Please contact support.',
+        flags: MessageFlags.Ephemeral,
+      });
+      console.error('Could not persist DM assistant consent:', error);
       return;
     }
     dmSessions.set(userId, {
