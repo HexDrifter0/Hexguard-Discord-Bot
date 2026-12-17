@@ -28,6 +28,7 @@ create table if not exists public.raid_events (
   guild_id text not null,
   event_type text not null,
   details jsonb not null default '{}'::jsonb,
+  member_id text,
   actor_id text,
   created_at timestamptz not null default now()
 );
@@ -42,3 +43,11 @@ revoke all on public.raid_events from public, anon, authenticated;
 grant all on public.raid_settings to service_role;
 grant all on public.raid_lockdowns to service_role;
 grant all on public.raid_events to service_role;
+
+-- Move historical member IDs out of JSON so self-service erasure can pseudonymize them safely.
+alter table public.raid_events add column if not exists member_id text;
+update public.raid_events
+set member_id = details->>'memberId',
+    details = details - 'memberId'
+where member_id is null and details ? 'memberId';
+create index if not exists raid_events_member_id_idx on public.raid_events (member_id);
