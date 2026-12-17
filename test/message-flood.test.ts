@@ -34,6 +34,16 @@ describe('MessageFloodMonitor', () => {
       expect(mentions.record(message({ messageId: 'e' + i, mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 1_000)).toBeNull();
     expect(mentions.record(message({ messageId: 'e2', mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 3_000)).toMatchObject({ kind: 'automod-abuse', count: 3 });
   });
+  it('keeps a thirty-second window for AutoMod mention raids', () => {
+    const monitor = new MessageFloodMonitor();
+    expect(monitor.record(message({ messageId: 'm0', mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 1_000)).toBeNull();
+    expect(monitor.record(message({ messageId: 'm1', mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 15_000)).toBeNull();
+    expect(monitor.record(message({ messageId: 'm2', mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 29_000)).toMatchObject({
+      kind: 'automod-abuse',
+      count: 3,
+      messageIds: ['m0', 'm1', 'm2'],
+    });
+  });
   it('detects webhook bursts and everyone mentions immediately', () => {
     const monitor = new MessageFloodMonitor();
     for (let i = 0; i < 5; i++) monitor.record(message({ authorId: 'hook', isWebhook: true, messageId: 'w' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500);

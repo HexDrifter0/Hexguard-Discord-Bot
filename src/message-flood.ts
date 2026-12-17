@@ -58,7 +58,7 @@ export class MessageFloodMonitor {
     const windowMs =
       (webhook
         ? settings.webhookSpamWindowSeconds
-        : Math.max(settings.messageFloodWindowSeconds, settings.repeatedMessageWindowSeconds)) *
+        : Math.max(30, settings.messageFloodWindowSeconds, settings.repeatedMessageWindowSeconds)) *
       1000;
     const current = this.windows.get(key) ?? { entries: [], touchedAt: now };
     current.entries = current.entries.filter((entry) => entry.at > now - windowMs);
