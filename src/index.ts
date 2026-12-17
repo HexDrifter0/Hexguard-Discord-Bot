@@ -494,7 +494,20 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         );
         if (actionResult.status === 'applied' && settings.rollbackMode !== 'off') {
           const incidentEndAt = Date.now();
-          const incidentStartAt = incidentEndAt - settings.windowSeconds * 1000;
+          const recentActorEntries = incidentAuditJournal.get(
+            guild.id,
+            executorId,
+            incidentEndAt - settings.windowSeconds * 1000,
+            incidentEndAt,
+          );
+          const firstDetectionAt = recentActorEntries.reduce(
+            (earliest, item) => Math.min(earliest, item.createdTimestamp),
+            incidentEndAt,
+          );
+          const incidentStartAt = Math.max(
+            0,
+            firstDetectionAt - settings.windowSeconds * 1000,
+          );
           let preIncidentSnapshot = null;
           let preIncidentSnapshotId: string | null = null;
           let automaticSnapshotId: string | null = null;
@@ -568,16 +581,26 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             entries: [...uniqueEntries.values()],
           });
           const rollbackStartedAt = Date.now();
-          const cleanup = await cleanupIncidentResources(guild, rollbackPlan);
-          failures.push(...cleanup.failures);
+          const cleanup = {
+            channelsDeleted: 0, rolesDeleted: 0, webhooksDeleted: 0,
+            invitesDeleted: 0, emojisDeleted: 0, stickersDeleted: 0,
+            messagesDeleted: 0, failures: [] as string[],
+          };
           let restoration = null;
-          if (settings.rollbackMode === 'cleanup_and_restore') {
-            restoration = await restoreIncidentStructure(
-              guild,
-              rollbackPlan,
-              preIncidentSnapshot?.snapshot ?? null,
-            );
-            failures.push(...restoration.failures);
+          if (!automaticSnapshotId) {
+            failures.push('Rollback skipped: the mandatory pre-rollback snapshot could not be persisted.');
+          } else {
+            const cleaned = await cleanupIncidentResources(guild, rollbackPlan);
+            Object.assign(cleanup, cleaned);
+            failures.push(...cleaned.failures);
+            if (settings.rollbackMode === 'cleanup_and_restore') {
+              restoration = await restoreIncidentStructure(
+                guild,
+                rollbackPlan,
+                preIncidentSnapshot?.snapshot ?? null,
+              );
+              failures.push(...restoration.failures);
+            }
           }
           const deletedRoleIds = new Set(
             rollbackPlan.restore
