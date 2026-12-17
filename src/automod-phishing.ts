@@ -357,7 +357,8 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
   ) {
     pending.delete(id);
     await i.reply({
-      content: 'This AutoMod preview expired or belongs to another moderator. Run the preview again.',
+      content:
+        'This AutoMod preview expired or belongs to another moderator. Run the preview again.',
       flags: MessageFlags.Ephemeral,
     });
     return;
