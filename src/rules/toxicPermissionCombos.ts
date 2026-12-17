@@ -31,7 +31,9 @@ export const toxicPermissionCombos: Rule = {
       });
     }
 
-    const humanRoleIds = new Set(g.members.filter((member) => !member.bot).flatMap((m) => m.roleIds));
+    const humanRoleIds = new Set(
+      g.members.filter((member) => !member.bot).flatMap((member) => member.roleIds),
+    );
     const highestHumanStaffPosition = Math.max(
       0,
       ...g.roles
@@ -97,6 +99,7 @@ export const toxicPermissionCombos: Rule = {
           role.permissions.includes('Administrator') &&
           role.position < highestBotPosition,
       );
+
       for (const role of assignableAdminRoles) {
         findings.push({
           rule: 'toxic-permission-combos',
