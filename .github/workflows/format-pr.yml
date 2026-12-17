@@ -1,5 +1,7 @@
 name: Temporary PR formatter
 on:
+  push:
+    branches: [feat/anti-raid-messages]
   pull_request:
     branches: [main]
 permissions:
