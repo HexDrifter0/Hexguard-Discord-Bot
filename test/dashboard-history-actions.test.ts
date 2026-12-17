@@ -45,6 +45,8 @@ describe('dashboard change history constraint', () => {
   });
 });
 
+
+// The history panel and Getting started share the same derived setup channel.
 describe('dashboard /setup log channel source', () => {
   it('uses the same Anti-nuke or Raid channel saved by /setup in Getting started and Logs', () => {
     const api = readFileSync(new URL('../src/dashboard-api.ts', import.meta.url), 'utf8');
