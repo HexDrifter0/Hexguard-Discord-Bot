@@ -602,7 +602,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               (restoration?.rolesCreated ?? 0) + ' roles restored.',
           };
           const logChannel =
-            (settings.logChannelId && guild.channels.cache.get(settings.logChannelId)) ??
+            (settings.logChannelId ? guild.channels.cache.get(settings.logChannelId) : null) ??
             guild.channels.cache.find((channel) => channel.name === 'hex-logs') ??
             null;
           if (logChannel?.isTextBased() && 'send' in logChannel) {

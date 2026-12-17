@@ -1,4 +1,4 @@
-import { AuditLogEvent, type Guild } from 'discord.js';
+import { AuditLogEvent, PermissionFlagsBits, type Guild } from 'discord.js';
 
 export type IncidentAuditChange = { key: string; old?: unknown; new?: unknown };
 export type IncidentAuditRecord = {
@@ -173,8 +173,8 @@ export async function cleanupIncidentResources(
       if (target.resource === 'channel') {
         if (!canManageChannels) throw new Error('Missing Manage Channels');
         const channel = await guild.channels.fetch(target.id);
-        if (channel && channel.deletable) {
-          await channel.delete(reason);
+        if (channel && bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
+          await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }).delete(reason);
           report.channelsDeleted++;
         }
       } else if (target.resource === 'role') {
@@ -365,6 +365,7 @@ export async function restoreIncidentStructure(
         continue;
       }
     }
+    if (!channel) continue;
     channelMap.set(wanted.id, channel.id);
     if (!('permissionOverwrites' in channel) || !('edit' in channel)) continue;
     try {
@@ -438,7 +439,7 @@ export async function restoreIncidentStructure(
     }
     try {
       if (Object.keys(values).length) {
-        await guild.edit(values as never, 'Hexguard automatic incident rollback');
+        await guild.edit({ ...values, reason: 'Hexguard automatic incident rollback' } as never);
         report.guildSettingsRestored++;
       }
     } catch (error) {
@@ -480,8 +481,8 @@ export async function undoIncidentRollback(
       continue;
     }
     const channel = matches.first();
-    if (channel?.deletable) {
-      try { await channel.delete('Undo Hexguard automatic incident rollback'); removedRestoredChannels++; }
+    if (channel && bot && channel.permissionsFor(bot)?.has(PermissionFlagsBits.ManageChannels) && 'delete' in channel) {
+      try { await (channel as typeof channel & { delete: (reason?: string) => Promise<unknown> }).delete('Undo Hexguard automatic incident rollback'); removedRestoredChannels++; }
       catch (error) { failures.push('Undo channel ' + wanted.name + ': ' + (error instanceof Error ? error.message : 'Discord API error')); }
     }
     await restorePause();
