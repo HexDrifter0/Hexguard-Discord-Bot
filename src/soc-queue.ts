@@ -11,15 +11,13 @@ import {
   type TextChannel,
 } from 'discord.js';
 import {
-  isSocQueueChannelAllowed,
-  isSocQueuePrincipalAllowed,
-  hasUnconfiguredAdministratorRole,
-} from './soc-queue-policy.js';
-import {
   buildTicketSummary,
   getTicketCase,
   getTicketSettings,
   getTicketPanelChannelIds,
+  hasUnconfiguredAdministratorRole,
+  isSocQueueChannelAllowed,
+  isSocQueuePrincipalAllowed,
   updateTicketCase,
   type TicketCase,
 } from './tickets.js';
