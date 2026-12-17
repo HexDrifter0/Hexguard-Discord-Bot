@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
-import { accountAgeDays, DEFAULT_RAID_SETTINGS, isBelowMinimumAccountAge, isLockdownExpired, isRaidThresholdReached, RaidJoinWindow } from '../src/raid.js';
+import {
+  accountAgeDays,
+  DEFAULT_RAID_SETTINGS,
+  isBelowMinimumAccountAge,
+  isLockdownExpired,
+  isRaidThresholdReached,
+  isRaidCommandCooldownExempt,
+  NewAccountAlertBatch,
+  persistSnapshotsBeforeMutation,
+  RaidJoinWindow,
+} from '../src/raid.js';
+import { describe, expect, it, vi } from 'vitest';
 describe('Raid Mode detection and safe defaults', () => {
   it('starts disabled with alert-only defaults', () => {
     expect(DEFAULT_RAID_SETTINGS).toMatchObject({ enabled: false, joinThreshold: 8, windowSeconds: 10, minAccountAgeDays: 7, autoLockdown: false, newAccountAction: 'alert_only' });
@@ -27,5 +37,41 @@ describe('Raid Mode detection and safe defaults', () => {
     expect(isRaidThresholdReached(8, 8)).toBe(true);
     expect(isLockdownExpired('2026-12-16T21:00:00.000Z', Date.parse('2026-12-16T21:30:00.000Z'))).toBe(true);
     expect(isLockdownExpired('2026-12-16T22:00:00.000Z', Date.parse('2026-12-16T21:30:00.000Z'))).toBe(false);
+  });
+});
+
+describe('Raid Mode operational safeguards', () => {
+  it('persists the complete snapshot before the first channel mutation', async () => {
+    const order: string[] = [];
+    await persistSnapshotsBeforeMutation(
+      async () => { order.push('persist'); },
+      async () => { order.push('channel-1'); order.push('channel-2'); },
+    );
+    expect(order).toEqual(['persist', 'channel-1', 'channel-2']);
+  });
+
+  it('does not mutate channels when persisting the lockdown snapshot fails', async () => {
+    const mutate = vi.fn(async () => undefined);
+    await expect(
+      persistSnapshotsBeforeMutation(async () => { throw new Error('database unavailable'); }, mutate),
+    ).rejects.toThrow('database unavailable');
+    expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('batches new-account alerts to 20 IDs while retaining the full count', () => {
+    const batch = new NewAccountAlertBatch();
+    for (let i = 0; i < 27; i++) batch.add(String(1000 + i));
+    expect(batch.summary()).toEqual({
+      count: 27,
+      memberIds: Array.from({ length: 20 }, (_, i) => String(1000 + i)),
+      omittedCount: 7,
+    });
+  });
+
+  it('exempts emergency Raid and lockdown commands from the per-guild cooldown only', () => {
+    expect(isRaidCommandCooldownExempt('raid')).toBe(true);
+    expect(isRaidCommandCooldownExempt('lockdown')).toBe(true);
+    expect(isRaidCommandCooldownExempt('audit')).toBe(false);
+    expect(isRaidCommandCooldownExempt('tickets')).toBe(false);
   });
 });
