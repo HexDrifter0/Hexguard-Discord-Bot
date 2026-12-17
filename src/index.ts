@@ -582,17 +582,17 @@ const cleanupTimer = setInterval(() => {
 }, 60_000);
 cleanupTimer.unref();
 
-function auditPageComponents(reportId: string, page: number, total: number) {
+function auditPageComponents(reportId: string, page: number, total: number, scope = 'full') {
   if (total <= 1) return [];
   return [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
-        .setCustomId('audit:page:' + reportId + ':' + (page - 1))
+        .setCustomId('audit:page:' + reportId + ':' + (page - 1) + ':' + scope)
         .setLabel('◀')
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(page <= 0),
       new ButtonBuilder()
-        .setCustomId('audit:page:' + reportId + ':' + (page + 1))
+        .setCustomId('audit:page:' + reportId + ':' + (page + 1) + ':' + scope)
         .setLabel('▶')
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(page >= total - 1),
@@ -1803,7 +1803,32 @@ client.on(Events.InteractionCreate, async (i) => {
       const parts = i.customId.split(':');
       const reportId = parts[2];
       const page = Number(parts[3]);
-      const report = auditReports.get(reportId);
+      const scope = parts[4] ?? 'full';
+      let report = auditReports.get(reportId);
+      if ((!report || Date.now() > report.expiresAt) && i.inCachedGuild() && parts[4]) {
+        // Reports live in memory; after a restart or on another instance, rebuild from the live server.
+        const result = runAudit(
+          await collect(i.guild, presences),
+          undefined,
+          await getGuildModules(i.guild.id),
+        );
+        const findings =
+          scope === 'full'
+            ? result.findings
+            : filterFindings(
+                result.findings,
+                scope as 'roles' | 'channels' | 'bots' | 'webhooks' | 'settings',
+              );
+        report = {
+          pages: buildAuditPages(
+            i.guild.name,
+            { score: result.score, findings },
+            i.locale === 'es-ES',
+          ),
+          expiresAt: Date.now() + 30 * 60 * 1000,
+        };
+        auditReports.set(reportId, report);
+      }
       if (
         !report ||
         Date.now() > report.expiresAt ||
@@ -1813,7 +1838,7 @@ client.on(Events.InteractionCreate, async (i) => {
       ) {
         auditReports.delete(reportId);
         await i.reply({
-          content: i.locale.toLowerCase().startsWith('es')
+          content: i.locale === 'es-ES'
             ? 'El informe ha caducado. Ejecuta /audit de nuevo.'
             : 'This report expired. Run /audit again.',
           flags: MessageFlags.Ephemeral,
@@ -1822,7 +1847,7 @@ client.on(Events.InteractionCreate, async (i) => {
       }
       await i.update({
         embeds: [report.pages[page]],
-        components: auditPageComponents(reportId, page, report.pages.length),
+        components: auditPageComponents(reportId, page, report.pages.length, scope),
       });
       return;
     }
@@ -2054,7 +2079,7 @@ client.on(Events.InteractionCreate, async (i) => {
       auditReports.set(i.id, { pages, expiresAt: Date.now() + 30 * 60 * 1000 });
       await i.editReply({
         embeds: [pages[0]],
-        components: auditPageComponents(i.id, 0, pages.length),
+        components: auditPageComponents(i.id, 0, pages.length, category ?? 'full'),
       });
       return;
     }

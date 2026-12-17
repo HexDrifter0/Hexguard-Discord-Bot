@@ -42,6 +42,20 @@ const joinWindow = new RaidJoinWindow(),
     string,
     { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
   >();
+const LOCKDOWN_CHANNEL_PERMISSIONS = [
+  PermissionFlagsBits.ViewChannel,
+  PermissionFlagsBits.ManageChannels,
+  PermissionFlagsBits.ManageRoles,
+  PermissionFlagsBits.SendMessages,
+];
+
+/** Hexguard can only change an overwrite in channels it can see and manage (else Discord says Missing Access). */
+export function canLockChannel(
+  permissions: { has(permission: bigint): boolean } | null | undefined,
+): boolean {
+  return Boolean(permissions && LOCKDOWN_CHANNEL_PERMISSIONS.every((p) => permissions.has(p)));
+}
+
 function writable(channel: GuildBasedChannel) {
   return (
     channel.type === ChannelType.GuildText ||
@@ -275,8 +289,13 @@ async function applyLockdown(guild: Guild, actorId: string) {
   const channels = await guild.channels.fetch();
   const invitesWereDisabled = guild.features.includes('INVITES_DISABLED');
   const snapshots: RaidOverwriteSnapshot[] = [];
+  const skippedChannelIds: string[] = [];
   for (const channel of channels.values()) {
     if (!channel || !writable(channel)) continue;
+    if (!canLockChannel(channel.permissionsFor(bot))) {
+      skippedChannelIds.push(channel.id);
+      continue;
+    }
     const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
     snapshots.push({
       channelId: channel.id,
@@ -324,11 +343,12 @@ async function applyLockdown(guild: Guild, actorId: string) {
     {
       expiresAt: record.expiresAt,
       channels: snapshots.length,
+      skippedChannels: skippedChannelIds.length,
       invitesDisabledByHexguard: !invitesWereDisabled,
     },
     actorId,
   );
-  return record;
+  return { ...record, skippedChannelIds };
 }
 function restoreOnStartup(client: Client, guild: Guild) {
   void getActiveRaidLockdown(guild.id)
@@ -514,6 +534,20 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       const record = await applyLockdown(guild, i.user.id);
       scheduleUnlock(i.client, record);
       await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'raid.lockdown.enabled', 'Raid lockdown enabled', { expiresAt: record.expiresAt, channels: record.overwrites.length });
+      const skipped = 'skippedChannelIds' in record ? record.skippedChannelIds : [];
+      const skippedNote = skipped.length
+        ? (es
+            ? '\n⚠️ Omitidos ' +
+              skipped.length +
+              ' canal(es) donde Hexguard no tiene acceso o permisos (Ver canal, Gestionar canales/roles, Enviar mensajes): '
+            : '\n⚠️ Skipped ' +
+              skipped.length +
+              ' channel(s) Hexguard cannot access or manage (View Channel, Manage Channels/Roles, Send Messages): ') +
+          skipped
+            .slice(0, 10)
+            .map((id) => '<#' + id + '>')
+            .join(', ')
+        : '';
       await sendLog(
         guild,
         await getRaidSettings(guild.id),
@@ -522,8 +556,14 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       );
       await i.editReply(
         es
-          ? 'Lockdown activado durante 30 minutos. Se restaurarán los overwrites anteriores y el estado previo de las invitaciones.'
-          : 'Lockdown enabled for 30 minutes. Previous overwrites and invite state will be restored automatically.',
+          ? 'Lockdown activado durante 30 minutos (' +
+              record.overwrites.length +
+              ' canales). Se restaurarán los overwrites anteriores y el estado previo de las invitaciones.' +
+              skippedNote
+          : 'Lockdown enabled for 30 minutes (' +
+              record.overwrites.length +
+              ' channels). Previous overwrites and invite state will be restored automatically.' +
+              skippedNote,
       );
       return true;
     }
