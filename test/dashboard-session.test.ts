@@ -27,7 +27,9 @@ describe('stateless dashboard sessions', () => {
 
   it('rejects a manipulated cookie', () => {
     const cookie = encryptDashboardSession(session, secret);
-    const manipulated = cookie.slice(0, -1) + (cookie.endsWith('A') ? 'B' : 'A');
+    const parts = cookie.split('.');
+    parts[2] = (parts[2][0] === 'A' ? 'B' : 'A') + parts[2].slice(1);
+    const manipulated = parts.join('.');
     expect(decryptDashboardSession(manipulated, secret, 1_900_000_000_000)).toBeNull();
   });
 
