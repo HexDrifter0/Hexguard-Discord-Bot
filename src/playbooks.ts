@@ -14,7 +14,11 @@ import {
   type GuildMember,
 } from 'discord.js';
 import { getScreenableBotRoles, restoreExactRoles } from './bot-screening.js';
-import { applyChannelLockdownSnapshots, restoreChannelLockdownSnapshots } from './raid-runtime.js';
+import {
+  applyChannelLockdownSnapshots,
+  canLockChannel,
+  restoreChannelLockdownSnapshots,
+} from './raid-runtime.js';
 import { formatSecurityTactic, type SecurityTactic } from './tactics.js';
 
 export type PlaybookKey = 'contain-nuke' | 'contain-raid' | 'suspicious-bot';
@@ -295,6 +299,7 @@ async function createSnapshot(
     const channels = await guild.channels.fetch();
     for (const channel of channels.values()) {
       if (!channel || !isWritableChannel(channel)) continue;
+      if (!canLockChannel(channel.permissionsFor(bot))) continue;
 
       const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
       const allow = previous?.allow.bitfield ?? 0n;
@@ -679,8 +684,8 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
           (isSpanish ? 'Falló el playbook: ' : 'Playbook failed: ') +
           (error instanceof Error ? error.message : 'Unexpected error') +
           (failures.length
-            ? '\nRollback incomplete: ' + failures.join('; ')
-            : '\nApplied steps were rolled back where possible.'),
+            ? (isSpanish ? '\nLa reversión quedó incompleta: ' : '\nRollback incomplete: ') + failures.join('; ')
+            : (isSpanish ? '\nLos pasos aplicados se revirtieron cuando fue posible.' : '\nApplied steps were rolled back where possible.')),
         embeds: i.message.embeds,
         components:
           failures.length && run
