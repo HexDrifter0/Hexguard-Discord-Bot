@@ -230,14 +230,7 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       );
     }
     for (const overwrite of channel.permissionOverwrites.cache.values()) {
-      if (
-        !isSocQueuePrincipalAllowed(
-          overwrite.id,
-          i.guild.id,
-          bot.id,
-          settings.staff_role_ids,
-        )
-      ) {
+      if (!isSocQueuePrincipalAllowed(overwrite.id, i.guild.id, bot.id, settings.staff_role_ids)) {
         await channel.permissionOverwrites.edit(overwrite.id, { ViewChannel: false });
       }
     }
