@@ -53,8 +53,7 @@ export function registerMessageFloodProtection(client: Client) {
     const guild = message.guild;
     if (
       !guild ||
-      message.author.id === client.user?.id ||
-      (message.author.bot && !message.webhookId)
+      message.author.id === client.user?.id
     )
       return;
     try {
@@ -84,7 +83,7 @@ export function registerMessageFloodProtection(client: Client) {
           channelId: message.channelId,
           content: message.content,
           isWebhook: webhook,
-          isBot: message.author.bot && !webhook,
+          isBot: false,
           mentionEveryone: message.mentions.everyone,
         },
         settings,
@@ -101,15 +100,23 @@ export function registerMessageFloodProtection(client: Client) {
       while (cooldowns.size > 2_000) cooldowns.delete(cooldowns.keys().next().value!);
       let action = webhook ? 'alert_only' : 'messages_deleted';
       if (webhook && settings.webhookSpamAction === 'delete-webhook' && message.webhookId) {
-        const hooks = await guild.fetchWebhooks();
-        const hook = hooks.get(message.webhookId);
-        if (hook) {
-          await hook.delete('Hexguard detected webhook spam');
-          action = 'webhook_deleted';
+        try {
+          const hooks = await guild.fetchWebhooks();
+          const hook = hooks.get(message.webhookId);
+          if (hook) {
+            await hook.delete('Hexguard detected webhook spam');
+            action = 'webhook_deleted';
+          } else action = 'webhook_not_found';
+        } catch {
+          action = 'webhook_delete_failed_permissions_or_api';
         }
-      } else if (!webhook && settings.timeoutMinutes > 0 && member?.moderatable) {
-        await member.timeout(settings.timeoutMinutes * 60_000, 'Hexguard message flood protection');
-        action = 'timeout_' + settings.timeoutMinutes + 'm';
+      } else if (!webhook && !message.author.bot && settings.timeoutMinutes > 0 && member?.moderatable) {
+        try {
+          await member.timeout(settings.timeoutMinutes * 60_000, 'Hexguard message flood protection');
+          action = 'timeout_' + settings.timeoutMinutes + 'm';
+        } catch {
+          action = 'timeout_failed_permissions_or_api';
+        }
       }
       await postRaidLog(
         guild,
