@@ -78,6 +78,18 @@ function previousOverwriteOptions(
     options[permission] = false;
   return options;
 }
+async function safeRecordRaidEvent(
+  guildId: string,
+  eventType: string,
+  details: Record<string, unknown>,
+  actorId: string | null = null,
+) {
+  try {
+    await safeRecordRaidEvent(guildId, eventType, details, actorId);
+  } catch (error) {
+    console.error('Could not persist Raid Mode event ' + eventType + ' for guild ' + guildId, error);
+  }
+}
 async function restoreSnapshots(guild: Guild, snapshots: RaidOverwriteSnapshot[]) {
   const failures: string[] = [];
   for (const snapshot of snapshots) {
@@ -120,7 +132,7 @@ async function restoreLockdown(guild: Guild, actor: string) {
   const timer = unlockTimers.get(guild.id);
   if (timer) clearTimeout(timer);
   unlockTimers.delete(guild.id);
-  await recordRaidEvent(guild.id, 'lockdown.unlocked', {
+  await safeRecordRaidEvent(guild.id, 'lockdown.unlocked', {
     actor,
     restoredOverwrites: record.overwrites.length,
   });
@@ -145,7 +157,7 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
             'The 30-minute lockdown expired. Previous @everyone overwrites and invite state were restored.',
             0x2ecc71,
           );
-          await recordRaidEvent(guild.id, 'lockdown.auto_unlocked', {
+          await safeRecordRaidEvent(guild.id, 'lockdown.auto_unlocked', {
             expiresAt: record.expiresAt,
           });
         }
@@ -199,7 +211,7 @@ async function applyLockdown(guild: Guild, actorId: string) {
       createdBy: actorId,
     };
     await saveRaidLockdown(record);
-    await recordRaidEvent(
+    await safeRecordRaidEvent(
       guild.id,
       'lockdown.applied',
       {
@@ -275,6 +287,22 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
           );
           return true;
         }
+        const botMember = guild.members.me ?? (await guild.members.fetchMe());
+        const logPermissions = log.permissionsFor(botMember);
+        if (
+          !logPermissions?.has([
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.EmbedLinks,
+          ])
+        ) {
+          await i.editReply(
+            es
+              ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal de alertas.'
+              : 'Hexguard needs View Channel, Send Messages and Embed Links in the alert channel.',
+          );
+          return true;
+        }
         const settings: RaidSettings = {
           enabled: true,
           joinThreshold: bounded(
@@ -316,7 +344,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
             ' days. Default response is alerts only unless an action was explicitly selected.',
           0x2ecc71,
         );
-        await recordRaidEvent(
+        await safeRecordRaidEvent(
           guild.id,
           'raid.enabled',
           settings as unknown as Record<string, unknown>,
@@ -360,7 +388,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
           'Join monitoring has been disabled.',
           0x7289da,
         );
-        await recordRaidEvent(guild.id, 'raid.disabled', {}, i.user.id);
+        await safeRecordRaidEvent(guild.id, 'raid.disabled', {}, i.user.id);
         await i.editReply(es ? 'Raid Mode desactivado.' : 'Raid Mode disabled.');
         return true;
       }
@@ -443,7 +471,7 @@ export function registerRaidProtection(client: Client) {
             settings.joinThreshold +
             '). No punitive response is enabled by default.',
         );
-        await recordRaidEvent(member.guild.id, 'raid.join_burst', {
+        await safeRecordRaidEvent(member.guild.id, 'raid.join_burst', {
           joins: count,
           threshold: settings.joinThreshold,
           windowSeconds: settings.windowSeconds,
@@ -488,7 +516,7 @@ export function registerRaidProtection(client: Client) {
             '.',
           settings.newAccountAction === 'timeout' ? 0xe67e22 : 0xf1c40f,
         );
-        await recordRaidEvent(member.guild.id, 'raid.new_account', {
+        await safeRecordRaidEvent(member.guild.id, 'raid.new_account', {
           memberId: member.id,
           accountAgeDays: age,
           minimumDays: settings.minAccountAgeDays,
