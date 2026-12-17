@@ -105,7 +105,7 @@ async function notifyOwner(
     .setColor(quarantined ? 0xe74c3c : 0xf1c40f)
     .setTitle(spanish ? 'Hexguard · Nuevo bot detectado' : 'Hexguard · New bot detected')
     .setDescription(
-      (spanish ? '¿Lo añadiste tú?\\nBot: ' : 'Did you add this bot?\\nBot: ') +
+      (spanish ? '¿Lo añadiste tú?\nBot: ' : 'Did you add this bot?\nBot: ') +
         member.user.tag +
         ' (' +
         member.id +
