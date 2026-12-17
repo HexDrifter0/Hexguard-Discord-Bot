@@ -44,7 +44,7 @@ export function shouldQuarantineBot(
   hasManageableRoles: boolean,
 ): boolean {
   return settings.enabled && settings.autoQuarantine && hasManageableRoles &&
-    !(settings.ignoreOwnerAdded && adderId === ownerId);
+    !(settings.ignoreOwnerAdded && (adderId === null || adderId === ownerId));
 }
 export async function persistBotRoleSnapshotBeforeRemoval(
   persist: () => Promise<string>,
@@ -56,7 +56,7 @@ export async function persistBotRoleSnapshotBeforeRemoval(
 }
 export function getScreenableBotRoles(member: GuildMember): Role[] {
   const highest = member.guild.members.me?.roles.highest;
-  if (!highest) return [];
+  if (!highest || !member.guild.members.me?.permissions.has(PermissionFlagsBits.ManageRoles)) return [];
   return member.roles.cache.filter((role) =>
     role.id !== member.guild.id &&
     !role.managed &&
@@ -64,18 +64,23 @@ export function getScreenableBotRoles(member: GuildMember): Role[] {
   ).toJSON();
 }
 async function findAdder(member: GuildMember): Promise<string | null> {
-  try {
-    const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 10 });
-    const entry = logs.entries.find((item) =>
-      item.targetId === member.id &&
-      item.executorId &&
-      Date.now() - item.createdTimestamp <= 30_000
-    );
-    return entry?.executorId ?? null;
-  } catch (error) {
-    console.warn('Bot Screening could not read the Bot Add audit log for ' + member.guild.id, error);
-    return null;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const logs = await member.guild.fetchAuditLogs({ type: AuditLogEvent.BotAdd, limit: 10 });
+      const entry = logs.entries.find((item) =>
+        item.targetId === member.id &&
+        item.executorId &&
+        Date.now() - item.createdTimestamp <= 30_000
+      );
+      if (entry?.executorId) return entry.executorId;
+    } catch (error) {
+      if (attempt === 2) {
+        console.warn('Bot Screening could not read the Bot Add audit log for ' + member.guild.id, error);
+      }
+    }
+    if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 700));
   }
+  return null;
 }
 async function notifyOwner(
   member: GuildMember,
