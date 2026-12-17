@@ -629,7 +629,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
   const isSpanish = i.locale === 'es-ES';
   if (!i.guild || !canManage(i)) {
     await i.reply({
-      content: isSpanish ? 'Necesitas Gestionar servidor en el servidor de origen.' : 'Manage Server access in the originating server is required.',
+      content: isSpanish
+        ? 'Necesitas Gestionar servidor en el servidor de origen.'
+        : 'Manage Server access in the originating server is required.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -639,7 +641,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
     const entry = pending.get(id);
     if (!entry || entry.actorId !== i.user.id) {
       await i.reply({
-        content: isSpanish ? 'Esta vista previa no está disponible o pertenece a otro moderador.' : 'This playbook preview is unavailable or belongs to another moderator.',
+        content: isSpanish
+          ? 'Esta vista previa no está disponible o pertenece a otro moderador.'
+          : 'This playbook preview is unavailable or belongs to another moderator.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -647,7 +651,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
 
     pending.delete(id);
     await i.update({
-      content: isSpanish ? 'Playbook cancelado. No se ha cambiado nada en el servidor.' : 'Playbook cancelled. No server changes were made.',
+      content: isSpanish
+        ? 'Playbook cancelado. No se ha cambiado nada en el servidor.'
+        : 'Playbook cancelled. No server changes were made.',
       embeds: [],
       components: [],
     });
@@ -702,7 +708,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
     ) {
       pending.delete(id);
       await i.reply({
-        content: isSpanish ? 'La vista previa ha caducado. Ejecuta /playbook preview de nuevo.' : 'This preview expired. Run /playbook preview again.',
+        content: isSpanish
+          ? 'La vista previa ha caducado. Ejecuta /playbook preview de nuevo.'
+          : 'This preview expired. Run /playbook preview again.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -712,7 +720,9 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)
     ) {
       await i.reply({
-        content: isSpanish ? 'Necesitas Gestionar roles para confirmar este playbook.' : 'Manage Roles is required to confirm this playbook.',
+        content: isSpanish
+          ? 'Necesitas Gestionar roles para confirmar este playbook.'
+          : 'Manage Roles is required to confirm this playbook.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -751,10 +761,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
         applied_steps: [...applied],
       });
 
-      const label = getDefinition(
-        entry.key,
-        i.locale === 'es-ES' ? 'es' : 'en',
-      ).label;
+      const label = getDefinition(entry.key, i.locale === 'es-ES' ? 'es' : 'en').label;
       await i.message.edit({
         content:
           (isSpanish ? 'Playbook aplicado: ' : 'Playbook applied: ') +
@@ -794,9 +801,8 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
           (isSpanish ? 'Falló el playbook: ' : 'Playbook failed: ') +
           (error instanceof Error ? error.message : 'Unexpected error') +
           (failures.length
-            ? (isSpanish
-                ? '\nLa reversión quedó incompleta: '
-                : '\nRollback incomplete: ') + failures.join('; ')
+            ? (isSpanish ? '\nLa reversión quedó incompleta: ' : '\nRollback incomplete: ') +
+              failures.join('; ')
             : isSpanish
               ? '\nLos pasos aplicados se revirtieron cuando fue posible.'
               : '\nApplied steps were rolled back where possible.'),
