@@ -34,10 +34,7 @@ export function hashSessionCookie(cookie: string): string {
 export function encryptDashboardSession(value: DashboardSessionPayload, secret: string): string {
   const iv = randomBytes(SESSION_IV_BYTES);
   const cipher = createCipheriv('aes-256-gcm', deriveSessionKey(secret), iv);
-  const ciphertext = Buffer.concat([
-    cipher.update(JSON.stringify(value), 'utf8'),
-    cipher.final(),
-  ]);
+  const ciphertext = Buffer.concat([cipher.update(JSON.stringify(value), 'utf8'), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [
     SESSION_VERSION,
@@ -49,11 +46,7 @@ export function encryptDashboardSession(value: DashboardSessionPayload, secret: 
 
 export function decryptDashboardSession<
   T extends DashboardSessionPayload = DashboardSessionPayload,
->(
-  cookie: string,
-  secret: string,
-  now = Date.now(),
-): T | null {
+>(cookie: string, secret: string, now = Date.now()): T | null {
   try {
     if (!cookie || cookie.length > 4096) return null;
     const parts = cookie.split('.');
@@ -63,16 +56,14 @@ export function decryptDashboardSession<
     const iv = Buffer.from(encodedIv, 'base64url');
     const ciphertext = Buffer.from(encodedCiphertext, 'base64url');
     const tag = Buffer.from(encodedTag, 'base64url');
-    if (
-      iv.length !== SESSION_IV_BYTES ||
-      tag.length !== SESSION_TAG_BYTES ||
-      !ciphertext.length
-    ) {
+    if (iv.length !== SESSION_IV_BYTES || tag.length !== SESSION_TAG_BYTES || !ciphertext.length) {
       return null;
     }
     const decipher = createDecipheriv('aes-256-gcm', deriveSessionKey(secret), iv);
     decipher.setAuthTag(tag);
-    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    const plaintext = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
+      'utf8',
+    );
     const value = JSON.parse(plaintext) as T;
     if (
       !value ||
@@ -96,7 +87,9 @@ export function decryptDashboardSession<
 
 function oauthStateMac(state: string, expiry: string, secret: string): Buffer {
   if (!secret) throw new Error('SESSION_SECRET is required');
-  return createHmac('sha256', secret).update(state + '.' + expiry).digest();
+  return createHmac('sha256', secret)
+    .update(state + '.' + expiry)
+    .digest();
 }
 
 export function signOAuthState(state: string, expiresAt: number, secret: string): string {
