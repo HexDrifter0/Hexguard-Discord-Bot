@@ -43,6 +43,10 @@ import {
   isMissingAuditHistoryRetentionColumnError,
 } from './audit-history.js';
 import { verifyTurnstileToken } from './turnstile.js';
+import {
+  securityFingerprint,
+  securityPresetChangedFields,
+} from './security-preset-fingerprint.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
 import { getRaidSettings, invalidateRaidSettingsCache, saveRaidSettings } from './raid-store.js';
 import {
@@ -1321,8 +1325,7 @@ export async function applySecurityPresetFromWizard(
 ): Promise<void> {
   const { snapshot: latest, state: latestState } = await getSecurityPresetConfiguration(guildId);
   if (
-    JSON.stringify(latest) !== JSON.stringify(before) ||
-    JSON.stringify(latestState) !== JSON.stringify(beforeState)
+    securityFingerprint(latest, latestState) !== securityFingerprint(before, beforeState)
   ) {
     throw new Error(
       'Security settings changed during setup. Run /setup again to review a fresh preview.',
@@ -1850,8 +1853,8 @@ export function startDashboardServer(
               preset: requested,
               activePresetAfter,
               previousPreset,
-              before,
-              beforeState: state,
+              before: structuredClone(before),
+              beforeState: structuredClone(state),
               target,
               undo,
               createdAt: Date.now(),
@@ -1882,14 +1885,26 @@ export function startDashboardServer(
             }
             const { snapshot: latest, state: latestState } =
               await getSecurityPresetConfiguration(id);
+            const changed = securityPresetChangedFields(
+              pending.before,
+              pending.beforeState,
+              latest,
+              latestState,
+            );
             if (
-              JSON.stringify(latest) !== JSON.stringify(pending.before) ||
-              JSON.stringify(latestState) !== JSON.stringify(pending.beforeState)
+              securityFingerprint(latest, latestState) !==
+              securityFingerprint(pending.before, pending.beforeState)
             ) {
+              console.warn('Security preset preview rejected because managed settings changed:', {
+                guildId: id,
+                preset: pending.preset,
+                changed,
+              });
               pendingDashboardPresets.delete(token);
               json(res, 409, {
                 error:
                   'Security settings changed after the preview. Review a fresh preview before confirming.',
+                changed,
               });
               return;
             }
