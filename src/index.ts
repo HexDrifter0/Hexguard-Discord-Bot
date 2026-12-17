@@ -86,6 +86,7 @@ import {
   setupTicketPanels,
   updateTicketDepartmentStatusCommand,
 } from './tickets-interactions.js';
+import { handleRaidCommand, registerRaidProtection } from './raid-runtime.js';
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
