@@ -14,6 +14,8 @@ import {
   type GuildBasedChannel,
   type GuildMember,
 } from 'discord.js';
+import { getScreenableBotRoles, restoreExactRoles } from './bot-screening.js';
+import { applyChannelLockdownSnapshots, restoreChannelLockdownSnapshots } from './raid-runtime.js';
 import { formatSecurityTactic, type SecurityTactic } from './tactics.js';
 
 export type PlaybookKey = 'contain-nuke' | 'contain-raid' | 'suspicious-bot';
@@ -25,8 +27,6 @@ type ChannelSnapshot = {
   existed: boolean;
   allow: string;
   deny: string;
-  expectedAllow: string;
-  expectedDeny: string;
 };
 
 type Snapshot = {
@@ -60,7 +60,6 @@ type Pending = {
 const pending = new Map<string, Pending>();
 const PREVIEW_TTL_MS = 10 * 60_000;
 const RETENTION_DAYS = 30;
-const SEND_MESSAGES_MASK = BigInt(PermissionFlagsBits.SendMessages);
 
 const DEFINITIONS: Record<
   PlaybookKey,
@@ -307,8 +306,6 @@ async function createSnapshot(
         existed: Boolean(previous),
         allow: allow.toString(),
         deny: deny.toString(),
-        expectedAllow: (allow & ~SEND_MESSAGES_MASK).toString(),
-        expectedDeny: (deny | SEND_MESSAGES_MASK).toString(),
       });
     }
   }
@@ -318,21 +315,6 @@ async function createSnapshot(
   }
 
   return snapshot;
-}
-
-function getRestoreOverwriteOptions(snapshot: ChannelSnapshot) {
-  const options: Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> = {
-    SendMessages: null,
-  };
-
-  for (const permission of new PermissionsBitField(BigInt(snapshot.allow)).toArray()) {
-    options[permission] = true;
-  }
-  for (const permission of new PermissionsBitField(BigInt(snapshot.deny)).toArray()) {
-    options[permission] = false;
-  }
-
-  return options;
 }
 
 async function undoStep(
@@ -352,48 +334,13 @@ async function undoStep(
   }
 
   if (step === 'lockdown') {
-    const failures: string[] = [];
-
-    for (const item of [...snapshot.channels].reverse()) {
-      const channel = await guild.channels.fetch(item.channelId).catch(() => null);
-      if (!channel || !isWritableChannel(channel)) {
-        failures.push(item.channelId + ': channel unavailable');
-        continue;
-      }
-
-      const current = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
-      const allow = current?.allow.bitfield ?? 0n;
-      const deny = current?.deny.bitfield ?? 0n;
-      const currentAllow = allow.toString();
-      const currentDeny = deny.toString();
-
-      // Skip channels untouched by a partially applied lockdown.
-      if (currentAllow === item.allow && currentDeny === item.deny) continue;
-      if (currentAllow !== item.expectedAllow || currentDeny !== item.expectedDeny) {
-        failures.push(item.channelId + ': permissions changed after the playbook');
-        continue;
-      }
-
-      try {
-        if (item.existed) {
-          await channel.permissionOverwrites.edit(
-            guild.roles.everyone,
-            getRestoreOverwriteOptions(item),
-            { reason },
-          );
-        } else if (current) {
-          await channel.permissionOverwrites.delete(guild.roles.everyone, reason);
-        }
-      } catch (error) {
-        failures.push(
-          item.channelId + ': ' + (error instanceof Error ? error.message : 'restore failed'),
-        );
-      }
-    }
-
-    if (failures.length) {
-      throw new Error('Lockdown restoration incomplete: ' + failures.join('; '));
-    }
+    const channelSnapshots = snapshot.channels.map(({ channelId, existed, allow, deny }) => ({
+      channelId,
+      existed,
+      allow,
+      deny,
+    }));
+    await restoreChannelLockdownSnapshots(guild, channelSnapshots, reason);
     return;
   }
 
@@ -411,16 +358,10 @@ async function undoStep(
       throw new Error('The target roles changed after the playbook; no roles were overwritten.');
     }
 
-    const bot = guild.members.me ?? (await guild.members.fetchMe());
-    const roles = snapshot.removedRoleIds.filter((id) => {
-      const role = guild.roles.cache.get(id);
-      return role && !role.managed && bot.roles.highest.comparePositionTo(role) > 0;
-    });
-
-    if (roles.length !== snapshot.removedRoleIds.length) {
+    const restoration = await restoreExactRoles(target, snapshot.removedRoleIds, actorId);
+    if (restoration.unavailable.length) {
       throw new Error('One or more removed roles are no longer manageable.');
     }
-    await target.roles.add(roles, reason);
   }
 }
 
@@ -452,40 +393,13 @@ async function applyStep(
   }
 
   if (step === 'lockdown') {
-    try {
-      for (const item of snapshot.channels) {
-        const channel = await guild.channels.fetch(item.channelId).catch(() => null);
-        if (!channel || !isWritableChannel(channel)) {
-          throw new Error('A channel in the lockdown snapshot is unavailable: ' + item.channelId);
-        }
-
-        const current = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
-        const allow = current?.allow.bitfield ?? 0n;
-        const deny = current?.deny.bitfield ?? 0n;
-        if (allow.toString() !== item.allow || deny.toString() !== item.deny) {
-          throw new Error(
-            'Channel permissions changed after the preview: ' + item.channelId + '. Preview again.',
-          );
-        }
-
-        await channel.permissionOverwrites.edit(
-          guild.roles.everyone,
-          { SendMessages: false },
-          { reason },
-        );
-      }
-    } catch (error) {
-      try {
-        await undoStep(guild, 'lockdown', snapshot, targetId, actorId);
-      } catch (rollbackError) {
-        throw new Error(
-          (error instanceof Error ? error.message : 'Lockdown failed') +
-            '; partial lockdown rollback failed: ' +
-            (rollbackError instanceof Error ? rollbackError.message : 'unknown error'),
-        );
-      }
-      throw error;
-    }
+    const channelSnapshots = snapshot.channels.map(({ channelId, existed, allow, deny }) => ({
+      channelId,
+      existed,
+      allow,
+      deny,
+    }));
+    await applyChannelLockdownSnapshots(guild, channelSnapshots, reason);
     return;
   }
 
