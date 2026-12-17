@@ -24,11 +24,13 @@ export const toxicPermissionCombos: Rule = {
         category: 'roles',
         title: 'Manage Webhooks está habilitado para @everyone / @everyone has Manage Webhooks',
         detail:
-          'Cualquier miembro puede gestionar webhooks con los permisos efectivos correspondientes. / ' +
-          'Any member may manage webhooks when the effective channel permissions allow it.',
+          'Cualquier miembro puede gestionar webhooks con los permisos ' +
+          'efectivos correspondientes. / Any member may manage webhooks when ' +
+          'the effective channel permissions allow it.',
         fixHint:
-          'Retira Manage Webhooks de @everyone y concédelo solo a roles de confianza. / ' +
-          'Remove Manage Webhooks from @everyone and grant it only to trusted roles.',
+          'Retira Manage Webhooks de @everyone y concédelo solo a roles de ' +
+          'confianza. / Remove Manage Webhooks from @everyone and grant it ' +
+          'only to trusted roles.',
         roleId: everyone.id,
       });
     }
@@ -64,14 +66,14 @@ export const toxicPermissionCombos: Rule = {
           detail:
             'El rol ' +
             role.name +
-            ' está en la parte superior de la jerarquía del equipo y puede gestionar roles inferiores. / ' +
-            'Role ' +
+            ' está en la parte superior de la jerarquía del equipo y puede ' +
+            'gestionar roles inferiores. / Role ' +
             role.name +
             ' sits at the top of the staff hierarchy and can manage lower roles.',
           fixHint:
-            'Comprueba que sus miembros sean de confianza y que no pueda administrar roles sensibles ' +
-            'innecesarios. / Verify its members are trusted and that it cannot manage unnecessary ' +
-            'sensitive roles.',
+            'Comprueba que sus miembros sean de confianza y que no pueda ' +
+            'administrar roles sensibles innecesarios. / Verify its members ' +
+            'are trusted and that it cannot manage unnecessary sensitive roles.',
           roleId: role.id,
         });
       }
@@ -123,9 +125,9 @@ export const toxicPermissionCombos: Rule = {
             role.name +
             '.',
           fixHint:
-            'Baja el rol del bot por debajo de los roles administrativos o retira permisos de gestión ' +
-            'que no necesite. / Move the bot role below administrative roles or remove unnecessary ' +
-            'role-management permissions.',
+            'Baja el rol del bot por debajo de los roles administrativos o ' +
+            'retira permisos de gestión que no necesite. / Move the bot role ' +
+            'below administrative roles or remove unnecessary role-management permissions.',
           roleId: role.id,
         });
       }
