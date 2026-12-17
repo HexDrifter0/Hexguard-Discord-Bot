@@ -1339,7 +1339,7 @@ export function startDashboardServer(
         }
         if (
           req.method === 'POST' &&
-          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo'].includes(section)
+          ['audit', 'fix/actions', 'fix/preview', 'fix/confirm', 'fix/undo', 'presets/preview', 'presets/confirm'].includes(section)
         ) {
           if (
             !validDashboardMutation(
@@ -1350,6 +1350,135 @@ export function startDashboardServer(
             )
           ) {
             json(res, 403, { error: 'CSRF validation failed' });
+            return;
+          }
+          if (section === 'presets/preview') {
+            const data = await readBody(req);
+            const { snapshot: before, state } = await getSecurityPresetConfiguration(id);
+            const requested = data.preset;
+            let target: SecurityPresetSnapshot;
+            let undo = false;
+            let activePresetAfter: SecurityPresetName | null;
+            let previousPreset: SecurityPresetName | null;
+            if (requested === 'previous') {
+              if (!state.previousSnapshot) {
+                json(res, 409, {
+                  error: 'There is no previous security configuration available to restore.',
+                });
+                return;
+              }
+              target = state.previousSnapshot;
+              undo = true;
+              activePresetAfter = state.previousPreset;
+              previousPreset = state.previousPreset;
+            } else if (isSecurityPresetName(requested)) {
+              const logChannelId =
+                typeof data.logChannelId === 'string'
+                  ? data.logChannelId
+                  : before.antiNuke.logChannelId ?? before.raid.logChannelId ?? '';
+              const quarantineRoleId =
+                typeof data.quarantineRoleId === 'string'
+                  ? data.quarantineRoleId
+                  : before.antiNuke.quarantineRoleId;
+              target = buildSecurityPresetSnapshot(before, requested, {
+                logChannelId,
+                quarantineRoleId,
+              });
+              activePresetAfter = requested;
+              previousPreset = state.activePreset;
+            } else {
+              json(res, 400, { error: 'Choose Vigilar, Proteger, Búnker or the previous configuration.' });
+              return;
+            }
+            const requirementError = validateSecurityPresetTarget(serverGuild, target);
+            if (requirementError) {
+              json(res, 409, { error: requirementError });
+              return;
+            }
+            const token = randomBytes(24).toString('base64url');
+            pendingDashboardPresets.set(token, {
+              sessionId: current.id,
+              userId: current.value.user.id,
+              guildId: id,
+              preset: requested,
+              activePresetAfter,
+              previousPreset,
+              before,
+              target,
+              undo,
+              createdAt: Date.now(),
+            });
+            json(res, 200, {
+              token,
+              preset: requested,
+              activePresetAfter,
+              undo,
+              changes: describeSecurityPresetChanges(before, target),
+            });
+            return;
+          }
+          if (section === 'presets/confirm') {
+            const data = await readBody(req);
+            const token = typeof data.token === 'string' ? data.token : '';
+            const pending = pendingDashboardPresets.get(token);
+            if (
+              !pending ||
+              pending.sessionId !== current.id ||
+              pending.userId !== current.value.user.id ||
+              pending.guildId !== id ||
+              Date.now() - pending.createdAt > DASHBOARD_FIX_TTL
+            ) {
+              pendingDashboardPresets.delete(token);
+              json(res, 410, { error: 'Security preset preview expired. Request a new preview.' });
+              return;
+            }
+            const { snapshot: latest } = await getSecurityPresetConfiguration(id);
+            if (JSON.stringify(latest) !== JSON.stringify(pending.before)) {
+              pendingDashboardPresets.delete(token);
+              json(res, 409, {
+                error: 'Security settings changed after the preview. Review a fresh preview before confirming.',
+              });
+              return;
+            }
+            const requirementError = validateSecurityPresetTarget(serverGuild, pending.target);
+            if (requirementError) {
+              json(res, 409, { error: requirementError });
+              return;
+            }
+            await db('rpc/apply_guild_security_preset', {
+              method: 'POST',
+              body: JSON.stringify({
+                p_guild_id: id,
+                p_active_preset: pending.activePresetAfter,
+                p_anti_nuke: pending.target.antiNuke,
+                p_raid: pending.target.raid,
+                p_previous_preset: pending.undo ? null : pending.previousPreset,
+                p_previous_snapshot: pending.undo ? null : pending.before,
+                p_updated_by: current.value.user.id,
+              }),
+            });
+            antiNukeCache.delete(id);
+            invalidateRaidSettingsCache(id);
+            pendingDashboardPresets.delete(token);
+            await recordDashboardChange(
+              id,
+              current.value.user,
+              pending.undo ? 'security_preset.reverted' : 'security_preset.applied',
+              pending.undo
+                ? 'Previous security configuration restored'
+                : 'Security preset applied: ' + pending.preset,
+              {
+                preset: pending.preset,
+                activePreset: pending.activePresetAfter,
+                changes: describeSecurityPresetChanges(pending.before, pending.target),
+              },
+            );
+            json(res, 200, {
+              ok: true,
+              activePreset: pending.activePresetAfter,
+              previousAvailable: !pending.undo,
+              settings: pending.target,
+            });
             return;
           }
           if (section === 'audit') {
@@ -1649,6 +1778,35 @@ export function startDashboardServer(
               audit_history_retention_days: DEFAULT_AUDIT_HISTORY_RETENTION_DAYS,
             },
           });
+          return;
+        }
+        if (req.method === 'GET' && section === 'presets') {
+          try {
+            const { snapshot, state } = await getSecurityPresetConfiguration(id);
+            json(res, 200, {
+              settings: snapshot,
+              activePreset: state.activePreset,
+              previousPreset: state.previousPreset,
+              previousAvailable: Boolean(state.previousSnapshot),
+              channels: serverGuild.channels.cache
+                .filter(
+                  (channel) =>
+                    channel.type === ChannelType.GuildText ||
+                    channel.type === ChannelType.GuildAnnouncement,
+                )
+                .map((channel) => ({ id: channel.id, name: channel.name ?? channel.id })),
+              roles: serverGuild.roles.cache
+                .filter((role) => role.id !== id && !role.managed)
+                .map((role) => ({ id: role.id, name: role.name, position: role.position })),
+              botRolePosition: serverGuild.members.me?.roles.highest.position ?? null,
+            });
+          } catch (error) {
+            if (!isMissingSecurityPresetSchemaError(error)) throw error;
+            json(res, 409, {
+              error:
+                'Apply supabase/antinuke-actions.sql, supabase/raid-mode.sql and supabase/security-presets.sql manually before using security presets.',
+            });
+          }
           return;
         }
         if (req.method === 'GET' && section === 'antinuke') {
