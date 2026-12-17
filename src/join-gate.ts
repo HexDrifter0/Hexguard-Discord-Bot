@@ -39,6 +39,14 @@ export function shouldRemovePendingRole(memberHasPendingRole: boolean) {
   return memberHasPendingRole;
 }
 
+export function isPendingRoleBelowBot(botHighestPosition: number, pendingRolePosition: number) {
+  return botHighestPosition > pendingRolePosition;
+}
+
+export function canPendingViewVerificationChannel(canViewChannel: boolean) {
+  return canViewChannel;
+}
+
 export function getJoinGatePendingCutoff(now = new Date()) {
   return new Date(
     now.getTime() - JOIN_GATE_PENDING_RETENTION_DAYS * 24 * 60 * 60 * 1000,
@@ -212,7 +220,7 @@ export function registerJoinGate(client: Client) {
       const bot = member.guild.members.me ?? (await member.guild.members.fetchMe());
       if (
         !bot.permissions.has(PermissionFlagsBits.ManageRoles) ||
-        bot.roles.highest.comparePositionTo(role) <= 0
+        !isPendingRoleBelowBot(bot.roles.highest.position, role.position)
       ) {
         console.error(
           'Join Gate cannot assign the configured Pending role in guild ' + member.guild.id,
@@ -332,7 +340,9 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         await i.editReply('The Pending role must be a normal, manageable role below Hexguard.');
         return true;
       }
-      if (!channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel)) {
+      if (!canPendingViewVerificationChannel(
+        channel.permissionsFor(role)?.has(PermissionFlagsBits.ViewChannel) ?? false,
+      )) {
         await i.editReply(
           'The Pending role must be able to view the verification channel. Add a View Channel allow overwrite for Pending and try again.',
         );
