@@ -494,19 +494,9 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         );
         if (actionResult.status === 'applied' && settings.rollbackMode !== 'off') {
           const incidentEndAt = Date.now();
-          const recentActorEntries = incidentAuditJournal.get(
-            guild.id,
-            executorId,
-            incidentEndAt - settings.windowSeconds * 1000,
-            incidentEndAt,
-          );
-          const firstDetectionAt = recentActorEntries.reduce(
-            (earliest, item) => Math.min(earliest, item.createdTimestamp),
-            incidentEndAt,
-          );
           const incidentStartAt = Math.max(
             0,
-            firstDetectionAt - settings.windowSeconds * 1000,
+            incidentEndAt - settings.windowSeconds * 1000,
           );
           let preIncidentSnapshot = null;
           let preIncidentSnapshotId: string | null = null;
