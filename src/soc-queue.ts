@@ -3,10 +3,10 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ChannelType,
-  type Client,
   EmbedBuilder,
   MessageFlags,
   PermissionFlagsBits,
+  type Client,
   type ButtonInteraction,
   type ChatInputCommandInteraction,
   type Guild,
@@ -364,10 +364,12 @@ export async function syncSocQueuePanel(guild: Guild) {
     allowedMentions: { parse: [] as const },
   };
   const existing = settings.soc_queue_panel_message_id
-    ? await channel.messages.fetch(settings.soc_queue_panel_message_id).catch((error) => {
-        if (isMissingDiscordResource(error)) return null;
-        throw error;
-      })
+    ? await channel.messages
+        .fetch(settings.soc_queue_panel_message_id)
+        .catch((error) => {
+          if (isMissingDiscordResource(error)) return null;
+          throw error;
+        })
     : null;
   if (existing) {
     await existing.edit(payload);
@@ -422,8 +424,9 @@ export async function purgeExpiredSocQueueMessages(client: Client, now = new Dat
 
 async function setSocQueueChannel(guildId: string, channelId: string) {
   const current = await getTicketSettings(guildId);
-  const panelMessageId =
-    current.soc_queue_channel_id === channelId ? current.soc_queue_panel_message_id : null;
+  const panelMessageId = current.soc_queue_channel_id === channelId
+    ? current.soc_queue_panel_message_id
+    : null;
   await updateSocQueueSettings(guildId, {
     soc_queue_channel_id: channelId,
     soc_queue_enabled: true,
