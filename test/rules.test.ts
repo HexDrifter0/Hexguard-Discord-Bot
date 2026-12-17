@@ -13,7 +13,7 @@ import { toxicPermissionCombos } from '../src/rules/toxicPermissionCombos.js';
 describe('Auditoría de configuración', () => {
   const g = messyGuild();
   it('incluye las reglas base y la cobertura ampliada', () => {
-    expect(RULES).toHaveLength(4);
+    expect(RULES).toHaveLength(5);
     expect(RULES.some((r) => r.id === 'configuration-coverage')).toBe(true);
   });
   it('detecta bot administrador', () =>
