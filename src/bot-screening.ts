@@ -105,7 +105,7 @@ async function notifyOwner(
     .setColor(quarantined ? 0xe74c3c : 0xf1c40f)
     .setTitle(spanish ? 'Hexguard · Nuevo bot detectado' : 'Hexguard · New bot detected')
     .setDescription(
-      (spanish ? 'Bot: ' : 'Bot: ') +
+      (spanish ? '¿Lo añadiste tú?\\nBot: ' : 'Did you add this bot?\\nBot: ') +
         member.user.tag +
         ' (' +
         member.id +
@@ -147,16 +147,17 @@ async function notifyOwner(
   await owner.send({ embeds: [embed], components: [row] });
 }
 async function restoreExactRoles(member: GuildMember, roleIds: string[], actorId: string) {
-  const highest = member.guild.members.me?.roles.highest;
+  const latest = await member.fetch();
+  const highest = latest.guild.members.me?.roles.highest;
   if (!highest) throw new Error('Hexguard member or role hierarchy is unavailable.');
   const restorable = roleIds.filter((id) => {
-    const role = member.guild.roles.cache.get(id);
+    const role = latest.guild.roles.cache.get(id);
     return (
-      role && !role.managed && highest.comparePositionTo(role) > 0 && !member.roles.cache.has(id)
+      role && !role.managed && highest.comparePositionTo(role) > 0 && !latest.roles.cache.has(id)
     );
   });
   if (restorable.length)
-    await member.roles.add(restorable, 'Bot Screening approved by server owner ' + actorId);
+    await latest.roles.add(restorable, 'Bot Screening approved by server owner ' + actorId);
 }
 export function registerBotScreening(client: Client) {
   client.on(Events.GuildMemberAdd, async (member) => {
@@ -283,13 +284,14 @@ export async function handleBotScreeningCommand(i: ChatInputCommandInteraction):
           logChannelId: i.options.getChannel('log_channel')?.id ?? current.logChannelId,
         };
   await saveBotScreeningSettings(i.guild!.id, settings, i.user.id);
+  const spanish = i.locale.toLowerCase().startsWith('es');
   await i.editReply(
-    'Bot Screening ' +
-      (settings.enabled ? 'enabled' : 'disabled') +
-      '. Mode: ' +
-      (settings.autoQuarantine ? 'quarantine (opt-in)' : 'alert only') +
-      '. Bots added by the owner are ' +
-      (settings.ignoreOwnerAdded ? 'excluded from automatic actions.' : 'not excluded.'),
+    (spanish ? 'Bot Screening ' : 'Bot Screening ') +
+      (settings.enabled ? (spanish ? 'activado' : 'enabled') : (spanish ? 'desactivado' : 'disabled')) +
+      (spanish ? '. Modo: ' : '. Mode: ') +
+      (settings.autoQuarantine ? (spanish ? 'cuarentena (activación expresa)' : 'quarantine (opt-in)') : (spanish ? 'solo alertas' : 'alert only')) +
+      (spanish ? '. Los bots añadidos por el propietario ' : '. Bots added by the owner are ') +
+      (settings.ignoreOwnerAdded ? (spanish ? 'se excluyen de acciones automáticas.' : 'excluded from automatic actions.') : (spanish ? 'no se excluyen.' : 'not excluded.')),
   );
   return true;
 }
