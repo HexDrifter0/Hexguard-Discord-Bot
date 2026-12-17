@@ -2374,7 +2374,14 @@ export function startDashboardServer(
               'antinuke_settings?guild_id=eq.' +
                 id +
                 '&select=enabled,log_channel_id,channel_delete_threshold,channel_create_threshold,role_delete_threshold,role_create_threshold,ban_kick_threshold,window_seconds,cooldown_seconds,actions_enabled,dry_run,response_action,quarantine_role_id,timeout_minutes,rollback_mode',
-            ),
+            ).catch((error) => {
+              if (!isMissingAntiNukeSchemaError(error)) throw error;
+              return db(
+                'antinuke_settings?guild_id=eq.' +
+                  id +
+                  '&select=enabled,log_channel_id,channel_delete_threshold,channel_create_threshold,role_delete_threshold,role_create_threshold,ban_kick_threshold,window_seconds,cooldown_seconds,actions_enabled,dry_run,response_action,quarantine_role_id,timeout_minutes',
+              );
+            }),
             db('antinuke_trusted_users?guild_id=eq.' + id + '&select=user_id,expires_at'),
             db('antinuke_trusted_roles?guild_id=eq.' + id + '&select=role_id'),
           ]);
