@@ -302,4 +302,3 @@ async function setSocQueueChannel(guildId: string, channelId: string | null) {
     throw new Error('Could not save SOC queue settings (' + response.status + ').');
   }
 }
-
