@@ -39,6 +39,9 @@ describe('Test Lab attack simulator safety', () => {
     );
     expect(parseArgs([...baseArgs, '--scenario', 'all']).ids).toEqual([]);
     expect(parseArgs([...baseArgs, '--scenario', 'nuke']).ids).toEqual([]);
+    expect(() =>
+      parseArgs([...baseArgs, '--scenario', 'all', '--ids', '11111111111111111']),
+    ).toThrow(/either no IDs or exactly six/);
   });
 
   it('accepts valid IDs for mention scenarios without requiring them', () => {
