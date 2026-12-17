@@ -53,6 +53,21 @@ describe('security preset preview/confirm fingerprint', () => {
     expect(securityPresetChangedFields(snapshot, state, reordered, state)).toEqual([]);
   });
 
+  it('ignores JSONB history snapshots and previousPreset when preset-managed values are unchanged', () => {
+    const previewState = {
+      activePreset: 'protect' as const,
+      previousPreset: 'watch',
+      previousSnapshot: { raid: { z: 1, a: 2 } },
+    };
+    const confirmState = {
+      activePreset: 'protect' as const,
+      previousPreset: 'bunker',
+      previousSnapshot: { raid: { a: 2, z: 1 } },
+    };
+
+    expect(securityPresetConflict(snapshot, previewState, snapshot, confirmState)).toBeNull();
+  });
+
   it('returns a 409 conflict with the exact changed managed field', () => {
     const changed = structuredClone(snapshot);
     changed.antiNuke.responseAction = 'kick';
