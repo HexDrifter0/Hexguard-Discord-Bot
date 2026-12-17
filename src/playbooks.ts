@@ -106,7 +106,7 @@ async function undoStep(guild: Guild, step: Step, snapshot: Snapshot, targetId: 
   if (step === 'pause-invites') {
     await guild.fetch();
     if (snapshot.invitesWereDisabled || !guild.features.includes('INVITES_DISABLED')) return;
-    await guild.disableInvites(false, reason);
+    await guild.disableInvites(false);
     return;
   }
   if (step === 'lockdown') {
@@ -168,7 +168,7 @@ async function applyStep(guild: Guild, step: Step, snapshot: Snapshot, targetId:
   }
   await guild.fetch();
   if (guild.features.includes('INVITES_DISABLED') !== snapshot.invitesWereDisabled) throw new Error('Invite state changed after the preview. Preview again before pausing invitations.');
-  if (!snapshot.invitesWereDisabled) await guild.disableInvites(true, reason);
+  if (!snapshot.invitesWereDisabled) await guild.disableInvites(true);
 }
 function buttonRow(customId: string, label: string, style: ButtonStyle) {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId(customId).setLabel(label).setStyle(style));
