@@ -17,6 +17,19 @@ const permissionLabels: Record<string, string> = {
   'Mute Members': 'Silenciar miembros',
   'Deafen Members': 'Ensordecer miembros',
   'Move Members': 'Mover miembros',
+  ManageGuild: 'Gestionar servidor',
+  ManageRoles: 'Gestionar roles',
+  ManageChannels: 'Gestionar canales',
+  BanMembers: 'Banear miembros',
+  KickMembers: 'Expulsar miembros',
+  ModerateMembers: 'Moderar miembros',
+  ManageMessages: 'Gestionar mensajes',
+  ManageWebhooks: 'Gestionar webhooks',
+  ManageThreads: 'Gestionar hilos',
+  ManageNicknames: 'Gestionar apodos',
+  MuteMembers: 'Silenciar miembros',
+  DeafenMembers: 'Ensordecer miembros',
+  MoveMembers: 'Mover miembros',
 };
 
 const permissionNames = Object.fromEntries(
@@ -559,7 +572,7 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           ? result.detail
               .replace('No hay bots adicionales.', 'No hay bots adicionales.')
               .replace(
-                /Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members/g,
+                /Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members|ManageGuild|ManageRoles|ManageChannels|BanMembers|KickMembers|ModerateMembers|ManageMessages|ManageWebhooks|ManageThreads|ManageNicknames|MuteMembers|DeafenMembers|MoveMembers/g,
                 (permission) => permissionLabels[permission] ?? permission,
               )
               .replace('no permissions', 'sin permisos')
