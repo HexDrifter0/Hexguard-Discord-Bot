@@ -14,7 +14,8 @@ describe('StaleSettingsCache', () => {
     const load = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
     expect(await cache.get('g', load, 1_000)).toBe(1);
     expect(await cache.get('g', load, 1_150)).toBe(1);
-    await vi.waitFor(async () => expect(await cache.get('g', load, 1_200)).toBe(2));
+    await vi.waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    expect(await cache.get('g', load)).toBe(2);
     expect(load).toHaveBeenCalledTimes(2);
   });
   it('deduplicates concurrent initial loads', async () => {

@@ -27,8 +27,8 @@ describe('MessageFloodMonitor', () => {
   it('detects bot-authored floods and three @everyone messages within thirty seconds', () => {
     const monitor = new MessageFloodMonitor();
     for (let i = 0; i < 5; i++)
-      expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
-    expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'rate', count: 6 });
+      expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b' + i, content: 'bot-' + i }), DEFAULT_MESSAGE_FLOOD, 1_000 + i * 500)).toBeNull();
+    expect(monitor.record(message({ isBot: true, authorId: 'bot', messageId: 'b5', content: 'bot-5' }), DEFAULT_MESSAGE_FLOOD, 3_500)).toMatchObject({ kind: 'rate', count: 6 });
     const botMention = new MessageFloodMonitor();
     expect(botMention.record(message({ isBot: true, mentionEveryone: true }), DEFAULT_MESSAGE_FLOOD, 1_000)).toMatchObject({
       kind: 'automod-abuse',
