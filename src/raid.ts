@@ -71,3 +71,23 @@ export async function persistSnapshotsBeforeMutation<T>(
   await persist();
   return mutate();
 }
+
+export async function mutateWithRollback<T>(
+  mutate: () => Promise<T>,
+  rollback: () => Promise<string[]>,
+): Promise<T> {
+  try {
+    return await mutate();
+  } catch (error) {
+    const failures = await rollback();
+    if (failures.length) {
+      throw new Error(
+        'Rollback incomplete: ' +
+          failures.join('; ') +
+          '. ' +
+          (error instanceof Error ? error.message : 'Unexpected error'),
+      );
+    }
+    throw error;
+  }
+}
