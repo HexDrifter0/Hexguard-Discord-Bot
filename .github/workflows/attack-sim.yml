@@ -14,9 +14,17 @@ on:
           - admin-grant
           - webhook
           - ban
+          - raid-flood
+          - raid-mentions
+          - raid-links
+          - raid-webhook
+          - ghost-ping
+          - raid
+          - nuke
+          - cleanup
           - all
       ids:
-        description: Six comma-separated Test Lab member IDs (required for ban/all)
+        description: Six comma-separated Test Lab member IDs (required only for ban; optional for aggregate runs)
         required: false
         type: string
 
