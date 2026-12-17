@@ -615,6 +615,34 @@ function rowsForFixes(actions: FixAction[], token: string) {
   }
   return rows;
 }
+function formatFixError(error: unknown, spanish: boolean) {
+  const message = error instanceof Error ? error.message : 'Unexpected error';
+  const translations: Record<string, string> = {
+    'El canal de registro ya no existe o no admite mensajes.':
+      'The log channel no longer exists or cannot receive messages.',
+    'El ajuste cambió desde la vista previa. Ejecuta /fix de nuevo.':
+      'The setting changed after the preview. Run /fix again.',
+    'El rol ya no existe.': 'The role no longer exists.',
+    'Protección: no se pueden retirar permisos de un rol asignado al propietario.':
+      'Safety guard: permissions cannot be removed from a role assigned to the server owner.',
+    'El rol ya no cumple el umbral de alcance amplio; vuelve a ejecutar /fix.':
+      'The role no longer meets the broad-reach threshold. Run /fix again.',
+    'Los permisos ya cambiaron desde la vista previa. Ejecuta /fix de nuevo.':
+      'Permissions changed after the preview. Run /fix again.',
+    'El bot ya no puede gestionar este rol.': 'The bot can no longer manage this role.',
+  };
+  if (spanish) {
+    const englishToSpanish = Object.fromEntries(
+      Object.entries(translations).map(([es, en]) => [en, es]),
+    );
+    return englishToSpanish[message] ?? message;
+  }
+  return translations[message] ??
+    (/[áéíóúñ¿¡]/i.test(message)
+      ? 'The change could not be completed safely. Run /fix again and review the current server state.'
+      : message);
+}
+
 async function handleFixButton(i: ButtonInteraction) {
   if (!i.inGuild() || !i.guild) return;
   const parts = i.customId.split(':');
@@ -622,7 +650,7 @@ async function handleFixButton(i: ButtonInteraction) {
   const token = parts[2];
   if (!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
     await i.reply({
-      content: i.locale.toLowerCase().startsWith('es')
+      content: i.locale === 'es-ES'
         ? 'Necesitas el permiso Gestionar servidor.'
         : 'You need the Manage Server permission.',
       flags: MessageFlags.Ephemeral,
@@ -640,7 +668,7 @@ async function handleFixButton(i: ButtonInteraction) {
     ) {
       pendingFixes.delete(token);
       await i.reply({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? 'La sesión ha caducado por reinicio o vencimiento. Ejecuta /fix de nuevo.'
           : 'This session expired after a restart or timeout. Run /fix again.',
         flags: MessageFlags.Ephemeral,
@@ -652,7 +680,7 @@ async function handleFixButton(i: ButtonInteraction) {
       await i.reply({ content: 'La acción ya no está disponible.', flags: MessageFlags.Ephemeral });
       return;
     }
-    const spanish = i.locale.toLowerCase().startsWith('es');
+    const spanish = i.locale === 'es-ES';
     if (
       action.kind === 'role-permissions' &&
       action.requiresDoubleConfirmation &&
@@ -722,7 +750,7 @@ async function handleFixButton(i: ButtonInteraction) {
     }
     pendingFixes.delete(token);
     await i.update({
-      content: i.locale.toLowerCase().startsWith('es')
+      content: i.locale === 'es-ES'
         ? 'Cancelado. No se ha cambiado nada.'
         : 'Cancelled. No server changes were made.',
       components: [],
@@ -739,7 +767,7 @@ async function handleFixButton(i: ButtonInteraction) {
     ) {
       pendingFixes.delete(token);
       await i.reply({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? 'La sesión ha caducado por reinicio o vencimiento. Ejecuta /fix de nuevo.'
           : 'This session expired after a restart or timeout. Run /fix again.',
         flags: MessageFlags.Ephemeral,
@@ -769,7 +797,7 @@ async function handleFixButton(i: ButtonInteraction) {
         applied,
         createdAt: Date.now(),
       });
-      let logStatus = i.locale.toLowerCase().startsWith('es')
+      let logStatus = i.locale === 'es-ES'
         ? 'Registrado en <#' + pending.logChannelId + '>.'
         : 'Logged in <#' + pending.logChannelId + '>.';
       try {
@@ -777,7 +805,7 @@ async function handleFixButton(i: ButtonInteraction) {
           embeds: [
             new EmbedBuilder()
               .setTitle(
-                i.locale.toLowerCase().startsWith('es')
+                i.locale === 'es-ES'
                   ? 'Hexguard · cambio aplicado'
                   : 'Hexguard · change applied',
               )
@@ -785,11 +813,11 @@ async function handleFixButton(i: ButtonInteraction) {
                 '**' +
                   applied.title +
                   '**\n' +
-                  (i.locale.toLowerCase().startsWith('es') ? 'Autor' : 'Actor') +
+                  (i.locale === 'es-ES' ? 'Autor' : 'Actor') +
                   ': <@' +
                   i.user.id +
                   '>\n' +
-                  (i.locale.toLowerCase().startsWith('es')
+                  (i.locale === 'es-ES'
                     ? 'Acción reversible registrada.'
                     : 'Reversible action recorded.'),
               )
@@ -798,16 +826,16 @@ async function handleFixButton(i: ButtonInteraction) {
           ],
         });
       } catch {
-        logStatus = i.locale.toLowerCase().startsWith('es')
+        logStatus = i.locale === 'es-ES'
           ? 'El cambio se aplicó, pero no se pudo enviar el registro.'
           : 'The change was applied, but the log message could not be delivered.';
       }
       const undo = new ButtonBuilder()
         .setCustomId('fix:undo:' + undoToken)
-        .setLabel(i.locale.toLowerCase().startsWith('es') ? 'Deshacer cambio' : 'Undo change')
+        .setLabel(i.locale === 'es-ES' ? 'Deshacer cambio' : 'Undo change')
         .setStyle(ButtonStyle.Secondary);
       await i.message.edit({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? '**Cambio aplicado.**\n' +
             applied.title +
             '\n' +
@@ -823,10 +851,10 @@ async function handleFixButton(i: ButtonInteraction) {
     } catch (error) {
       await i.message.edit({
         content:
-          (i.locale.toLowerCase().startsWith('es')
+          (i.locale === 'es-ES'
             ? '**No se completó ningún cambio.** '
             : '**No change completed.** ') +
-          (error instanceof Error ? error.message : 'Unexpected error'),
+          formatFixError(error, i.locale === 'es-ES'),
         components: [],
       });
     }
@@ -842,7 +870,7 @@ async function handleFixButton(i: ButtonInteraction) {
     ) {
       pendingUndos.delete(token);
       await i.reply({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? 'La sesión para deshacer caducó por reinicio o vencimiento. Ejecuta /fix de nuevo.'
           : 'The undo session expired after a restart or timeout. Run /fix again.',
         flags: MessageFlags.Ephemeral,
@@ -854,7 +882,7 @@ async function handleFixButton(i: ButtonInteraction) {
       !i.memberPermissions.has(PermissionFlagsBits.ManageRoles)
     ) {
       await i.reply({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? 'Necesitas Gestionar roles para deshacer este cambio.'
           : 'You need Manage Roles to undo this change.',
         flags: MessageFlags.Ephemeral,
@@ -866,7 +894,7 @@ async function handleFixButton(i: ButtonInteraction) {
       const log = await getFixLogChannel(i.guild, pending.logChannelId);
       await undoFixAction(i.guild, pending.applied, i.user.id);
       pendingUndos.delete(token);
-      let logStatus = i.locale.toLowerCase().startsWith('es')
+      let logStatus = i.locale === 'es-ES'
         ? 'La reversión quedó registrada.'
         : 'The reversal was logged.';
       try {
@@ -874,7 +902,7 @@ async function handleFixButton(i: ButtonInteraction) {
           embeds: [
             new EmbedBuilder()
               .setTitle(
-                i.locale.toLowerCase().startsWith('es')
+                i.locale === 'es-ES'
                   ? 'Hexguard · cambio revertido'
                   : 'Hexguard · change reverted',
               )
@@ -884,12 +912,12 @@ async function handleFixButton(i: ButtonInteraction) {
           ],
         });
       } catch {
-        logStatus = i.locale.toLowerCase().startsWith('es')
+        logStatus = i.locale === 'es-ES'
           ? 'El cambio se revirtió, pero no se pudo enviar el registro.'
           : 'The change was reverted, but the log message could not be delivered.';
       }
       await i.message.edit({
-        content: i.locale.toLowerCase().startsWith('es')
+        content: i.locale === 'es-ES'
           ? '**Cambio revertido:** ' + pending.applied.title + '\n' + logStatus
           : '**Change reverted:** ' + pending.applied.title + '\n' + logStatus,
         components: [],
@@ -897,7 +925,7 @@ async function handleFixButton(i: ButtonInteraction) {
     } catch (error) {
       await i.message.edit({
         content:
-          (i.locale.toLowerCase().startsWith('es')
+          (i.locale === 'es-ES'
             ? '**No se pudo deshacer.** '
             : '**Could not undo.** ') +
           (error instanceof Error ? error.message : 'Unexpected error'),
