@@ -247,6 +247,23 @@ describe('Anti-nuke dashboard validation', () => {
     },
   } as never;
 
+  it('defaults rollback mode to cleanup and restore and validates explicit modes', () => {
+    const base = {
+      enabled: false, logChannelId: null,
+      channelDeleteThreshold: 3, channelCreateThreshold: 5,
+      roleDeleteThreshold: 3, roleCreateThreshold: 5,
+      banKickThreshold: 5, windowSeconds: 60, cooldownSeconds: 60,
+      trustedUserIds: [], trustedRoleIds: [], actionsEnabled: false,
+      dryRun: true, responseAction: 'none', quarantineRoleId: null, timeoutMinutes: 60,
+    };
+    expect(validateAntiNukeSettings(base, guild).value).toMatchObject({
+      rollbackMode: 'cleanup_and_restore',
+    });
+    expect(validateAntiNukeSettings({ ...base, rollbackMode: 'cleanup' }, guild).value)
+      .toMatchObject({ rollbackMode: 'cleanup' });
+    expect(validateAntiNukeSettings({ ...base, rollbackMode: 'unsafe' }, guild)).toHaveProperty('error');
+  });
+
   it('accepts bounded settings and removes the owner from the explicit trust list', () => {
     const result = validateAntiNukeSettings(
       {
