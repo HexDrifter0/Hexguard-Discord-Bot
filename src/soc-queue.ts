@@ -91,7 +91,9 @@ export function buildSocQueueMetricsEmbed(
         inline: true,
       },
       {
-        name: spanish ? 'Resueltos (45 días)' : 'Resolved (45 days)',
+        name: spanish
+          ? 'Resueltos (' + SOC_QUEUE_RETENTION_DAYS + ' días)'
+          : 'Resolved (' + SOC_QUEUE_RETENTION_DAYS + ' days)',
         value: String(metrics.resolved),
         inline: true,
       },
