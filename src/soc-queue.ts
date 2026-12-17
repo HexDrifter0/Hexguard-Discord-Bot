@@ -78,7 +78,9 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
       const settings = await getTicketSettings(i.guild.id);
       const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
       if (panelChannelIds.includes(channel.id)) {
-        await i.editReply('Use a separate channel; ticket intake panels must remain visible to members.');
+        await i.editReply(
+          'Use a separate channel; ticket intake panels must remain visible to members.',
+        );
         return true;
       }
       if (!settings.staff_role_ids.length) {
@@ -123,7 +125,9 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
     const settings = await getTicketSettings(i.guild.id);
     await i.editReply(
       settings.soc_queue_channel_id
-        ? 'Private SOC queue: <#' + settings.soc_queue_channel_id + '>\nNew security-report tickets are mirrored there.'
+        ? 'Private SOC queue: <#' +
+            settings.soc_queue_channel_id +
+            '>\nNew security-report tickets are mirrored there.'
         : 'Private SOC queue is not configured.',
     );
   } catch (error) {
@@ -182,24 +186,15 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
     }
     const bot = i.guild.members.me ?? (await i.guild.members.fetchMe());
     if (
-      !bot.permissions.has([
-        PermissionFlagsBits.ManageChannels,
-        PermissionFlagsBits.ManageRoles,
-      ])
+      !bot.permissions.has([PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageRoles])
     ) {
       throw new Error('Hexguard needs Manage Channels and Manage Roles.');
     }
-    const roles = await Promise.all(
-      settings.staff_role_ids.map((id) => i.guild!.roles.fetch(id)),
-    );
+    const roles = await Promise.all(settings.staff_role_ids.map((id) => i.guild!.roles.fetch(id)));
     if (roles.some((role) => !role || role.id === i.guild!.id || role.managed)) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
     }
-    const allowedIds = new Set([
-      i.guild.id,
-      bot.id,
-      ...settings.staff_role_ids,
-    ]);
+    const allowedIds = new Set([i.guild.id, bot.id, ...settings.staff_role_ids]);
     for (const overwrite of channel.permissionOverwrites.cache.values()) {
       if (!allowedIds.has(overwrite.id)) {
         await channel.permissionOverwrites.edit(overwrite.id, { ViewChannel: false });
@@ -240,18 +235,12 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
   }
 }
 
-export async function publishSocQueueTicket(
-  guild: Guild,
-  ticket: TicketCase,
-  spanish = false,
-) {
+export async function publishSocQueueTicket(guild: Guild, ticket: TicketCase, spanish = false) {
   if (ticket.department_key !== 'report') return;
   try {
     const settings = await getTicketSettings(guild.id);
     if (!settings.soc_queue_channel_id) return;
-    const channel = await guild.channels
-      .fetch(settings.soc_queue_channel_id)
-      .catch(() => null);
+    const channel = await guild.channels.fetch(settings.soc_queue_channel_id).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) return;
     const message = await (channel as TextChannel).send({
       embeds: [queueEmbed(ticket, spanish)],
@@ -270,9 +259,7 @@ export async function syncSocQueueTicket(guild: Guild, ticketId: number) {
     if (!ticket?.queue_message_id) return;
     const settings = await getTicketSettings(guild.id);
     if (!settings.soc_queue_channel_id) return;
-    const channel = await guild.channels
-      .fetch(settings.soc_queue_channel_id)
-      .catch(() => null);
+    const channel = await guild.channels.fetch(settings.soc_queue_channel_id).catch(() => null);
     if (!channel || channel.type !== ChannelType.GuildText) return;
     const message = await (channel as TextChannel).messages
       .fetch(ticket.queue_message_id)
@@ -315,3 +302,4 @@ async function setSocQueueChannel(guildId: string, channelId: string | null) {
     throw new Error('Could not save SOC queue settings (' + response.status + ').');
   }
 }
+
