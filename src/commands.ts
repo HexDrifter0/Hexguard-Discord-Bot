@@ -726,15 +726,9 @@ export const joinGateCommand = new SlashCommandBuilder()
       ),
   )
   .addSubcommand((s) =>
-    s
-      .setName('off')
-      .setDescription('Disable Join Gate and remove Pending from members'),
+    s.setName('off').setDescription('Disable Join Gate and remove Pending from members'),
   )
-  .addSubcommand((s) =>
-    s
-      .setName('status')
-      .setDescription('Show Join Gate configuration'),
-  );
+  .addSubcommand((s) => s.setName('status').setDescription('Show Join Gate configuration'));
 
 export const commands = [
   joinGateCommand,
