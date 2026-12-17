@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+
+// Regression coverage for the original ephemeral response and its reversible follow-up.
 describe('/fix interaction response and dashboard history', () => {
   const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
   const start = source.indexOf('async function handleFixButton');
