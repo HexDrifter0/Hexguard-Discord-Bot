@@ -150,8 +150,11 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : 'Every bot is another account with permissions and a token that could be exposed.'
           : result.detail;
       if (result.fixHint)
-        result.fixHint =
-          locale === 'es'
+        result.fixHint = purpose
+          ? locale === 'es'
+            ? 'Quédate con uno y desactiva esas funciones en los demás.'
+            : 'Keep one and disable those features on the others.'
+          : locale === 'es'
             ? 'Expulsa los bots que no hayas utilizado durante el último mes.'
             : 'Remove bots that have not been used in the last month.';
       break;
@@ -427,7 +430,10 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         : locale === 'es'
           ? 'No se detectan roles de bots por encima del equipo'
           : 'No bot roles above staff detected';
-      result.detail = result.detail;
+      if (!count)
+        result.detail = locale === 'es'
+          ? 'No se detectan roles de bots por encima del equipo.'
+          : 'No bot roles above staff were detected.';
       if (result.fixHint)
         result.fixHint =
           locale === 'es'
