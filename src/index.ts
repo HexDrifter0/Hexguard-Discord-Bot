@@ -114,7 +114,7 @@ const intents = [
   GatewayIntentBits.DirectMessages,
 ];
 if (presences) intents.push(GatewayIntentBits.GuildPresences);
-const client = new Client({ intents, partials: [Partials.Channel] });
+const client = new Client({ intents, partials: [Partials.Channel, Partials.Message] });
 const ghostPingMonitor = new GhostPingMonitor();
 const ghostPingAlertBatches = new Map<string, { snapshots: ReturnType<GhostPingMonitor['take']>[]; timer: ReturnType<typeof setTimeout> }>();
 process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
@@ -1799,9 +1799,11 @@ client.on(Events.InteractionCreate, async (i) => {
       }
       if (subcommand === 'off') {
         ghostPingMonitor.disable(guild.id);
-        const batch = ghostPingAlertBatches.get(guild.id);
-        if (batch) clearTimeout(batch.timer);
-        ghostPingAlertBatches.delete(guild.id);
+        for (const [key, batch] of ghostPingAlertBatches) {
+          if (!key.startsWith(guild.id + ':')) continue;
+          clearTimeout(batch.timer);
+          ghostPingAlertBatches.delete(key);
+        }
         await i.editReply(spanish ? 'Detección de ghost pings desactivada.' : 'Ghost Ping detection disabled.');
         return;
       }
