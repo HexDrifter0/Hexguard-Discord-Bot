@@ -582,7 +582,9 @@ export async function restoreIncidentStructure(
       if ('topic' in channel) edit.topic = wanted.topic;
       if ('rateLimitPerUser' in channel) edit.rateLimitPerUser = wanted.slowmode;
       if ('setParent' in channel) {
-        edit.parent = wanted.parent_id ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id) : null;
+        edit.parent = wanted.parent_id
+          ? (channelMap.get(wanted.parent_id) ?? wanted.parent_id)
+          : null;
       }
       await (
         channel as unknown as { edit: (options: Record<string, unknown>) => Promise<unknown> }
