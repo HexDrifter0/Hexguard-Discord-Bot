@@ -1,4 +1,4 @@
-import { BUILD_INFO } from './build-info.js';
+import { BUILD_INFO, runtimeStatus } from './build-info.js';
 import { randomBytes } from 'node:crypto';
 import {
   claimEarlySupporterSlot,
@@ -65,6 +65,7 @@ import {
   getTemporaryTrustedExpiry,
   classifyAntiNukeEntry,
   isAntiNukeTrusted,
+  isSelfAction,
 } from './antinuke.js';
 import { filterFindings, runAudit } from './audit.js';
 import { buildAuditPages } from './embed.js';
@@ -310,6 +311,7 @@ function scheduleAntiNukeOwnerReminder(
 
 client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
   try {
+    if (isSelfAction(entry.executorId, guild.client.user?.id)) return;
     const classification = classifyAntiNukeEntry(entry, guild);
     if (!classification) return;
     void recordCounterBaselineEvent(guild.id, classification.kind).catch((error) => {
@@ -321,7 +323,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     const executorId = entry.executorId;
     if (
       !executorId ||
-      isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds, !testMode)
+      isAntiNukeTrusted(executorId, guild.ownerId, settings.trustedUserIds, !testMode, guild.client.user?.id)
     )
       return;
     const executor = await guild.members.fetch(executorId).catch(() => null);

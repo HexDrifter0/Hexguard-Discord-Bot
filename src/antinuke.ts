@@ -154,14 +154,24 @@ export function classifyAntiNukeEntry(
   }
 }
 
+export function isSelfAction(
+  actorId: string | null | undefined,
+  selfId: string | null | undefined,
+): boolean {
+  return Boolean(actorId && selfId && actorId === selfId);
+}
+
 export function isAntiNukeTrusted(
   executorId: string,
   ownerId: string,
   trustedUserIds: string[],
   ownerExempt = true,
+  selfId?: string | null,
 ): boolean {
-  if (executorId === ownerId) return ownerExempt;
-  return trustedUserIds.includes(executorId);
+  return (
+    isSelfAction(executorId, selfId) ||
+    (executorId === ownerId ? ownerExempt : trustedUserIds.includes(executorId))
+  );
 }
 
 export class AntiNukeWindow {

@@ -6,6 +6,7 @@ import {
   buildAntiNukeEmbed,
   classifyAntiNukeEntry,
   isAntiNukeTrusted,
+  isSelfAction,
   validateAntiNukeSettings,
 } from '../src/antinuke.js';
 
@@ -154,6 +155,14 @@ describe('Anti-nuke rolling thresholds and cooldown', () => {
     expect(isAntiNukeTrusted('owner', 'owner', ['owner'], false)).toBe(false);
     expect(isAntiNukeTrusted('owner', 'owner', ['owner'], true)).toBe(true);
     expect(isAntiNukeTrusted('trusted', 'owner', ['trusted'], false)).toBe(true);
+  });
+
+  it('always excludes Hexguard itself, including during owner-inclusive test mode', () => {
+    expect(isSelfAction('hexguard', 'hexguard')).toBe(true);
+    expect(isSelfAction('owner', 'hexguard')).toBe(false);
+    expect(isAntiNukeTrusted('hexguard', 'owner', [], false, 'hexguard')).toBe(true);
+    expect(isAntiNukeTrusted('owner', 'owner', [], false, 'hexguard')).toBe(false);
+    expect(isAntiNukeTrusted('trusted', 'owner', ['trusted'], false, 'hexguard')).toBe(true);
   });
 
   it('always trusts the owner and configured trusted users', () => {
