@@ -1005,7 +1005,7 @@ async function handleDmMessage(message: import('discord.js').Message) {
     dmSessions.set(message.author.id, { stage: 'consent', createdAt: Date.now() });
     await channel.send({
       content:
-        'Before using the optional AI assistant, confirm that you are **18 or older** and agree that the messages you send for this feature, together with the available /fix action catalogue, will be transmitted to **Google Gemini** to prepare a plan. Hexguard keeps the active session in memory for up to 30 minutes and does not save the DM conversation transcript. Google processes the request under its own API terms. You can decline or send **reset** at any time.',
+        'Before using the optional AI assistant, confirm that you are **18 or older** and agree that the messages you send for this feature, together with the available /fix action catalogue, will be transmitted to **Google Gemini** to prepare a plan. Hexguard keeps the active session in memory for up to 30 minutes and does not save the DM conversation transcript. Google processes the request under its API terms; with unpaid services, Google may use prompts and responses to improve products and human reviewers may review them. Do not submit sensitive or confidential information. The operator must use Paid Services where Google requires them. You can decline or send **reset** at any time.',
       components: [new ActionRowBuilder<ButtonBuilder>().addComponents(accept, decline)],
     });
     return;
