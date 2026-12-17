@@ -1918,7 +1918,7 @@ export function startDashboardServer(
               });
               json(res, 409, {
                 error:
-                  'Security settings changed after the preview. Review a fresh preview before confirming.',
+                  'Settings changed after the preview. Review a fresh preview before confirming.',
                 changed,
               });
               return;
