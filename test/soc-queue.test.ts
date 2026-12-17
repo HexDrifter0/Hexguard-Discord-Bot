@@ -8,7 +8,11 @@ import {
   SOC_QUEUE_RETENTION_DAYS,
   type TicketCase,
 } from '../src/tickets.js';
-import { buildSocQueueCaseEmbed, buildSocQueueMetricsEmbed } from '../src/soc-queue.js';
+import {
+  buildSocQueueCaseEmbed,
+  buildSocQueueMetricsEmbed,
+  buildSocQueueStaffRolesSetupMessage,
+} from '../src/soc-queue.js';
 
 describe('private SOC queue access policy', () => {
   it('allows only Hexguard and configured staff roles, never @everyone or ordinary members', () => {
