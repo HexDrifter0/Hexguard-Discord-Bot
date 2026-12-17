@@ -419,35 +419,65 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         : 'Review channel overwrites and grant View Channel and Send Messages only to authorised roles.';
       break;
     }
-    case 'community-settings':
-      result.title = locale === 'es' ? 'Funciones de Comunidad activadas' : 'Community features enabled';
-      result.detail = locale === 'es' ? 'Las funciones de Comunidad están activadas.' : 'Community features are enabled.';
+    case 'community-settings': {
+      const recommendation = result.title.includes('Recomendación');
+      result.title = recommendation
+        ? locale === 'es' ? 'Recomendación: valorar las funciones de Comunidad' : 'Recommendation: consider Community features'
+        : locale === 'es' ? 'Funciones de Comunidad activadas' : 'Community features enabled';
+      result.detail = recommendation
+        ? locale === 'es' ? 'La Comunidad es opcional; no activarla no constituye un riesgo de seguridad.' : 'Community features are optional; not enabling them is not a security risk.'
+        : locale === 'es' ? 'Las funciones de Comunidad están activadas.' : 'Community features are enabled.';
       break;
-    case 'rules-channel':
-      result.title = locale === 'es' ? 'Canal de reglas configurado' : 'Rules channel configured';
-      result.detail = locale === 'es' ? 'Hay un canal de reglas configurado.' : 'A rules channel is configured.';
+    }
+    case 'rules-channel': {
+      const recommendation = result.title.includes('Recomendación');
+      result.title = recommendation
+        ? locale === 'es' ? 'Recomendación: configurar un canal de reglas' : 'Recommendation: configure a rules channel'
+        : locale === 'es' ? 'Canal de reglas configurado' : 'Rules channel configured';
+      result.detail = recommendation
+        ? locale === 'es' ? 'Un canal de reglas orienta a los miembros; su ausencia no es un riesgo técnico.' : 'A rules channel helps guide members; its absence is not a technical risk.'
+        : locale === 'es' ? 'Hay un canal de reglas configurado.' : 'A rules channel is configured.';
       break;
-    case 'updates-channel':
-      result.title = locale === 'es' ? 'Canal de actualizaciones configurado' : 'Updates channel configured';
-      result.detail = locale === 'es' ? 'Hay un canal de actualizaciones configurado.' : 'An updates channel is configured.';
+    }
+    case 'updates-channel': {
+      const recommendation = result.title.includes('Recomendación');
+      result.title = recommendation
+        ? locale === 'es' ? 'Recomendación: configurar un canal de novedades' : 'Recommendation: configure an updates channel'
+        : locale === 'es' ? 'Canal de actualizaciones configurado' : 'Updates channel configured';
+      result.detail = recommendation
+        ? locale === 'es' ? 'El canal de novedades es opcional; su ausencia no es un riesgo de seguridad.' : 'An updates channel is optional; its absence is not a security risk.'
+        : locale === 'es' ? 'Hay un canal de actualizaciones configurado.' : 'An updates channel is configured.';
       break;
-    case 'system-channel':
-      result.title = locale === 'es' ? 'Canal del sistema configurado' : 'System channel configured';
-      result.detail = locale === 'es' ? 'Hay un canal del sistema configurado.' : 'A system channel is configured.';
+    }
+    case 'system-channel': {
+      const recommendation = result.title.includes('Recomendación');
+      result.title = recommendation
+        ? locale === 'es' ? 'Recomendación: configurar un canal del sistema' : 'Recommendation: configure a system channel'
+        : locale === 'es' ? 'Canal del sistema configurado' : 'System channel configured';
+      result.detail = recommendation
+        ? locale === 'es' ? 'El canal del sistema es opcional; su ausencia no es un riesgo de seguridad.' : 'A system channel is optional; its absence is not a security risk.'
+        : locale === 'es' ? 'Hay un canal del sistema configurado.' : 'A system channel is configured.';
       break;
-    case 'afk-timeout':
-      result.title = locale === 'es' ? 'Tiempo AFK razonable' : 'Reasonable AFK timeout';
+    }
+    case 'afk-timeout': {
+      const recommendation = result.title.includes('Recomendación');
+      result.title = recommendation
+        ? locale === 'es' ? 'Recomendación: revisar el tiempo AFK' : 'Recommendation: review the AFK timeout'
+        : locale === 'es' ? 'Tiempo AFK razonable' : 'Reasonable AFK timeout';
       result.detail = locale === 'es'
         ? 'El tiempo AFK es una preferencia operativa, no un riesgo de seguridad.'
         : 'The AFK timeout is an operational preference, not a security risk.';
       break;
+    }
     case 'bot-inventory': {
       const count = result.title.match(/^(\d+) bots instalados e inventariados$/)?.[1] ?? '0';
       result.title = locale === 'es'
         ? count + ' bots instalados e inventariados'
         : count + ' bots installed and inventoried';
       result.detail = locale === 'es'
-        ? result.detail.replace('sin permisos de rol', 'sin permisos de rol').replace('No hay bots adicionales.', 'No hay bots adicionales.')
+        ? result.detail.replace('No hay bots adicionales.', 'No hay bots adicionales.')
+          .replace(/Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members/g, (permission) => permissionLabels[permission] ?? permission)
+          .replace('no permissions', 'sin permisos')
         : result.detail.replace('sin permisos de rol', 'no role permissions').replace('No hay bots adicionales.', 'No additional bots.');
       break;
     }
