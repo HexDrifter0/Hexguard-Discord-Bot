@@ -5,6 +5,7 @@ import {
   isLockdownExpired,
   isRaidThresholdReached,
   isRaidCommandCooldownExempt,
+  mutateWithRollback,
   NewAccountAlertBatch,
   persistSnapshotsBeforeMutation,
   RaidJoinWindow,
@@ -56,6 +57,32 @@ describe('Raid Mode operational safeguards', () => {
       persistSnapshotsBeforeMutation(async () => { throw new Error('database unavailable'); }, mutate),
     ).rejects.toThrow('database unavailable');
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it('rolls back every saved snapshot when a channel mutation fails partway through', async () => {
+    const order: string[] = [];
+    await expect(
+      mutateWithRollback(
+        async () => {
+          order.push('channel-1');
+          throw new Error('channel-2 permission update failed');
+        },
+        async () => {
+          order.push('restore-all-snapshots');
+          return [];
+        },
+      ),
+    ).rejects.toThrow('channel-2 permission update failed');
+    expect(order).toEqual(['channel-1', 'restore-all-snapshots']);
+  });
+
+  it('keeps an incomplete rollback distinguishable for startup recovery', async () => {
+    await expect(
+      mutateWithRollback(
+        async () => { throw new Error('channel update failed'); },
+        async () => ['channel-2: missing permissions'],
+      ),
+    ).rejects.toThrow('Rollback incomplete: channel-2: missing permissions');
   });
 
   it('batches new-account alerts to 20 IDs while retaining the full count', () => {
