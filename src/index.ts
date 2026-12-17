@@ -1405,7 +1405,15 @@ client.on(Events.InteractionCreate, async (i) => {
       }
       const expiresAt = getTemporaryTrustedExpiry();
       const added = await addAntiNukeTrustedUser(record.guild_id, record.executor_id, expiresAt);
-      if (!added) {
+      if (added === 'permanent') {
+        await i.update({
+          content: 'This actor is already permanently trusted. No change was made.',
+          embeds: i.message.embeds,
+          components: [],
+        });
+        return;
+      }
+      if (added === 'error') {
         await i.reply({
           content: 'The temporary trusted entry could not be saved. No change was made.',
           flags: MessageFlags.Ephemeral,
