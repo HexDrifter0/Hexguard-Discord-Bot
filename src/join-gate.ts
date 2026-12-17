@@ -106,10 +106,7 @@ function verificationRow(guildId: string) {
 
 function isTextChannel(channel: unknown): channel is TextChannel {
   return (
-    !!channel &&
-    typeof channel === 'object' &&
-    'send' in channel &&
-    'permissionsFor' in channel
+    !!channel && typeof channel === 'object' && 'send' in channel && 'permissionsFor' in channel
   );
 }
 
@@ -135,9 +132,7 @@ async function alertTimeout(member: GuildMember, settings: Settings) {
 
 async function processTimeouts(client: Client) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
-  const settingsRows = (await db(
-    'join_gate_settings?enabled=eq.true&select=*',
-  )) as Settings[];
+  const settingsRows = (await db('join_gate_settings?enabled=eq.true&select=*')) as Settings[];
   for (const settings of settingsRows) {
     const cutoff = new Date(Date.now() - settings.timeout_minutes * 60_000).toISOString();
     const pending = (await db(
@@ -159,9 +154,9 @@ async function processTimeouts(client: Client) {
       if (settings.kick_on_timeout && member.id !== guild.ownerId) {
         const bot = guild.members.me ?? (await guild.members.fetchMe());
         if (bot.permissions.has(PermissionFlagsBits.KickMembers) && member.kickable) {
-          await member.kick('Join Gate verification timeout (explicit opt-in)').catch(
-            () => undefined,
-          );
+          await member
+            .kick('Join Gate verification timeout (explicit opt-in)')
+            .catch(() => undefined);
         }
       }
       await db(
@@ -204,9 +199,7 @@ export function registerJoinGate(client: Client) {
       await addPending(member.guild.id, member.id);
       await channel.send({
         content:
-          '<@' +
-          member.id +
-          '> — welcome. Press the button below to verify your membership.',
+          '<@' + member.id + '> — welcome. Press the button below to verify your membership.',
         components: [verificationRow(member.guild.id)],
         allowedMentions: { users: [member.id] },
       });
@@ -274,8 +267,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
       const channel = await guild.channels.fetch(channelOption.id).catch(() => null);
       if (
         !channel ||
-        (channel.type !== ChannelType.GuildText &&
-          channel.type !== ChannelType.GuildAnnouncement)
+        (channel.type !== ChannelType.GuildText && channel.type !== ChannelType.GuildAnnouncement)
       ) {
         await i.editReply(spanish ? 'Selecciona un canal de texto.' : 'Choose a text channel.');
         return true;
@@ -305,11 +297,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
           reason: 'Join Gate Pending verification role',
         });
       }
-      if (
-        role.id === guild.id ||
-        role.managed ||
-        bot.roles.highest.comparePositionTo(role) <= 0
-      ) {
+      if (role.id === guild.id || role.managed || bot.roles.highest.comparePositionTo(role) <= 0) {
         await i.editReply('The Pending role must be a normal, manageable role below Hexguard.');
         return true;
       }
@@ -320,12 +308,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         return true;
       }
       const permissions = channel.permissionsFor(bot);
-      if (
-        !permissions?.has([
-          PermissionFlagsBits.ViewChannel,
-          PermissionFlagsBits.SendMessages,
-        ])
-      ) {
+      if (!permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages])) {
         await i.editReply(
           'Hexguard needs View Channel and Send Messages in the verification channel.',
         );
@@ -409,4 +392,3 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
     );
   }
   return true;
-}
