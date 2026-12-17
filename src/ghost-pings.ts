@@ -44,12 +44,12 @@ export class GhostPingMonitor {
     const roleIds = [...new Set(metadata.roleIds)];
     if (!userIds.length && !roleIds.length && !metadata.mentionEveryone) return false;
 
+    this.pruneGuild(metadata.guildId, now);
     let guildSnapshots = this.snapshots.get(metadata.guildId);
     if (!guildSnapshots) {
       guildSnapshots = new Map();
       this.snapshots.set(metadata.guildId, guildSnapshots);
     }
-    this.pruneGuild(metadata.guildId, now);
     guildSnapshots.set(metadata.messageId, {
       messageId: metadata.messageId,
       channelId: metadata.channelId,
