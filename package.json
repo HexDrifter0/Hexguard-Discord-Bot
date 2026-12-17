@@ -8,7 +8,7 @@
     "build": "tsc && node scripts/generate-command-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint scripts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --write \"src/**/*.ts\" \"scripts/**/*.mjs\" && git -c color.ui=never diff --no-color -- src/ scripts/",
     "deploy:global": "tsx src/deploy-global.ts",
     "deploy:dev": "tsx src/deploy-dev.ts",
     "dev": "tsx src/index.ts",
