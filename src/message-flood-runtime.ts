@@ -51,11 +51,7 @@ async function deleteBurstMessages(
 export function registerMessageFloodProtection(client: Client) {
   client.on(Events.MessageCreate, async (message: Message) => {
     const guild = message.guild;
-    if (
-      !guild ||
-      message.author.id === client.user?.id
-    )
-      return;
+    if (!guild || message.author.id === client.user?.id) return;
     try {
       const settings = await getRaidSettings(guild.id);
       if (!settings.messageFloodEnabled) return;
@@ -110,7 +106,12 @@ export function registerMessageFloodProtection(client: Client) {
         } catch {
           action = 'webhook_delete_failed_permissions_or_api';
         }
-      } else if (!webhook && !message.author.bot && settings.timeoutMinutes > 0 && member?.moderatable) {
+      } else if (
+        !webhook &&
+        !message.author.bot &&
+        settings.timeoutMinutes > 0 &&
+        member?.moderatable
+      ) {
         try {
           await member.timeout(settings.timeoutMinutes * 60_000, 'Hexguard message flood protection');
           action = 'timeout_' + settings.timeoutMinutes + 'm';
