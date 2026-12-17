@@ -431,9 +431,10 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           ? 'No se detectan roles de bots por encima del equipo'
           : 'No bot roles above staff detected';
       if (!count)
-        result.detail = locale === 'es'
-          ? 'No se detectan roles de bots por encima del equipo.'
-          : 'No bot roles above staff were detected.';
+        result.detail =
+          locale === 'es'
+            ? 'No se detectan roles de bots por encima del equipo.'
+            : 'No bot roles above staff were detected.';
       if (result.fixHint)
         result.fixHint =
           locale === 'es'
