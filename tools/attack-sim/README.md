@@ -6,6 +6,7 @@ This is a manual, destructive integration test for the Hexguard Anti-nuke respon
 
 - The bot must be installed in **only** the Hexguard Test Lab guild (`1583030263045431399`). The script aborts unless that is its sole guild and `--guild-id` matches the hard-coded allowlist.
 - Set `ATTACK_SIM_TOKEN` in the environment; never put tokens in arguments or files.
+- The bot needs only Manage Channels, Manage Roles, Manage Webhooks and Ban Members for the selected scenarios; do not grant it Administrator.
 - Run only against the Test Lab. The ban scenario additionally requires six distinct IDs of current members of that guild and immediately attempts to unban each one.
 - Channel deletions are limited to channels created by that run. Role deletions are limited to roles whose names begin with `sim-role-`. Webhooks are named `sim-webhook-N` in `sim-hooks`.
 
