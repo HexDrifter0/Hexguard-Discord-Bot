@@ -18,6 +18,8 @@ import {
   isRaidThresholdReached,
   RaidJoinWindow,
   type RaidSettings,
+  NewAccountAlertBatch,
+  persistSnapshotsBeforeMutation,
 } from './raid.js';
 import {
   getActiveRaidLockdown,
@@ -33,7 +35,8 @@ const LOCKDOWN_MS = 30 * 60 * 1000,
   NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
 const joinWindow = new RaidJoinWindow(),
   alertCooldowns = new Map<string, number>(),
-  unlockTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  unlockTimers = new Map<string, ReturnType<typeof setTimeout>>(),
+  newAccountAlertBatches = new Map<string, { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }>();
 function writable(channel: GuildBasedChannel) {
   return (
     channel.type === ChannelType.GuildText ||
@@ -188,58 +191,68 @@ async function applyLockdown(guild: Guild, actorId: string) {
   const channels = await guild.channels.fetch(),
     snapshots: RaidOverwriteSnapshot[] = [];
   const invitesWereDisabled = guild.features.includes('INVITES_DISABLED');
-  try {
-    for (const channel of channels.values()) {
-      if (!channel || !writable(channel)) continue;
-      const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
-      snapshots.push({
-        channelId: channel.id,
-        existed: Boolean(previous),
-        allow: previous?.allow.bitfield.toString() ?? '0',
-        deny: previous?.deny.bitfield.toString() ?? '0',
-      });
-      await channel.permissionOverwrites.edit(
-        guild.roles.everyone,
-        { SendMessages: false },
-        { reason: 'Hexguard Raid Mode: temporary 30-minute lockdown' },
-      );
-    }
-    if (!invitesWereDisabled) await guild.disableInvites(true);
-    const record: RaidLockdownRecord = {
-      guildId: guild.id,
-      expiresAt: new Date(Date.now() + LOCKDOWN_MS).toISOString(),
-      overwrites: snapshots,
-      invitesWereDisabled,
-      active: true,
-      createdBy: actorId,
-    };
-    await saveRaidLockdown(record);
-    await safeRecordRaidEvent(
-      guild.id,
-      'lockdown.applied',
-      {
-        expiresAt: record.expiresAt,
-        channels: snapshots.length,
-        invitesDisabledByHexguard: !invitesWereDisabled,
-      },
-      actorId,
-    );
-    return record;
-  } catch (error) {
-    const failures = await restoreSnapshots(guild, snapshots);
-    if (!invitesWereDisabled)
-      await guild
-        .disableInvites(false)
-        .catch((e) =>
-          failures.push('invites: ' + (e instanceof Error ? e.message : 'unknown error')),
-        );
-    throw new Error(
-      'Lockdown failed; rollback ' +
-        (failures.length ? 'incomplete: ' + failures.join('; ') : 'completed') +
-        '. ' +
-        (error instanceof Error ? error.message : 'Unexpected error'),
-    );
+  const snapshots: RaidOverwriteSnapshot[] = [];
+  for (const channel of channels.values()) {
+    if (!channel || !writable(channel)) continue;
+    const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+    snapshots.push({
+      channelId: channel.id,
+      existed: Boolean(previous),
+      allow: previous?.allow.bitfield.toString() ?? '0',
+      deny: previous?.deny.bitfield.toString() ?? '0',
+    });
   }
+  const record: RaidLockdownRecord = {
+    guildId: guild.id,
+    expiresAt: new Date(Date.now() + LOCKDOWN_MS).toISOString(),
+    overwrites: snapshots,
+    invitesWereDisabled,
+    active: true,
+    createdBy: actorId,
+  };
+  await persistSnapshotsBeforeMutation(
+    () => saveRaidLockdown(record),
+    async () => {
+      try {
+        for (const snapshot of snapshots) {
+          const channel = channels.get(snapshot.channelId);
+          if (!channel || !writable(channel)) continue;
+          await channel.permissionOverwrites.edit(
+            guild.roles.everyone,
+            { SendMessages: false },
+            { reason: 'Hexguard Raid Mode: temporary 30-minute lockdown' },
+          );
+        }
+        if (!invitesWereDisabled) await guild.disableInvites(true);
+      } catch (error) {
+        const failures = await restoreSnapshots(guild, snapshots);
+        if (!invitesWereDisabled)
+          await guild
+            .disableInvites(false)
+            .catch((e) =>
+              failures.push('invites: ' + (e instanceof Error ? e.message : 'unknown error')),
+            );
+        if (!failures.length) await markRaidLockdownRestored(guild.id);
+        throw new Error(
+          'Lockdown failed; rollback ' +
+            (failures.length ? 'incomplete: ' + failures.join('; ') : 'completed') +
+            '. ' +
+            (error instanceof Error ? error.message : 'Unexpected error'),
+        );
+      }
+    },
+  );
+  await safeRecordRaidEvent(
+    guild.id,
+    'lockdown.applied',
+    {
+      expiresAt: record.expiresAt,
+      channels: snapshots.length,
+      invitesDisabledByHexguard: !invitesWereDisabled,
+    },
+    actorId,
+  );
+  return record;
 }
 function restoreOnStartup(client: Client, guild: Guild) {
   void getActiveRaidLockdown(guild.id)
@@ -456,6 +469,37 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
   }
 }
 
+function queueNewAccountAlert(guild: Guild, settings: RaidSettings, memberId: string) {
+  let entry = newAccountAlertBatches.get(guild.id);
+  if (!entry) {
+    const batch = new NewAccountAlertBatch();
+    batch.add(memberId);
+    const timer = setTimeout(() => {
+      newAccountAlertBatches.delete(guild.id);
+      const summary = batch.summary();
+      const ids = summary.memberIds.map((id) => '`' + id + '`').join(', ');
+      const omitted =
+        summary.omittedCount > 0
+          ? '\n… and ' + summary.omittedCount + ' more member ID(s) omitted.'
+          : '';
+      void sendLog(
+        guild,
+        settings,
+        'Hexguard · New accounts detected (60s summary)',
+        summary.count +
+          ' account(s) below the configured minimum age were detected in the last 60 seconds.\nMember IDs (up to 20): ' +
+          (ids || 'none') +
+          omitted,
+        settings.newAccountAction === 'timeout' ? 0xe67e22 : 0xf1c40f,
+      ).catch((error) => console.error('Raid account summary failed for ' + guild.id, error));
+    }, 60_000);
+    timer.unref();
+    newAccountAlertBatches.set(guild.id, { batch, timer });
+    return;
+  }
+  entry.batch.add(memberId);
+}
+
 export function registerRaidProtection(client: Client) {
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     try {
@@ -507,21 +551,7 @@ export function registerRaidProtection(client: Client) {
             action = 'timeout_10m';
           } else action = 'timeout_blocked_hierarchy';
         }
-        await sendLog(
-          member.guild,
-          settings,
-          'Hexguard · New account detected',
-          'Member ' +
-            member.id +
-            ' has an account age of ' +
-            age +
-            ' day(s), below the configured ' +
-            settings.minAccountAgeDays +
-            '-day minimum. Decision: ' +
-            action +
-            '.',
-          settings.newAccountAction === 'timeout' ? 0xe67e22 : 0xf1c40f,
-        );
+        queueNewAccountAlert(member.guild, settings, member.id);
         await safeRecordRaidEvent(member.guild.id, 'raid.new_account', {
           memberId: member.id,
           accountAgeDays: age,
