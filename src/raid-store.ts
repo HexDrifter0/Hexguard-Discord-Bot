@@ -147,9 +147,16 @@ export async function recordRaidEvent(
   actorId: string | null = null,
 ) {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return;
+  const { memberId, ...safeDetails } = details;
   await db('raid_events', {
     method: 'POST',
     headers: { Prefer: 'return=minimal' },
-    body: JSON.stringify({ guild_id: guildId, event_type: eventType, details, actor_id: actorId }),
+    body: JSON.stringify({
+      guild_id: guildId,
+      event_type: eventType,
+      details: safeDetails,
+      member_id: typeof memberId === 'string' ? memberId : null,
+      actor_id: actorId,
+    }),
   });
 }
