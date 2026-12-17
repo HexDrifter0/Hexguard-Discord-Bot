@@ -487,7 +487,7 @@ describe('server data deletion', () => {
 });
 
 describe('personal data deletion', () => {
-  it('deletes user-linked records, cascades ticket transcripts, and anonymizes editor references', async () => {
+  it('deletes eligible user-linked records and pseudonymizes retained security/audit references', async () => {
     vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
     const calls: Array<{ url: string; method: string; body: unknown }> = [];
@@ -502,13 +502,25 @@ describe('personal data deletion', () => {
 
     const result = await deleteUserData('123456789012345678');
     expect(result.skipped).toEqual([]);
-    expect(calls).toHaveLength(9);
+    expect(calls).toHaveLength(10);
     expect(calls.some(call => call.url.includes('/dm_ai_usage?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/dm_ai_consents?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/tickets_cases?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/antinuke_trusted_users?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
-    expect(calls.some(call => call.url.includes('/antinuke_cases?or=') && decodeURIComponent(call.url).includes('executor_id.eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
-    expect(calls.some(call => call.url.includes('/dashboard_change_history?actor_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
+    expect(calls.find(call => call.url.includes('/antinuke_cases?owner_responded_by=eq.123456789012345678'))).toMatchObject({
+      method: 'PATCH',
+      body: { owner_responded_by: 'deleted-user' },
+    });
+    expect(calls.find(call => call.url.includes('/antinuke_cases?reverted_by=eq.123456789012345678'))).toMatchObject({
+      method: 'PATCH',
+      body: { reverted_by: 'deleted-user' },
+    });
+    expect(calls.find(call => call.url.includes('/dashboard_change_history?actor_id=eq.123456789012345678'))).toMatchObject({
+      method: 'PATCH',
+      body: { actor_id: 'deleted-user', actor_username: null },
+    });
+    expect(calls.some(call => call.method === 'DELETE' && call.url.includes('/antinuke_cases?'))).toBe(false);
+    expect(calls.some(call => call.method === 'DELETE' && call.url.includes('/dashboard_change_history?'))).toBe(false);
     expect(calls.find(call => call.url.includes('/guild_settings?updated_by=eq.123456789012345678'))?.body).toEqual({ updated_by: 'deleted-user' });
     expect(calls.find(call => call.url.includes('/antinuke_settings?updated_by=eq.123456789012345678'))?.body).toEqual({ updated_by: null });
     expect(calls.some(call => call.url.includes('/audit_history?'))).toBe(false);
