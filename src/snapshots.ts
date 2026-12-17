@@ -1,5 +1,6 @@
 import {
   ChannelType,
+  OverwriteType,
   type ChatInputCommandInteraction,
   type Client,
   type Guild,
@@ -59,6 +60,10 @@ export type GuildStructureSnapshot = {
   };
 };
 
+export function isRoleOverwrite(type: number) {
+  return type === OverwriteType.Role;
+}
+
 export function snapshotByteSize(snapshot: unknown) {
   return Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
 }
@@ -114,6 +119,7 @@ export async function captureGuildStructure(guild: Guild): Promise<GuildStructur
           : 0,
       nsfw: 'nsfw' in channel && typeof channel.nsfw === 'boolean' ? channel.nsfw : false,
       overwrites: [...channel.permissionOverwrites.cache.values()]
+        .filter((overwrite) => isRoleOverwrite(overwrite.type))
         .map((overwrite) => ({
           id: overwrite.id,
           type: overwrite.type,
