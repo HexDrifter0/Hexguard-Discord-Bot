@@ -723,11 +723,7 @@ export const autoModPhishingCommand = new SlashCommandBuilder()
       .setName('remove')
       .setDescription('Remove only AutoMod rules created by Hexguard'),
   )
-  .addSubcommand((s) =>
-    s
-      .setName('status')
-      .setDescription('Show Hexguard phishing AutoMod status'),
-  );
+  .addSubcommand((s) => s.setName('status').setDescription('Show Hexguard phishing AutoMod status'));
 
 export const commands = [
   autoModPhishingCommand,
