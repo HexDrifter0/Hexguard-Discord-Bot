@@ -87,3 +87,11 @@ describe('SOC queue privacy and retention', () => {
     );
   });
 });
+
+describe('SOC queue staff setup guidance', () => {
+  it('names the exact /tickets setup command in English and Spanish', () => {
+    expect(buildSocQueueStaffRolesSetupMessage(false)).toContain('/tickets setup');
+    expect(buildSocQueueStaffRolesSetupMessage(true)).toContain('/tickets setup');
+    expect(buildSocQueueStaffRolesSetupMessage(true)).toContain('Primero configura');
+  });
+});
