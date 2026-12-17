@@ -36,7 +36,10 @@ const LOCKDOWN_MS = 30 * 60 * 1000,
 const joinWindow = new RaidJoinWindow(),
   alertCooldowns = new Map<string, number>(),
   unlockTimers = new Map<string, ReturnType<typeof setTimeout>>(),
-  newAccountAlertBatches = new Map<string, { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }>();
+  newAccountAlertBatches = new Map<
+    string,
+    { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
+  >();
 function writable(channel: GuildBasedChannel) {
   return (
     channel.type === ChannelType.GuildText ||
