@@ -46,6 +46,7 @@ import { verifyTurnstileToken } from './turnstile.js';
 import {
   securityFingerprint,
   securityPresetChangedFields,
+  securityPresetConflict,
 } from './security-preset-fingerprint.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
 import { getRaidSettings, invalidateRaidSettingsCache, saveRaidSettings } from './raid-store.js';
@@ -1885,26 +1886,23 @@ export function startDashboardServer(
             }
             const { snapshot: latest, state: latestState } =
               await getSecurityPresetConfiguration(id);
-            const changed = securityPresetChangedFields(
+            const conflict = securityPresetConflict(
               pending.before,
               pending.beforeState,
               latest,
               latestState,
             );
-            if (
-              securityFingerprint(latest, latestState) !==
-              securityFingerprint(pending.before, pending.beforeState)
-            ) {
+            if (conflict) {
               console.warn('Security preset preview rejected because managed settings changed:', {
                 guildId: id,
                 preset: pending.preset,
-                changed,
+                changed: conflict.changed,
               });
               pendingDashboardPresets.delete(token);
-              json(res, 409, {
+              json(res, conflict.status, {
                 error:
                   'Security settings changed after the preview. Review a fresh preview before confirming.',
-                changed,
+                changed: conflict.changed,
               });
               return;
             }
