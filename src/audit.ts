@@ -54,7 +54,7 @@ export function runAudit(
   g: GuildSnapshot,
   rules: Rule[] = RULES,
   modules: AuditModules = DEFAULT_AUDIT_MODULES,
-  locale: 'es' | 'en' = 'es',
+  locale?: 'es' | 'en',
 ): AuditResult {
   const findings: Finding[] = [];
   for (const r of rules) {
@@ -109,7 +109,9 @@ export function runAudit(
     const key = f.title.trim().toLocaleLowerCase();
     if (!unique.has(key)) unique.set(key, f);
   }
-  const result = localizeAuditFindings([...unique.values()], locale);
+  const result = locale
+    ? localizeAuditFindings([...unique.values()], locale)
+    : [...unique.values()];
   return { score: calculateScore(result), findings: result };
 }
 export function filterFindings(findings: Finding[], category: AuditCategory) {
