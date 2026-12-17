@@ -451,7 +451,6 @@ export async function restoreIncidentStructure(
     }
   }
 
-  const bot = guild.members.me;
   for (const wanted of directRoles) {
     let role = guild.roles.cache.get(wanted.id) ?? null;
     if (!role) {
