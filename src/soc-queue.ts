@@ -102,7 +102,7 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
       );
       await i.editReply({
         content:
-          'Preview only — no permissions have changed. On confirmation, @everyone will lose View Channel; configured ticket staff roles and Hexguard will receive access. New security-report tickets will appear here. Existing channel overwrites are otherwise preserved.',
+          'Preview only — no permissions have changed. On confirmation, @everyone and existing non-staff role/member overwrites will be denied View Channel; configured ticket staff roles and Hexguard will receive access. New security-report tickets will appear here.',
         components: [row],
       });
       return true;
@@ -171,14 +171,29 @@ export async function handleSocQueueButton(i: ButtonInteraction) {
       throw new Error('No ticket staff roles are configured.');
     }
     const bot = i.guild.members.me ?? (await i.guild.members.fetchMe());
-    if (!bot.permissions.has(PermissionFlagsBits.ManageChannels)) {
-      throw new Error('Hexguard needs Manage Channels.');
+    if (
+      !bot.permissions.has([
+        PermissionFlagsBits.ManageChannels,
+        PermissionFlagsBits.ManageRoles,
+      ])
+    ) {
+      throw new Error('Hexguard needs Manage Channels and Manage Roles.');
     }
     const roles = await Promise.all(
       settings.staff_role_ids.map((id) => i.guild!.roles.fetch(id)),
     );
     if (roles.some((role) => !role || role.id === i.guild!.id || role.managed)) {
       throw new Error('One or more configured staff roles are missing or not assignable.');
+    }
+    const allowedIds = new Set([
+      i.guild.id,
+      bot.id,
+      ...settings.staff_role_ids,
+    ]);
+    for (const overwrite of channel.permissionOverwrites.cache.values()) {
+      if (!allowedIds.has(overwrite.id)) {
+        await channel.permissionOverwrites.edit(overwrite.id, { ViewChannel: false });
+      }
     }
     await channel.permissionOverwrites.edit(i.guild.id, { ViewChannel: false });
     for (const role of roles) {
