@@ -585,7 +585,6 @@ export const setupCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild);
 
-
 export const ghostPingsCommand = new SlashCommandBuilder()
   .setName('ghost-pings')
   .setNameLocalizations(names('ghost-pings'))
