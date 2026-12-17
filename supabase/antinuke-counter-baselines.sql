@@ -38,7 +38,7 @@ create or replace function public.record_antinuke_counter_sample(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, public
 as $$
 begin
   if p_event_kind not in (
@@ -55,7 +55,7 @@ begin
     raise exception 'Unsupported Anti-nuke event kind';
   end if;
 
-  insert into public.antinuke_counter_samples (
+  insert into public.antinuke_counter_samples as sample (
     guild_id, event_kind, bucket_start, event_count, updated_at
   )
   values (
@@ -63,7 +63,7 @@ begin
   )
   on conflict (guild_id, event_kind, bucket_start)
   do update set
-    event_count = least(public.antinuke_counter_samples.event_count + 1, 100000),
+    event_count = least(sample.event_count + 1, 100000),
     updated_at = now();
 end;
 $$;
