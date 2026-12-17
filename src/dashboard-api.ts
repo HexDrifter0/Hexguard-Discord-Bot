@@ -684,6 +684,12 @@ export async function deleteUserData(userId: string) {
       body: { updated_by: 'deleted-user' },
     },
     {
+      label: 'ghost_ping_settings editor reference',
+      path: 'ghost_ping_settings?updated_by=eq.' + id,
+      method: 'PATCH',
+      body: { updated_by: 'deleted-user' },
+    },
+    {
       label: 'antinuke_trusted_users',
       path: 'antinuke_trusted_users?user_id=eq.' + id,
       method: 'DELETE',
