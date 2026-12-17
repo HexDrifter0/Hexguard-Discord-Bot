@@ -472,7 +472,7 @@ describe('server data deletion', () => {
       expect(body.skippedTables).toEqual([
         'antinuke_trusted_users', 'antinuke_settings', 'dashboard_change_history',
       ]);
-      expect(deletes).toHaveLength(22);
+      expect(deletes).toHaveLength(24);
       expect(deletes.every((url) => url.includes('guild_id=eq.123'))).toBe(true);
       expect(deletes.some((url) => url.includes('dm_ai_usage'))).toBe(false);
       expect(deletes.some((url) => url.includes('tickets_transcripts'))).toBe(false);
