@@ -1,3 +1,4 @@
+import { getCounterBaselineSuggestions } from './counter-baselines.js';
 import {
   ActionRowBuilder,
   ButtonBuilder,
@@ -207,6 +208,40 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
   }
 
   const changes = describeSecurityPresetChanges(before, target);
+  const baselineSuggestions = await getCounterBaselineSuggestions(
+    guild.id,
+    before.antiNuke.windowSeconds,
+  );
+  const baselineLabels = {
+    'channel-delete': spanish ? 'Eliminación de canales' : 'Channel deletions',
+    'channel-create': spanish ? 'Creación de canales' : 'Channel creations',
+    'role-delete': spanish ? 'Eliminación de roles' : 'Role deletions',
+    'role-create': spanish ? 'Creación de roles' : 'Role creations',
+    'ban-kick': spanish ? 'Baneos / expulsiones' : 'Bans / kicks',
+  } as const;
+  const baselineSummary = baselineSuggestions.length
+    ? '\n\n' +
+      (spanish ? '**Sugerencias de umbral (no aplicadas):**\n' : '**Threshold suggestions (not applied):**\n') +
+      baselineSuggestions
+        .map(
+          (item) =>
+            '• ' +
+            baselineLabels[item.eventKind] +
+            ': ' +
+            item.suggestedThreshold +
+            (spanish ? ' (media de ' : ' (average ') +
+            item.averageEventsPerMinute +
+            (spanish ? ' eventos/minuto activo; ' : ' events/active minute; ') +
+            item.sampleBuckets +
+            (spanish ? ' minutos activos)' : ' active minutes)'),
+        )
+        .join('\n') +
+      (spanish
+        ? '\nEstas cifras son orientativas; no se modifica ningún umbral automáticamente.'
+        : '\nThese values are advisory; no threshold is changed automatically.')
+    : spanish
+      ? '\n\nAún no hay suficientes datos de actividad para sugerir umbrales. No se cambiará ningún umbral automáticamente.'
+      : '\n\nThere is not enough activity history to suggest thresholds yet. No threshold will be changed automatically.';
   const presetLabel = preset === 'watch' ? 'Vigilar' : preset === 'protect' ? 'Proteger' : 'Búnker';
   const summary =
     (spanish
@@ -233,6 +268,7 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
       : spanish
         ? 'No hay diferencias de configuración.'
         : 'There are no configuration differences.') +
+    baselineSummary +
     (spanish
       ? '\n\nConfirma expresamente para aplicar estos ajustes.'
       : '\n\nExplicitly confirm to apply these settings.');
