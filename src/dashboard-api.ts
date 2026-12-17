@@ -1812,6 +1812,7 @@ export function startDashboardServer(
               if (!state.previousSnapshot) {
                 json(res, 409, {
                   error: 'There is no previous security configuration available to restore.',
+                  changed: [],
                 });
                 return;
               }
@@ -1842,7 +1843,7 @@ export function startDashboardServer(
             }
             const requirementError = validateSecurityPresetTarget(serverGuild, target);
             if (requirementError) {
-              json(res, 409, { error: requirementError });
+              json(res, 409, { error: requirementError, changed: [] });
               return;
             }
             const token = randomBytes(24).toString('base64url');
@@ -1907,7 +1908,7 @@ export function startDashboardServer(
             }
             const requirementError = validateSecurityPresetTarget(serverGuild, pending.target);
             if (requirementError) {
-              json(res, 409, { error: requirementError });
+              json(res, 409, { error: requirementError, changed: [] });
               return;
             }
             await db('rpc/apply_guild_security_preset', {
