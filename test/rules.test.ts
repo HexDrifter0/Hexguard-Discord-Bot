@@ -321,6 +321,8 @@ describe('Combinaciones tóxicas de permisos', () => {
     const findings = toxicPermissionCombos.run({ ...base, roles: [everyone, ...base.roles.slice(1)] });
     expect(findings.every((finding) => finding.severity === 'info' && finding.weight === 0)).toBe(true);
     expect(calculateScore(findings)).toBe(100);
+  });
+});
 
 describe('Requisito de 2FA para moderación', () => {
   it('enumera roles con permisos peligrosos cuando el servidor no exige 2FA', () => {
