@@ -13,7 +13,7 @@ export type BotScreeningCase = {
   dangerousPermissions: string[];
   roleIds: string[];
   status: 'alerted' | 'pending' | 'quarantined' | 'approved' | 'failed';
-  tactic: SecurityTactic;
+  tactic: typeof BOT_SCREENING_TACTIC;
 };
 const DEFAULT_SETTINGS: BotScreeningSettings = {
   enabled: false,
@@ -110,7 +110,7 @@ export async function getBotScreeningCase(id: string): Promise<BotScreeningCase 
     dangerousPermissions: Array.isArray(row.dangerous_permissions) ? row.dangerous_permissions : [],
     roleIds: Array.isArray(row.role_ids) ? row.role_ids : [],
     status: row.status,
-    tactic: row.tactic === BOT_SCREENING_TACTIC ? BOT_SCREENING_TACTIC : BOT_SCREENING_TACTIC,
+    tactic: BOT_SCREENING_TACTIC,
   };
 }
 export async function updateBotScreeningCase(id: string, status: BotScreeningCase['status']) {
