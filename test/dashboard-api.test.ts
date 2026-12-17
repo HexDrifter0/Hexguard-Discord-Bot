@@ -497,7 +497,7 @@ describe('personal data deletion', () => {
         method: init?.method ?? 'GET',
         body: typeof init?.body === 'string' ? JSON.parse(init.body) : null,
       });
-      return new Response('', { status: 204 });
+      return new Response(null, { status: 204 });
     }));
 
     const result = await deleteUserData('123456789012345678');
