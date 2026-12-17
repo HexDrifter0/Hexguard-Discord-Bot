@@ -116,7 +116,13 @@ const intents = [
 if (presences) intents.push(GatewayIntentBits.GuildPresences);
 const client = new Client({ intents, partials: [Partials.Channel, Partials.Message] });
 const ghostPingMonitor = new GhostPingMonitor();
-const ghostPingAlertBatches = new Map<string, { snapshots: ReturnType<GhostPingMonitor['take']>[]; timer: ReturnType<typeof setTimeout> }>();
+const ghostPingAlertBatches = new Map<
+  string,
+  {
+    snapshots: NonNullable<ReturnType<GhostPingMonitor['take']>>[];
+    timer: ReturnType<typeof setTimeout>;
+  }
+>();
 process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason));
 process.on('uncaughtException', (error) => console.error('Uncaught exception:', error));
 client.on('error', (error) => console.error('Discord client error:', error));
@@ -1773,28 +1779,45 @@ client.on(Events.InteractionCreate, async (i) => {
       const guild = i.guild;
       const spanish = i.locale.toLowerCase().startsWith('es');
       if (!guild) {
-        await i.editReply(spanish ? 'Este comando requiere un servidor.' : 'This command requires a server.');
+        await i.editReply(
+          spanish ? 'Este comando requiere un servidor.' : 'This command requires a server.',
+        );
         return;
       }
       const subcommand = i.options.getSubcommand();
       if (subcommand === 'on') {
-        const selected = i.options.getChannel('log_channel', true);
-        if (selected.type !== ChannelType.GuildText && selected.type !== ChannelType.GuildAnnouncement) {
+        const selectedOption = i.options.getChannel('log_channel', true);
+        const selected = await guild.channels.fetch(selectedOption.id).catch(() => null);
+        if (
+          !selected ||
+          (selected.type !== ChannelType.GuildText &&
+            selected.type !== ChannelType.GuildAnnouncement)
+        ) {
           await i.editReply(spanish ? 'Selecciona un canal de texto.' : 'Choose a text channel.');
           return;
         }
         const botMember = guild.members.me ?? (await guild.members.fetchMe());
         const permissions = selected.permissionsFor(botMember);
-        if (!permissions?.has([PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks])) {
-          await i.editReply(spanish
-            ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal elegido.'
-            : 'Hexguard needs View Channel, Send Messages and Embed Links in the selected channel.');
+        if (
+          !permissions?.has([
+            PermissionFlagsBits.ViewChannel,
+            PermissionFlagsBits.SendMessages,
+            PermissionFlagsBits.EmbedLinks,
+          ])
+        ) {
+          await i.editReply(
+            spanish
+              ? 'Hexguard necesita Ver canal, Enviar mensajes e Insertar enlaces en el canal elegido.'
+              : 'Hexguard needs View Channel, Send Messages and Embed Links in the selected channel.',
+          );
           return;
         }
         ghostPingMonitor.configure(guild.id, selected.id);
-        await i.editReply(spanish
-          ? 'Detección de ghost pings activada. Solo se guardan IDs de menciones durante un máximo de 2 minutos en memoria; no se almacena texto ni se escribe en la base de datos. La activación se restablece al reiniciar el bot.'
-          : 'Ghost Ping detection enabled. Only mention IDs are held in memory for up to 2 minutes; no message text is stored and no database write is made. This opt-in resets when the bot restarts.');
+        await i.editReply(
+          spanish
+            ? 'Detección de ghost pings activada. Solo se guardan IDs de menciones durante un máximo de 2 minutos en memoria; no se almacena texto ni se escribe en la base de datos. La activación se restablece al reiniciar el bot.'
+            : 'Ghost Ping detection enabled. Only mention IDs are held in memory for up to 2 minutes; no message text is stored and no database write is made. This opt-in resets when the bot restarts.',
+        );
         return;
       }
       if (subcommand === 'off') {
@@ -1804,13 +1827,25 @@ client.on(Events.InteractionCreate, async (i) => {
           clearTimeout(batch.timer);
           ghostPingAlertBatches.delete(key);
         }
-        await i.editReply(spanish ? 'Detección de ghost pings desactivada.' : 'Ghost Ping detection disabled.');
+        await i.editReply(
+          spanish ? 'Detección de ghost pings desactivada.' : 'Ghost Ping detection disabled.',
+        );
         return;
       }
       const status = ghostPingMonitor.getSettings(guild.id);
-      await i.editReply(spanish
-        ? 'Detección: ' + (status.enabled ? 'activada' : 'desactivada') + '\\nCanal de alertas: ' + (status.logChannelId ? '<#' + status.logChannelId + '>' : 'no configurado') + '\\nLa configuración es temporal y se restablece al reiniciar el bot.'
-        : 'Detection: ' + (status.enabled ? 'enabled' : 'disabled') + '\\nAlert channel: ' + (status.logChannelId ? '<#' + status.logChannelId + '>' : 'not configured') + '\\nThis setting is temporary and resets when the bot restarts.');
+      await i.editReply(
+        spanish
+          ? 'Detección: ' +
+              (status.enabled ? 'activada' : 'desactivada') +
+              '\nCanal de alertas: ' +
+              (status.logChannelId ? '<#' + status.logChannelId + '>' : 'no configurado') +
+              '\nLa configuración es temporal y se restablece al reiniciar el bot.'
+          : 'Detection: ' +
+              (status.enabled ? 'enabled' : 'disabled') +
+              '\nAlert channel: ' +
+              (status.logChannelId ? '<#' + status.logChannelId + '>' : 'not configured') +
+              '\nThis setting is temporary and resets when the bot restarts.',
+      );
       return;
     }
     if (await handleRaidCommand(i)) return;
@@ -2228,47 +2263,73 @@ client.on(Events.MessageDelete, async (message) => {
     );
     if (executorId) {
       const moderator = await guild.members.fetch(executorId).catch(() => null);
-      if (moderator?.permissions.has(PermissionFlagsBits.ManageMessages) ||
-          moderator?.permissions.has(PermissionFlagsBits.Administrator)) return;
+      if (
+        moderator?.permissions.has(PermissionFlagsBits.ManageMessages) ||
+        moderator?.permissions.has(PermissionFlagsBits.Administrator)
+      ) {
+        return;
+      }
     }
   } catch (error) {
     console.warn('Ghost Ping moderator attribution unavailable for guild ' + guildId, error);
   }
 
   const key = guildId + ':' + snapshot.channelId;
-  let batch = ghostPingAlertBatches.get(key);
-  if (!batch) {
-    const snapshots: NonNullable<typeof snapshot>[] = [snapshot];
-    const timer = setTimeout(async () => {
-      ghostPingAlertBatches.delete(key);
-      const settings = ghostPingMonitor.getSettings(guildId);
-      if (!settings.enabled || !settings.logChannelId) return;
-      const logChannel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
-      if (!logChannel?.isTextBased() || !('send' in logChannel)) return;
-      const items = snapshots.slice(0, 5).map((item) =>
-        'Message `' + item.messageId + '` · author `' + item.authorId + '` · users ' +
-        (item.userIds.map((id) => '`' + id + '`').join(', ') || '—') + ' · roles ' +
+  const batch = ghostPingAlertBatches.get(key);
+  if (batch) {
+    batch.snapshots.push(snapshot);
+    return;
+  }
+
+  const snapshots = [snapshot];
+  const timer = setTimeout(async () => {
+    ghostPingAlertBatches.delete(key);
+    const settings = ghostPingMonitor.getSettings(guildId);
+    if (!settings.enabled || !settings.logChannelId) return;
+    const logChannel = await guild.channels.fetch(settings.logChannelId).catch(() => null);
+    if (!logChannel?.isTextBased() || !('send' in logChannel)) return;
+
+    const items = snapshots.slice(0, 5).map(
+      (item) =>
+        'Message `' +
+        item.messageId +
+        '` · author `' +
+        item.authorId +
+        '` · users ' +
+        (item.userIds.map((id) => '`' + id + '`').join(', ') || '—') +
+        ' · roles ' +
         (item.roleIds.map((id) => '`' + id + '`').join(', ') || '—') +
         (item.mentionEveryone ? ' · @everyone/@here' : ''),
-      );
-      const omitted = snapshots.length > 5 ? '\\n… +' + (snapshots.length - 5) + ' more deleted message(s).' : '';
-      const embed = new EmbedBuilder()
-        .setColor(0xe67e22)
-        .setTitle(snapshots.length > 1 ? 'Hexguard · Possible Ghost Pings' : 'Hexguard · Possible Ghost Ping')
-        .setDescription(
-          snapshots.length + ' message(s) with mention metadata were deleted within the 2-minute observation window. This is an indicative signal, not proof of malicious intent.' +
-          '\\nChannel: <#' + snapshots[0].channelId + '>\\n' + items.join('\\n') + omitted,
-        )
-        .setTimestamp();
-      await logChannel.send({ embeds: [embed], allowedMentions: { parse: [] } }).catch((error) =>
+    );
+    const omitted =
+      snapshots.length > 5
+        ? '\n… +' + (snapshots.length - 5) + ' more deleted message(s).'
+        : '';
+    const embed = new EmbedBuilder()
+      .setColor(0xe67e22)
+      .setTitle(
+        snapshots.length > 1
+          ? 'Hexguard · Possible Ghost Pings'
+          : 'Hexguard · Possible Ghost Ping',
+      )
+      .setDescription(
+        snapshots.length +
+          ' message(s) with mention metadata were deleted within the 2-minute observation window. This is an indicative signal, not proof of malicious intent.' +
+          '\nChannel: <#' +
+          snapshots[0].channelId +
+          '>\n' +
+          items.join('\n') +
+          omitted,
+      )
+      .setTimestamp();
+    await logChannel
+      .send({ embeds: [embed], allowedMentions: { parse: [] } })
+      .catch((error) =>
         console.warn('Ghost Ping alert delivery failed for guild ' + guildId, error),
       );
-    }, 2_000);
-    timer.unref();
-    ghostPingAlertBatches.set(key, { snapshots, timer });
-  } else {
-    batch.snapshots.push(snapshot);
-  }
+  }, 2_000);
+  timer.unref();
+  ghostPingAlertBatches.set(key, { snapshots, timer });
 });
 setInterval(() => {
   const now = Date.now();
