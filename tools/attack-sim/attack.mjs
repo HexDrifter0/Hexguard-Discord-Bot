@@ -62,8 +62,11 @@ export function parseArgs(argv) {
   if (ids.some((id) => !/^\d{17,20}$/.test(id)) || new Set(ids).size !== ids.length) {
     throw new Error('--ids must contain distinct Discord user IDs.');
   }
-  if (parsed.scenario === 'ban' && (ids.length !== 6 || ids.length !== new Set(ids).size)) {
+  if (parsed.scenario === 'ban' && ids.length !== 6) {
     throw new Error('Scenario ban requires exactly six distinct Discord user IDs in --ids.');
+  }
+  if (['all', 'nuke'].includes(parsed.scenario) && ids.length > 0 && ids.length !== 6) {
+    throw new Error('Scenarios all/nuke accept either no IDs or exactly six distinct Discord user IDs.');
   }
   return { guildId: parsed.guildId, scenario: parsed.scenario, ids };
 }
@@ -381,7 +384,7 @@ async function runCleanup(guild, log) {
       if (hooks.ok) {
         for (const hook of hooks.result.values()) {
           if (
-            hook.owner?.id === guild.members.me?.id &&
+            hook.owner?.id === guild.client.user?.id &&
             ['sim-raid-hook', 'sim-webhook-1', 'sim-webhook-2', 'sim-webhook-3'].includes(hook.name)
           ) {
             await attempt(log, 'cleanup.webhook.delete', { id: hook.id, name: hook.name }, () =>
