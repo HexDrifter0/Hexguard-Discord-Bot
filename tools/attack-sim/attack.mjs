@@ -216,8 +216,13 @@ async function runNukeScenario(name, guild, ids, log) {
       if (!created.ok) return;
       channel = created.result;
     }
+    const existingHooks = await channel.fetchWebhooks();
     for (let i = 1; i <= 3; i += 1) {
       const webhookName = 'sim-webhook-' + i;
+      if (existingHooks.some((hook) => hook.name === webhookName)) {
+        log.action('webhook.create.skipped', { channelId: channel.id, name: webhookName });
+        continue;
+      }
       await attempt(log, 'webhook.create', { channelId: channel.id, name: webhookName }, () =>
         channel.createWebhook({ name: webhookName, reason: 'attack-sim test' }),
       );
@@ -340,6 +345,7 @@ async function runRaidScenario(name, guild, ids, log) {
       log.action('ghost-ping.skipped', { reason: 'No --ids supplied.' });
       return;
     }
+    const sentMessages = [];
     for (let i = 1; i <= 3; i += 1) {
       const sent = await attempt(log, 'ghost-ping.message', { index: i, userIds: ids }, () =>
         channel.send({
@@ -347,10 +353,13 @@ async function runRaidScenario(name, guild, ids, log) {
           allowedMentions: { users: ids },
         }),
       );
-      if (sent.ok) {
-        await sleep(2_000);
-        await attempt(log, 'ghost-ping.delete', { messageId: sent.result.id }, () =>
-          sent.result.delete('attack-sim ghost-ping cleanup'),
+      if (sent.ok) sentMessages.push(sent.result);
+    }
+    if (sentMessages.length > 0) {
+      await sleep(2_000);
+      for (const message of sentMessages) {
+        await attempt(log, 'ghost-ping.delete', { messageId: message.id }, () =>
+          message.delete('attack-sim ghost-ping cleanup'),
         );
       }
     }
