@@ -231,9 +231,9 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
             item.suggestedThreshold +
             (spanish ? ' (media de ' : ' (average ') +
             item.averageEventsPerMinute +
-            (spanish ? ' eventos/minuto activo; ' : ' events/active minute; ') +
+            (spanish ? ' eventos/minuto activo; ' : ' events/minute; ') +
             item.sampleBuckets +
-            (spanish ? ' minutos activos)' : ' active minutes)'),
+            (spanish ? ' intervalos activos)' : ' active-minute buckets)'),
         )
         .join('\n') +
       (spanish
