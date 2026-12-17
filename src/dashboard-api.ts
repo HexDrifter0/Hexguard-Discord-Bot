@@ -1903,12 +1903,9 @@ export function startDashboardServer(
             const latestFingerprint = securityFingerprint(latest, {
               activePreset: latestState.activePreset,
             });
-            const conflict = securityPresetConflict(
-              pending.before,
-              pending.beforeState,
-              latest,
-              { activePreset: latestState.activePreset },
-            );
+            const conflict = securityPresetConflict(pending.before, pending.beforeState, latest, {
+              activePreset: latestState.activePreset,
+            });
             if (conflict || latestFingerprint !== pending.fingerprint) {
               const changed = conflict?.changed ?? [];
               console.warn('Security preset preview rejected because managed settings changed:', {

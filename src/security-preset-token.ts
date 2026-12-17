@@ -57,8 +57,7 @@ export function verifyDashboardPresetToken(
       !payload.beforeState ||
       !payload.options ||
       !(
-        payload.options.logChannelId === null ||
-        typeof payload.options.logChannelId === 'string'
+        payload.options.logChannelId === null || typeof payload.options.logChannelId === 'string'
       ) ||
       !(
         payload.options.quarantineRoleId === null ||
