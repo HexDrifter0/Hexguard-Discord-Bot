@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -16,6 +16,22 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Apply Prettier to PR source files
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git fetch origin "$PR_BRANCH"
+          git checkout -B "$PR_BRANCH" "origin/$PR_BRANCH"
+          npx prettier --write src/message-flood-runtime.ts src/message-flood.ts src/raid-automod.ts src/stale-settings-cache.ts
+          if git diff --quiet; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/message-flood-runtime.ts src/message-flood.ts src/raid-automod.ts src/stale-settings-cache.ts
+          git commit -m "style: apply Prettier to raid message enforcement"
+          git push origin HEAD:"$PR_BRANCH"
       - run: npm run typecheck
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
