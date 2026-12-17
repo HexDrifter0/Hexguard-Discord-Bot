@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isUnconfiguredAdministratorRole, isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue.js';
+import { hasUnconfiguredAdministratorRole, isSocQueueChannelAllowed, isSocQueuePrincipalAllowed } from '../src/soc-queue-policy.js';
 
 describe('private SOC queue access policy', () => {
   it('allows only Hexguard and configured staff roles, never @everyone or ordinary members', () => {
@@ -21,7 +21,15 @@ it('rejects public ticket-intake channels as SOC queue destinations', () => {
 });
 
 it('requires Administrator roles to be explicitly included in staff access', () => {
-  expect(isUnconfiguredAdministratorRole('admin-role', true, ['staff-role'])).toBe(true);
-  expect(isUnconfiguredAdministratorRole('admin-role', true, ['admin-role'])).toBe(false);
-  expect(isUnconfiguredAdministratorRole('member-role', false, ['staff-role'])).toBe(false);
+  const administrator = {
+    id: 'admin-role',
+    permissions: { has: () => true },
+  } as unknown as import('discord.js').Role;
+  const ordinary = {
+    id: 'member-role',
+    permissions: { has: () => false },
+  } as unknown as import('discord.js').Role;
+
+  expect(hasUnconfiguredAdministratorRole([administrator, ordinary], ['staff-role'])).toBe(true);
+  expect(hasUnconfiguredAdministratorRole([administrator], ['admin-role'])).toBe(false);
 });
