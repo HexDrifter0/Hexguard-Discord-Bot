@@ -525,22 +525,66 @@ type UserDataDeletionOperation = {
 export async function deleteUserData(userId: string) {
   const id = encodeURIComponent(userId);
   const operations: UserDataDeletionOperation[] = [
-    { label: 'dm_ai_usage', path: 'dm_ai_usage?user_id=eq.' + id, method: 'DELETE' },
-    { label: 'dm_ai_consents', path: 'dm_ai_consents?user_id=eq.' + id, method: 'DELETE' },
-    { label: 'tickets_cases submitted by user (transcripts cascade)', path: 'tickets_cases?user_id=eq.' + id, method: 'DELETE' },
-    { label: 'tickets_cases staff assignment', path: 'tickets_cases?assigned_staff_id=eq.' + id, method: 'PATCH', body: { assigned_staff_id: null } },
-    { label: 'antinuke_trusted_users', path: 'antinuke_trusted_users?user_id=eq.' + id, method: 'DELETE' },
     {
-      label: 'antinuke_cases',
-      path: 'antinuke_cases?or=' + encodeURIComponent(
-        '(executor_id.eq.' + userId + ',target_id.eq.' + userId +
-        ',owner_responded_by.eq.' + userId + ',reverted_by.eq.' + userId + ')',
-      ),
+      label: 'dm_ai_usage',
+      path: 'dm_ai_usage?user_id=eq.' + id,
       method: 'DELETE',
     },
-    { label: 'dashboard_change_history', path: 'dashboard_change_history?actor_id=eq.' + id, method: 'DELETE' },
-    { label: 'guild_settings editor reference', path: 'guild_settings?updated_by=eq.' + id, method: 'PATCH', body: { updated_by: 'deleted-user' } },
-    { label: 'antinuke_settings editor reference', path: 'antinuke_settings?updated_by=eq.' + id, method: 'PATCH', body: { updated_by: null } },
+    {
+      label: 'dm_ai_consents',
+      path: 'dm_ai_consents?user_id=eq.' + id,
+      method: 'DELETE',
+    },
+    {
+      label: 'tickets_cases submitted by user (transcripts cascade)',
+      path: 'tickets_cases?user_id=eq.' + id,
+      method: 'DELETE',
+    },
+    {
+      label: 'tickets_cases staff assignment',
+      path: 'tickets_cases?assigned_staff_id=eq.' + id,
+      method: 'PATCH',
+      body: { assigned_staff_id: null },
+    },
+    {
+      label: 'antinuke_trusted_users',
+      path: 'antinuke_trusted_users?user_id=eq.' + id,
+      method: 'DELETE',
+    },
+    {
+      label: 'antinuke_cases',
+      path:
+        'antinuke_cases?or=' +
+        encodeURIComponent(
+          '(executor_id.eq.' +
+            userId +
+            ',target_id.eq.' +
+            userId +
+            ',owner_responded_by.eq.' +
+            userId +
+            ',reverted_by.eq.' +
+            userId +
+            ')',
+        ),
+      method: 'DELETE',
+    },
+    {
+      label: 'dashboard_change_history',
+      path: 'dashboard_change_history?actor_id=eq.' + id,
+      method: 'DELETE',
+    },
+    {
+      label: 'guild_settings editor reference',
+      path: 'guild_settings?updated_by=eq.' + id,
+      method: 'PATCH',
+      body: { updated_by: 'deleted-user' },
+    },
+    {
+      label: 'antinuke_settings editor reference',
+      path: 'antinuke_settings?updated_by=eq.' + id,
+      method: 'PATCH',
+      body: { updated_by: null },
+    },
   ];
   const completed: string[] = [];
   const skipped: string[] = [];
