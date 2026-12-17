@@ -376,6 +376,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         kick_on_timeout: kick,
         updated_by: i.user.id,
       });
+      await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'joingate.enabled', 'Join Gate enabled', { channelId: channel.id, pendingRoleId: role.id, timeoutMinutes: timeout, kickOnTimeout: kick });
       await i.editReply(
         (spanish ? 'Join Gate activado.' : 'Join Gate enabled.') +
           '\nPending role: <@&' +
@@ -418,6 +419,7 @@ export async function handleJoinGateCommand(i: ChatInputCommandInteraction): Pro
         method: 'DELETE',
         headers: { Prefer: 'return=minimal' },
       });
+      await recordDashboardChange(guild.id, { id: i.user.id, username: i.user.username }, 'joingate.disabled', 'Join Gate disabled', {});
       await i.editReply(
         'Join Gate disabled. Pending was removed from current members; the role itself was retained for manual reuse.',
       );
