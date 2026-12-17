@@ -106,3 +106,19 @@ export function securityPresetChangedFields(
     return JSON.stringify(normalizeValue(left)) !== JSON.stringify(normalizeValue(right));
   });
 }
+
+/** Shared preview/confirm guard; null means the managed configuration is unchanged. */
+export function securityPresetConflict(
+  before: SecurityPresetSnapshot,
+  beforeState: SecurityPresetFingerprintState,
+  latest: SecurityPresetSnapshot,
+  latestState: SecurityPresetFingerprintState,
+): { status: 409; changed: string[] } | null {
+  if (securityFingerprint(before, beforeState) === securityFingerprint(latest, latestState)) {
+    return null;
+  }
+  return {
+    status: 409,
+    changed: securityPresetChangedFields(before, beforeState, latest, latestState),
+  };
+}
