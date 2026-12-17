@@ -32,7 +32,7 @@ import {
 } from './audit-history.js';
 import { verifyTurnstileToken } from './turnstile.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
-import { invalidateRaidSettingsCache } from './raid-store.js';
+import { getRaidSettings, invalidateRaidSettingsCache } from './raid-store.js';
 import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
@@ -404,6 +404,19 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
       return fallback;
     }
   }
+}
+
+async function getDashboardLogChannelId(guildId: string): Promise<string | null> {
+  const rows = await db(
+    'guild_settings?guild_id=eq.' + encodeURIComponent(guildId) + '&select=log_channel_id',
+  );
+  const dashboardChannel = rows[0]?.log_channel_id;
+  if (typeof dashboardChannel === 'string' && dashboardChannel) return dashboardChannel;
+  const [antiNuke, raid] = await Promise.all([
+    getAntiNukeSettings(guildId).catch(() => null),
+    getRaidSettings(guildId).catch(() => null),
+  ]);
+  return antiNuke?.logChannelId ?? raid?.logChannelId ?? null;
 }
 
 export type AntiNukeCaseInput = {
@@ -1648,10 +1661,7 @@ export function startDashboardServer(
             const actions = buildFixActions(snapshot, locale).filter((action) =>
               isFixActionModuleEnabled(action, modules),
             );
-            const settingsRows = await db(
-              'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
-            );
-            const logChannelId = settingsRows[0]?.log_channel_id;
+            const logChannelId = await getDashboardLogChannelId(id);
             if (!logChannelId) {
               json(res, 409, {
                 error: 'Configure a dashboard audit log channel before applying fixes',
@@ -1703,10 +1713,7 @@ export function startDashboardServer(
               json(res, 403, { error: 'Manage Roles permission is required for role fixes' });
               return;
             }
-            const settingsRows = await db(
-              'guild_settings?guild_id=eq.' + id + '&select=log_channel_id',
-            );
-            const logChannelId = settingsRows[0]?.log_channel_id;
+            const logChannelId = await getDashboardLogChannelId(id);
             if (!logChannelId) {
               json(res, 409, {
                 error: 'Configure a dashboard audit log channel before applying fixes',
