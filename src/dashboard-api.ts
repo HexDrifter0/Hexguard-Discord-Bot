@@ -1456,7 +1456,12 @@ export function startDashboardServer(
         const state = url.searchParams.get('state') ?? '',
           cookie = parseCookies(req).hexguard_oauth_state;
         clearCookie(res, 'hexguard_oauth_state', 'Lax');
-        if (!state || !cookie || !process.env.SESSION_SECRET || !verifyOAuthState(cookie, state, process.env.SESSION_SECRET)) {
+        if (
+          !state ||
+          !cookie ||
+          !process.env.SESSION_SECRET ||
+          !verifyOAuthState(cookie, state, process.env.SESSION_SECRET)
+        ) {
           json(res, 400, { error: 'Invalid or expired OAuth state' });
           return;
         }
