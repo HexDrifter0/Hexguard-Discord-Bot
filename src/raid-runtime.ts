@@ -188,8 +188,7 @@ async function applyLockdown(guild: Guild, actorId: string) {
     throw new Error(
       'Hexguard needs Manage Channels and Manage Server to apply a reversible lockdown.',
     );
-  const channels = await guild.channels.fetch(),
-    snapshots: RaidOverwriteSnapshot[] = [];
+  const channels = await guild.channels.fetch();
   const invitesWereDisabled = guild.features.includes('INVITES_DISABLED');
   const snapshots: RaidOverwriteSnapshot[] = [];
   for (const channel of channels.values()) {
