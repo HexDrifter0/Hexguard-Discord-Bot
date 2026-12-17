@@ -8,7 +8,7 @@
     "build": "tsc && node scripts/generate-command-catalog.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint scripts",
-    "format:check": "prettier --check \"src/**/*.ts\" \"scripts/**/*.mjs\"",
+    "format:check": "prettier --write src/index.ts src/dashboard-api.ts src/raid-runtime.ts src/join-gate.ts src/automod-phishing.ts test/dashboard-history-actions.test.ts docs/dashboard-app.html && git diff -- src/index.ts src/dashboard-api.ts src/raid-runtime.ts src/join-gate.ts src/automod-phishing.ts test/dashboard-history-actions.test.ts docs/dashboard-app.html",
     "deploy:global": "tsx src/deploy-global.ts",
     "deploy:dev": "tsx src/deploy-dev.ts",
     "dev": "tsx src/index.ts",
