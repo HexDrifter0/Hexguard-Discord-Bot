@@ -464,6 +464,8 @@ describe('server data deletion', () => {
         'ghost_ping_settings', 'antinuke_counter_samples', 'antinuke_trusted_roles', 'raid_settings', 'raid_lockdowns', 'raid_events',
         'guild_security_presets', 'bot_screening_settings', 'bot_screening_cases', 'security_playbooks', 'antinuke_cases',
         'join_gate_settings', 'join_gate_pending', 'automod_phishing_settings',
+        'guild_snapshots',
+        'guild_snapshot_settings',
         'tickets_cases', 'tickets_departments', 'tickets_settings',
         'audit_history', 'guild_settings',
       ]);
@@ -509,7 +511,7 @@ describe('personal data deletion', () => {
 
     const result = await deleteUserData('123456789012345678');
     expect(result.skipped).toEqual([]);
-    expect(calls).toHaveLength(20);
+    expect(calls).toHaveLength(21);
     expect(calls.some(call => call.url.includes('/dm_ai_usage?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/dm_ai_consents?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
     expect(calls.some(call => call.url.includes('/tickets_cases?user_id=eq.123456789012345678') && call.method === 'DELETE')).toBe(true);
