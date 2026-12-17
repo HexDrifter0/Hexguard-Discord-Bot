@@ -111,8 +111,7 @@ async function applyRules(guild: Guild, preview: PendingPreview) {
   if (!actions.length) throw new Error('Select at least one supported AutoMod action.');
   const ruleIds: string[] = [];
   for (const preset of PHISHING_PRESETS) {
-    const existing = [...fetched.values()].find((rule) => existingIds.has(rule.id));
-    const owned = existing?.name === preset.name ? existing : undefined;
+    const owned = [...fetched.values()].find((rule) => existingIds.has(rule.id) && rule.name === preset.name);
     const triggerMetadata = { keywordFilter: [...preset.keywords], allowList: [] as string[] };
     const options = {
       name: preset.name,
@@ -159,9 +158,14 @@ export async function handleAutoModPhishingCommand(i: ChatInputCommandInteractio
           await i.editReply('Hexguard needs View Channel and Send Messages in the alert channel.'); return true;
         }
       }
+      if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+        await i.editReply('Supabase service-role configuration is required to track and safely remove Hexguard-managed rules.'); return true;
+      }
       const existing = await getSaved(i.guild.id);
-      const ruleCount = (await i.guild.autoModerationRules.fetch()).size;
-      if (!existing?.enabled && ruleCount > 4) {
+      const fetchedRules = await i.guild.autoModerationRules.fetch();
+      const managedIds = new Set(existing?.rule_ids ?? []);
+      const unownedCount = [...fetchedRules.keys()].filter((id) => !managedIds.has(id)).length;
+      if (unownedCount > 4) {
         await i.editReply('Discord allows at most 6 AutoMod rules per server. Free at least two slots before applying these presets.'); return true;
       }
       pending.set(i.id, {
