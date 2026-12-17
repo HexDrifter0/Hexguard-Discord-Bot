@@ -50,11 +50,10 @@ export function isAntiNukeMemberTrusted(
   member: GuildMember,
   ownerId: string,
   trustedRoleIds: string[],
+  ownerExempt = true,
 ): boolean {
-  return (
-    member.id === ownerId ||
-    Array.from(member.roles.cache.values()).some((role) => trustedRoleIds.includes(role.id))
-  );
+  if (member.id === ownerId) return ownerExempt;
+  return Array.from(member.roles.cache.values()).some((role) => trustedRoleIds.includes(role.id));
 }
 
 export function planAntiNukeAction(
