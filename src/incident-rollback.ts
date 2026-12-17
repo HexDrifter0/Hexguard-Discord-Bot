@@ -74,7 +74,16 @@ export function planIncidentRollback(input: {
       }
     }
 
-    if (RESTORE_ACTIONS.has(entry.action)) restore.push(entry);
+    if (RESTORE_ACTIONS.has(entry.action)) {
+      restore.push({
+        ...entry,
+        changes: entry.changes.slice(0, 12).map((change) => ({
+          key: change.key,
+          old: compactAuditValue(change.old),
+          new: compactAuditValue(change.new),
+        })),
+      });
+    }
 
     if (entry.action === AuditLogEvent.MemberRoleUpdate) {
       const added = entry.changes.find((change) => change.key === '$add')?.new;
@@ -107,8 +116,21 @@ export function planIncidentRollback(input: {
 }
 
 const MAX_GUILDS = 100;
-const MAX_ENTRIES_PER_ACTOR = 250;
+const MAX_ENTRIES_PER_ACTOR = 100;
 const ENTRY_TTL_MS = 15 * 60_000;
+
+function compactAuditValue(value: unknown): unknown {
+  if (value === undefined || value === null || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  try {
+    const serialized = JSON.stringify(value);
+    if (serialized.length <= 256) return JSON.parse(serialized);
+    return serialized.slice(0, 253) + '...';
+  } catch {
+    return String(value).slice(0, 256);
+  }
+}
 
 /** Bounded in-memory audit journal. Persisted case data remains the durable incident record. */
 export class IncidentAuditJournal {
@@ -120,7 +142,14 @@ export class IncidentAuditJournal {
     const current = (this.records.get(key) ?? []).filter(
       (record) => now - record.createdTimestamp <= ENTRY_TTL_MS,
     );
-    current.push({ ...entry, changes: entry.changes.slice(0, 50) });
+    current.push({
+      ...entry,
+      changes: entry.changes.slice(0, 12).map((change) => ({
+        key: change.key,
+        old: compactAuditValue(change.old),
+        new: compactAuditValue(change.new),
+      })),
+    });
     this.records.delete(key);
     this.records.set(key, current.slice(-MAX_ENTRIES_PER_ACTOR));
     while (this.records.size > MAX_GUILDS) {

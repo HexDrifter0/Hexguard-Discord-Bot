@@ -608,8 +608,13 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               .map((item) => item.targetId)
               .filter((id): id is string => Boolean(id)),
           );
+          const auditJournal = [...uniqueEntries.values()].slice(-100).map((item) => ({
+            ...item,
+            changes: item.changes.slice(0, 12),
+          }));
           const rollbackData = {
             mode: settings.rollbackMode,
+            auditEntries: auditJournal,
             actorId: executorId,
             startAt: incidentStartAt,
             endAt: incidentEndAt,
