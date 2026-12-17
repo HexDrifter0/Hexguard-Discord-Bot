@@ -65,9 +65,7 @@ export const toxicPermissionCombos: Rule = {
     for (const bot of managingBots) {
       const highestBotPosition = Math.max(
         0,
-        ...bot.roleIds.map(
-          (roleId) => g.roles.find((role) => role.id === roleId)?.position ?? 0,
-        ),
+        ...bot.roleIds.map((roleId) => g.roles.find((role) => role.id === roleId)?.position ?? 0),
       );
       const assignableAdminRoles = g.roles.filter(
         (role) =>
