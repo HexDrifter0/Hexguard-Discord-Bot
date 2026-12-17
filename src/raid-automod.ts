@@ -8,7 +8,7 @@ const RULES = [
 ] as const;
 export function buildRaidAutoModActions(channelId: string | null) {
   const actions = [{ type: AutoModerationActionType.BlockMessage, metadata: { customMessage: 'Hexguard: this message was blocked by the server anti-raid policy.' } }];
-  if (channelId) actions.push({ type: AutoModerationActionType.SendAlertMessage, metadata: { channel: channelId } } as typeof actions[number]);
+  if (channelId) actions.push({ type: AutoModerationActionType.SendAlertMessage, metadata: { channel: channelId } } as unknown as typeof actions[number]);
   return actions;
 }
 async function ownInviteCodes(guild: Guild): Promise<string[]> {

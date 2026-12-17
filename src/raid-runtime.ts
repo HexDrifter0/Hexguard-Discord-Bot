@@ -479,6 +479,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
           return true;
         }
         const settings: RaidSettings = {
+          ...current,
           enabled: true,
           joinThreshold: bounded(
             i.options.getInteger('join_threshold'),
