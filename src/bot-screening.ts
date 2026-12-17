@@ -249,6 +249,7 @@ export function registerBotScreening(client: Client) {
         ? await member.guild.channels.fetch(settings.logChannelId).catch(() => null)
         : null;
       if (channel?.isTextBased() && 'send' in channel) {
+        const spanishLog = member.guild.preferredLocale.toLowerCase().startsWith('es');
         await channel
           .send({
             embeds: [
@@ -256,11 +257,8 @@ export function registerBotScreening(client: Client) {
                 .setColor(quarantined ? 0xe74c3c : 0xf1c40f)
                 .setTitle('Hexguard · Bot Screening')
                 .addFields({
-                  name: member.guild.preferredLocale.toLowerCase().startsWith('es') ? 'Táctica' : 'Tactic',
-                  value: formatSecurityTactic(
-                    BOT_SCREENING_TACTIC,
-                    member.guild.preferredLocale.toLowerCase().startsWith('es') ? 'es' : 'en',
-                  ),
+                  name: spanishLog ? 'Táctica' : 'Tactic',
+                  value: formatSecurityTactic(BOT_SCREENING_TACTIC, spanishLog ? 'es' : 'en'),
                   inline: true,
                 })
                 .setDescription(
