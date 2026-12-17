@@ -78,11 +78,11 @@ export function buildSocQueueMetricsEmbed(
     .setDescription(
       spanish
         ? 'La cola muestra únicamente IDs de caso. Las tarjetas caducan tras ' +
-          SOC_QUEUE_RETENTION_DAYS +
-          ' días.'
+            SOC_QUEUE_RETENTION_DAYS +
+            ' días.'
         : 'The queue displays case IDs only. Queue cards expire after ' +
-          SOC_QUEUE_RETENTION_DAYS +
-          ' days.',
+            SOC_QUEUE_RETENTION_DAYS +
+            ' days.',
     )
     .addFields(
       {
