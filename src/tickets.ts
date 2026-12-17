@@ -740,4 +740,3 @@ export async function createTicketTranscript(
     body: JSON.stringify({ case_id: caseId, content, message_count: messageCount }),
   });
 }
-
