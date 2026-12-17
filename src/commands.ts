@@ -707,7 +707,10 @@ export const playbookCommand = new SlashCommandBuilder()
           .setNameLocalizations(names('id_ejecucion'))
           .setDescription('Run ID shown after a playbook is applied')
           .setDescriptionLocalizations(
-            descriptions('Run ID shown after a playbook is applied', 'ID mostrado al aplicar el playbook'),
+            descriptions(
+              'Run ID shown after a playbook is applied',
+              'ID mostrado al aplicar el playbook',
+            ),
           )
           .setRequired(true),
       ),
