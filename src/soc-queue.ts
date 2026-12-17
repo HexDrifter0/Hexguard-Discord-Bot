@@ -65,6 +65,13 @@ export function isSocQueuePrincipalAllowed(
   return principalId === botId || (principalId !== guildId && staffRoleIds.includes(principalId));
 }
 
+export function isSocQueueChannelAllowed(
+  channelId: string,
+  publicPanelChannelIds: readonly string[],
+) {
+  return !publicPanelChannelIds.includes(channelId);
+}
+
 export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'soc-queue') return false;
   if (!i.guild) {
@@ -86,7 +93,7 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
       }
       const settings = await getTicketSettings(i.guild.id);
       const panelChannelIds = await getTicketPanelChannelIds(i.guild.id);
-      if (panelChannelIds.includes(channel.id)) {
+      if (!isSocQueueChannelAllowed(channel.id, panelChannelIds)) {
         await i.editReply(
           'Use a separate channel; ticket intake panels must remain visible to members.',
         );
