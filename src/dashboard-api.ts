@@ -526,6 +526,7 @@ export async function deleteUserData(userId: string) {
   const id = encodeURIComponent(userId);
   const operations: UserDataDeletionOperation[] = [
     { label: 'dm_ai_usage', path: 'dm_ai_usage?user_id=eq.' + id, method: 'DELETE' },
+    { label: 'dm_ai_consents', path: 'dm_ai_consents?user_id=eq.' + id, method: 'DELETE' },
     { label: 'tickets_cases submitted by user (transcripts cascade)', path: 'tickets_cases?user_id=eq.' + id, method: 'DELETE' },
     { label: 'tickets_cases staff assignment', path: 'tickets_cases?assigned_staff_id=eq.' + id, method: 'PATCH', body: { assigned_staff_id: null } },
     { label: 'antinuke_trusted_users', path: 'antinuke_trusted_users?user_id=eq.' + id, method: 'DELETE' },
@@ -1861,4 +1862,18 @@ export async function consumeDmAiQuota(userId: string, limit: number): Promise<b
     }),
   });
   return result === true;
+}
+
+export async function saveDmAiConsent(userId: string, policyVersion: string) {
+  const now = new Date().toISOString();
+  await db('dm_ai_consents', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify({
+      user_id: userId,
+      adult_confirmed_at: now,
+      consented_at: now,
+      policy_version: policyVersion,
+    }),
+  });
 }
