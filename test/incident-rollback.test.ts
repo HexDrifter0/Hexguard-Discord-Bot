@@ -46,6 +46,23 @@ describe('planIncidentRollback', () => {
     expect(plan.restore[0]?.targetId).toBe('role-1');
   });
 
+  it('retains audit before/after values for targeted restoration', () => {
+    const plan = planIncidentRollback({
+      guildId: 'guild',
+      actorId: 'actor',
+      startAt: 1_000,
+      endAt: 2_000,
+      entries: [
+        entry({
+          action: AuditLogEvent.RoleUpdate,
+          targetId: 'role-1',
+          changes: [{ key: 'name', old: 'Before', new: 'After' }],
+        }),
+      ] as never,
+    });
+    expect(plan.restore[0]?.changes).toEqual([{ key: 'name', old: 'Before', new: 'After' }]);
+  });
+
   it('reverses only role IDs present in the actor audit change set', () => {
     const plan = planIncidentRollback({
       guildId: 'guild',
