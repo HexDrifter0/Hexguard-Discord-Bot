@@ -17,7 +17,7 @@ describe('daily structure snapshots', () => {
   });
 
   it('sets a bounded JSON payload and seven-snapshot retention policy', () => {
-    expect(MAX_SNAPSHOT_BYTES).toBe(48 * 1024);
+    expect(MAX_SNAPSHOT_BYTES).toBe(24 * 1024);
     expect(SNAPSHOT_RETENTION_COUNT).toBe(7);
     expect(snapshotByteSize({ roles: [], channels: [], settings: {} })).toBe(
       Buffer.byteLength(JSON.stringify({ roles: [], channels: [], settings: {} }), 'utf8'),
