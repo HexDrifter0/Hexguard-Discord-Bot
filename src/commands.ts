@@ -697,18 +697,35 @@ export const autoModPhishingCommand = new SlashCommandBuilder()
   .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
-    s.setName('preview').setDescription('Preview curated phishing/scam rules before applying')
-      .addStringOption((o) => o.setName('action').setDescription('Native AutoMod response')
-        .setRequired(true).addChoices(
-          { name: 'Block matching messages', value: 'block' },
-          { name: 'Alert moderators only', value: 'alert' },
-          { name: 'Block and alert', value: 'block_and_alert' },
-        ))
-      .addChannelOption((o) => o.setName('alert_channel').setDescription('Required for alert actions')
-        .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)),
+    s
+      .setName('preview')
+      .setDescription('Preview curated phishing/scam rules before applying')
+      .addStringOption((o) =>
+        o
+          .setName('action')
+          .setDescription('Native AutoMod response')
+          .setRequired(true)
+          .addChoices(
+            { name: 'Block matching messages', value: 'block' },
+            { name: 'Alert moderators only', value: 'alert' },
+            { name: 'Block and alert', value: 'block_and_alert' },
+          ),
+      )
+      .addChannelOption((o) =>
+        o
+          .setName('alert_channel')
+          .setDescription('Required for alert actions')
+          .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement),
+      ),
   )
-  .addSubcommand((s) => s.setName('remove').setDescription('Remove only AutoMod rules created by Hexguard'))
-  .addSubcommand((s) => s.setName('status').setDescription('Show Hexguard phishing AutoMod status'));
+  .addSubcommand((s) =>
+    s
+      .setName('remove')
+      .setDescription('Remove only AutoMod rules created by Hexguard'),
+  )
+  .addSubcommand((s) =>
+    s.setName('status').setDescription('Show Hexguard phishing AutoMod status'),
+  );
 
 export const commands = [
   autoModPhishingCommand,
