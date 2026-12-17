@@ -633,7 +633,11 @@ export async function getGuildSnapshotSettings(guildId: string) {
   return (rows[0] as GuildSnapshotSettingsRecord | undefined) ?? null;
 }
 
-export async function setGuildSnapshotEnabled(guildId: string, enabled: boolean, updatedBy: string) {
+export async function setGuildSnapshotEnabled(
+  guildId: string,
+  enabled: boolean,
+  updatedBy: string,
+) {
   await db('guild_snapshot_settings?on_conflict=guild_id', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
