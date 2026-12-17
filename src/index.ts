@@ -70,6 +70,7 @@ import {
   type AppliedFix,
 } from './fix-executor.js';
 import { isSpanishRequest, noFixesReply, selectAllowedFixIds } from './dm-assistant.js';
+import { isDmAiEnabled } from './dm-ai-config.js';
 import {
   getTicketSchemaErrorMessage,
   getTicketSetupErrorMessage,
@@ -471,6 +472,7 @@ const dmUndoPlans = new Map<
     createdAt: number;
   }
 >();
+const DM_AI_ENABLED = isDmAiEnabled();
 const DM_SESSION_TTL = 30 * 60 * 1000,
   DM_DAILY_LIMIT = 10;
 const FIX_TTL = 10 * 60 * 1000;
@@ -970,11 +972,13 @@ async function dmGeneratePlan(
   });
 }
 async function handleDmMessage(message: import('discord.js').Message) {
+  if (message.author.bot || message.guild || message.channel.type !== ChannelType.DM) return;
+  const channel = message.channel as import('discord.js').DMChannel;
+  if (!DM_AI_ENABLED) {
+    await channel.send('The Hexguard DM AI assistant is currently disabled.');
+    return;
+  }
   if (message.partial) message = await message.fetch();
-  if (message.author.bot || message.guild) return;
-  const fetched = await message.channel.fetch().catch(() => null);
-  if (!fetched || fetched.type !== ChannelType.DM) return;
-  const channel = fetched as import('discord.js').DMChannel;
   const text = message.content.trim();
   if (!text) return;
   if (text.toLowerCase() === 'reset') {
@@ -1659,10 +1663,18 @@ client.on(Events.InteractionCreate, async (i) => {
     return;
   }
   if (i.isButton() && i.customId.startsWith('dm:')) {
+    if (!DM_AI_ENABLED) {
+      await i.reply({ content: 'The Hexguard DM AI assistant is currently disabled.', flags: MessageFlags.Ephemeral });
+      return;
+    }
     await handleDmComponent(i);
     return;
   }
   if (i.isStringSelectMenu() && i.customId.startsWith('dm:')) {
+    if (!DM_AI_ENABLED) {
+      await i.reply({ content: 'The Hexguard DM AI assistant is currently disabled.', flags: MessageFlags.Ephemeral });
+      return;
+    }
     await handleDmComponent(i);
     return;
   }
