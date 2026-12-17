@@ -6,6 +6,8 @@ All notable changes to Hexguard are documented here.
 
 ### Fixed
 
+- Security presets can be applied again from the dashboard.
+
 - Dashboard sessions now survive restarts and deploys.
 
 ### Changed
