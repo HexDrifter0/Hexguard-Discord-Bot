@@ -387,7 +387,7 @@ export async function handleAutoModPhishingButton(i: ButtonInteraction) {
   await i.deferUpdate();
   try {
     const ruleIds = await applyRules(i.guild, preview);
-    await i.message.edit({
+    await i.editReply({
       content:
         'Hexguard phishing/scam AutoMod enabled. Updated or created ' +
         ruleIds.length +
