@@ -28,6 +28,18 @@ describe('Anti-nuke test mode', () => {
     expect(onExpire).toHaveBeenCalledWith(session);
   });
 
+  it('records expiry if the event loop observes the expired deadline before the timer callback', () => {
+    vi.useFakeTimers();
+    const manager = new AntiNukeTestModeManager();
+    const onExpire = vi.fn();
+    const session = manager.start('guild-1', 'owner-1', onExpire, 10_000);
+
+    expect(manager.isActive('guild-1', session.expiresAt)).toBe(false);
+    expect(onExpire).toHaveBeenCalledWith(session);
+    vi.advanceTimersByTime(ANTINUKE_TEST_MODE_DURATION_MS);
+    expect(onExpire).toHaveBeenCalledTimes(1);
+  });
+
   it('can be stopped early and cancels automatic expiry', () => {
     vi.useFakeTimers();
     const manager = new AntiNukeTestModeManager();
