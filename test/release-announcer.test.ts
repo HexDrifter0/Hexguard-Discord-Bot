@@ -149,6 +149,7 @@ describe('release notes parsing', () => {
 
   it('strips HTML comments, including multi-line and nested markers', () => {
     expect(stripHtmlComments('a<!-- x\ny -->b<!--<!-- -->-->c<!-- open')).toBe('abc');
+    expect(stripHtmlComments('x<!-- a --!>y')).toBe('xy');
     const bullets = parseReleaseNotes('<!--\n- hidden\n-->\n- Visible item.');
     expect(bullets.map((b) => b.text)).toEqual(['Visible item.']);
   });

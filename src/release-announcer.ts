@@ -202,13 +202,19 @@ export function renderEmojiTokens(text: string): string {
  * so nested or overlapping markers cannot survive a single pass.
  */
 export function stripHtmlComments(text: string): string {
-  let previous: string;
-  let current = text;
-  do {
-    previous = current;
-    current = current.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/<!--|-->/g, '');
-  } while (current !== previous);
-  return current;
+  let out = text;
+  for (;;) {
+    const start = out.indexOf('<!--');
+    if (start === -1) break;
+    const ends = ['-->', '--!>']
+      .map((marker) => {
+        const at = out.indexOf(marker, start + 4);
+        return at === -1 ? -1 : at + marker.length;
+      })
+      .filter((at) => at !== -1);
+    out = out.slice(0, start) + (ends.length ? out.slice(Math.min(...ends)) : '');
+  }
+  return out.split('-->').join('').split('--!>').join('');
 }
 
 function cleanMarkdown(line: string): string {
