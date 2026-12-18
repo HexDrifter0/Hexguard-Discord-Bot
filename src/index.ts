@@ -607,7 +607,9 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               undo_data: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackDraft },
             });
             if (!rollbackCaseSaved) {
-              failures.push('Rollback skipped because the incident snapshot could not be saved to the case.');
+              failures.push(
+                'Rollback skipped because the incident snapshot could not be saved to the case.',
+              );
             }
           } catch (error) {
             failures.push(
