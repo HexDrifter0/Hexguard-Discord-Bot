@@ -580,6 +580,39 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             entries: [...uniqueEntries.values()],
           });
           const rollbackStartedAt = Date.now();
+          const auditJournal = [...uniqueEntries.values()].slice(-100).map((item) => ({
+            ...item,
+            changes: item.changes.slice(0, 12),
+          }));
+          const rollbackDraft = {
+            mode: settings.rollbackMode,
+            auditEntries: auditJournal,
+            actorId: executorId,
+            startAt: incidentStartAt,
+            endAt: incidentEndAt,
+            startedAt: rollbackStartedAt,
+            automaticSnapshotId,
+            preIncidentSnapshotId,
+            postIncidentSnapshot,
+            plan: rollbackPlan,
+            cleanup: null,
+            restoration: null,
+            failures: [...failures],
+          };
+          let rollbackCaseSaved = false;
+          try {
+            await updateAntiNukeCase(caseRecord.id, {
+              action_status: actionResult.status,
+              action_reason: actionResult.reason,
+              undo_data: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackDraft },
+            });
+            rollbackCaseSaved = true;
+          } catch (error) {
+            failures.push(
+              'Rollback skipped because its snapshot and audit plan could not be persisted to the case: ' +
+                (error instanceof Error ? error.message : 'case storage unavailable'),
+            );
+          }
           const cleanup = {
             channelsDeleted: 0,
             rolesDeleted: 0,
@@ -591,7 +624,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             failures: [] as string[],
           };
           let restoration = null;
-          if (!automaticSnapshotId) {
+          if (!automaticSnapshotId || !rollbackCaseSaved) {
             failures.push(
               'Rollback skipped: the mandatory pre-rollback snapshot could not be persisted.',
             );
@@ -620,10 +653,6 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               .map((item) => item.targetId)
               .filter((id): id is string => Boolean(id)),
           );
-          const auditJournal = [...uniqueEntries.values()].slice(-100).map((item) => ({
-            ...item,
-            changes: item.changes.slice(0, 12),
-          }));
           const rollbackData = {
             mode: settings.rollbackMode,
             auditEntries: auditJournal,
