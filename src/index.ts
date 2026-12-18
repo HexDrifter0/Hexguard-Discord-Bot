@@ -679,6 +679,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             cleanup,
             restoration,
             failures,
+            undoAvailable: false,
             completedAt: new Date().toISOString(),
           };
           actionResult = {
