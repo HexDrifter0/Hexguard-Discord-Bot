@@ -516,12 +516,24 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
           try {
             postIncidentSnapshot = await captureGuildStructure(guild);
             const bytes = snapshotByteSize(postIncidentSnapshot);
-            if (bytes <= MAX_SNAPSHOT_BYTES) {
-              const saved = await createGuildSnapshot(guild.id, postIncidentSnapshot, bytes);
-              automaticSnapshotId = saved.id;
+            if (bytes <= 256 * 1024) {
+              if (bytes <= MAX_SNAPSHOT_BYTES) {
+                try {
+                  const saved = await createGuildSnapshot(guild.id, postIncidentSnapshot, bytes);
+                  automaticSnapshotId = saved.id;
+                } catch (error) {
+                  automaticSnapshotId = 'case-inline';
+                  failures.push(
+                    'Snapshot table write failed; using bounded inline case snapshot: ' +
+                      (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+                  );
+                }
+              } else {
+                automaticSnapshotId = 'case-inline';
+              }
             } else {
               failures.push(
-                'Automatic pre-rollback snapshot exceeded the 24 KiB limit; snapshot not persisted.',
+                'Automatic pre-rollback snapshot exceeded the 256 KiB inline safety limit; rollback skipped.',
               );
             }
           } catch (error) {
