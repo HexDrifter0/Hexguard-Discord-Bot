@@ -747,11 +747,16 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
           } else {
             failures.push('No #hex-logs or configured Anti-nuke log channel is available.');
           }
-          await updateAntiNukeCase(caseRecord.id, {
+          const rollbackCaseFinalSaved = await updateAntiNukeCase(caseRecord.id, {
             action_status: actionResult.status,
             action_reason: actionResult.reason,
             undo_data: actionResult.undoData,
           });
+          rollbackData.undoAvailable = rollbackCaseFinalSaved;
+          actionResult = {
+            ...actionResult,
+            undoData: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackData },
+          };
         } else {
           await updateAntiNukeCase(caseRecord.id, {
             action_status: actionResult.status,
@@ -867,7 +872,8 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         if (
           rollbackData &&
           typeof rollbackData === 'object' &&
-          Boolean((rollbackData as Record<string, unknown>).automaticSnapshotId)
+          Boolean((rollbackData as Record<string, unknown>).automaticSnapshotId) &&
+          (rollbackData as Record<string, unknown>).undoAvailable !== false
         ) {
           row.addComponents(
             new ButtonBuilder()
