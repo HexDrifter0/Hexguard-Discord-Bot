@@ -26,13 +26,13 @@ describe('Trust & Safety page', () => {
   });
 
   it('provides Spanish labels for every responsive trust-table cell', () => {
-    const labeledCells = Array.from(trustPage.matchAll(/<td\\b[^>]*>/g), (match) => match[0]).filter(
-      (cell) => /\\bdata-label=/.test(cell),
+    const labeledCells = Array.from(trustPage.matchAll(/<td\b[^>]*>/g), (match) => match[0]).filter(
+      (cell) => /\bdata-label=/.test(cell),
     );
 
     expect(labeledCells.length).toBeGreaterThan(0);
     for (const cell of labeledCells) {
-      expect(cell, 'Every responsive table cell needs a Spanish label').toMatch(/\\bdata-label-es=/);
+      expect(cell, 'Every responsive table cell needs a Spanish label').toMatch(/\bdata-label-es=/);
     }
 
     expect(trustPage).toContain('data-en="Raid flood" data-es="Flood de raid"');
