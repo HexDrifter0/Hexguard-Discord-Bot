@@ -16,6 +16,13 @@ describe('Trust & Safety page', () => {
     expect(trustPage.match(/<tr><td data-label="Permission"/g)).toHaveLength(17);
   });
 
+  it('embeds the controlled-test demo video without autoplay', () => {
+    expect(trustPage).toContain('src="media/hexguard-raid-nuke-test.mp4"');
+    expect(existsSync(resolve(docsDirectory, 'media/hexguard-raid-nuke-test.mp4'))).toBe(true);
+    expect(trustPage).not.toMatch(/<video[^>]*\bautoplay\b/);
+    expect(trustPage).not.toContain('Demo video coming soon.');
+  });
+
   it('resolves every local link and fragment on the page', () => {
     const links = Array.from(trustPage.matchAll(/href=["']([^"']+)["']/g), (match) => match[1]);
 
@@ -23,7 +30,8 @@ describe('Trust & Safety page', () => {
       if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(href)) continue;
 
       const targetUrl = new URL(href, 'https://hexguard.test/docs/trust.html');
-      const targetName = decodeURIComponent(targetUrl.pathname.split('/').pop() || 'index.html');
+      const relativePath = targetUrl.pathname.replace(/^\/docs\//, '');
+      const targetName = decodeURIComponent(relativePath) || 'index.html';
       const targetPath = resolve(docsDirectory, targetName);
 
       expect(targetPath.startsWith(docsDirectory)).toBe(true);
