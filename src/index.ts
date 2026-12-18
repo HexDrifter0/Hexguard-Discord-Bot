@@ -145,8 +145,10 @@ import {
 import { buttonEmoji, emoji, syncAppEmojis } from './emojis.js';
 import {
   BOT_LIST_STATS_INTERVAL_MS,
+  DISCORDFORGE_HEARTBEAT_INTERVAL_MS,
   formatBotListResults,
   postBotListStats,
+  postDiscordForgeHeartbeat,
 } from './bot-list-stats.js';
 
 const token = process.env.DISCORD_TOKEN;
@@ -248,7 +250,7 @@ client.once(Events.ClientReady, async (c) => {
   runDailySnapshots();
   setInterval(runDailySnapshots, 60 * 60 * 1000).unref();
 
-  // Public server count for bot directories (top.gg, discordbotlist, discord.bots.gg).
+  // Public server count for bot directories (top.gg, discordbotlist, discord.bots.gg, DiscordForge).
   // Each one is skipped until its token env var is set.
   const postDirectoryStats = () => {
     const userCount = c.guilds.cache.reduce((sum, g) => sum + (g.memberCount ?? 0), 0);
@@ -264,6 +266,15 @@ client.once(Events.ClientReady, async (c) => {
   };
   setTimeout(postDirectoryStats, 60_000).unref();
   setInterval(postDirectoryStats, BOT_LIST_STATS_INTERVAL_MS).unref();
+  const sendForgeHeartbeat = () => {
+    void postDiscordForgeHeartbeat()
+      .then((r) => {
+        if (r && !r.ok) console.warn('DiscordForge heartbeat: ' + formatBotListResults([r]));
+      })
+      .catch(() => undefined);
+  };
+  sendForgeHeartbeat();
+  setInterval(sendForgeHeartbeat, DISCORDFORGE_HEARTBEAT_INTERVAL_MS).unref();
 
   const savedGhostPingSettings = await getGhostPingSettings();
   for (const setting of savedGhostPingSettings) {

@@ -47,5 +47,7 @@ services:
         sync: false
       - key: DBOTSGG_TOKEN
         sync: false
+      - key: DISCORDFORGE_TOKEN
+        sync: false
       - key: REGISTER_COMMANDS
         value: "true"
