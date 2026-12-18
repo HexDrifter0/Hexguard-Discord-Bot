@@ -578,6 +578,9 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             startAt: incidentStartAt,
             endAt: incidentEndAt,
             entries: [...uniqueEntries.values()],
+            foreignTouches: incidentAuditJournal
+              .touchesSince(guild.id, executorId, incidentStartAt)
+              .filter((touch) => touch.executorId !== guild.client.user?.id),
           });
           const rollbackStartedAt = Date.now();
           const auditJournal = [...uniqueEntries.values()].slice(-100).map((item) => ({

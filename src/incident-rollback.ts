@@ -23,6 +23,14 @@ export type IncidentRollbackPlan = {
   cleanup: IncidentCleanupTarget[];
   restore: IncidentAuditRecord[];
   memberRoleChanges: Array<{ memberId: string; addBack: string[]; remove: string[] }>;
+  /** Targets the actor touched that someone else modified afterwards; never rolled back. */
+  skipped: Array<{ targetId: string; reason: 'modified by someone else' }>;
+};
+
+export type IncidentForeignTouch = {
+  targetId: string;
+  executorId: string;
+  createdTimestamp: number;
 };
 
 const CREATE_ACTIONS = new Map<number, IncidentCleanupTarget['resource']>([
@@ -50,7 +58,18 @@ export function planIncidentRollback(input: {
   startAt: number;
   endAt: number;
   entries: IncidentAuditRecord[];
+  /** Audit touches by any other executor (excluding Hexguard itself) in the same guild. */
+  foreignTouches?: IncidentForeignTouch[];
 }): IncidentRollbackPlan {
+  const skipped: IncidentRollbackPlan['skipped'] = [];
+  const skippedIds = new Set<string>();
+  const modifiedLater = (targetId: string, since: number) =>
+    (input.foreignTouches ?? []).some(
+      (touch) =>
+        touch.targetId === targetId &&
+        touch.executorId !== input.actorId &&
+        touch.createdTimestamp >= since,
+    );
   const cleanup: IncidentCleanupTarget[] = [];
   const restore: IncidentAuditRecord[] = [];
   const memberRoleChanges: IncidentRollbackPlan['memberRoleChanges'] = [];
@@ -64,6 +83,13 @@ export function planIncidentRollback(input: {
       !entry.targetId
     )
       continue;
+
+    if (skippedIds.has(entry.targetId)) continue;
+    if (modifiedLater(entry.targetId, entry.createdTimestamp)) {
+      skippedIds.add(entry.targetId);
+      skipped.push({ targetId: entry.targetId, reason: 'modified by someone else' });
+      continue;
+    }
 
     const resource = CREATE_ACTIONS.get(entry.action);
     if (resource) {
@@ -109,9 +135,10 @@ export function planIncidentRollback(input: {
     actorId: input.actorId,
     startAt: input.startAt,
     endAt: input.endAt,
-    cleanup,
-    restore,
-    memberRoleChanges,
+    restore: restore.filter((entry) => !skippedIds.has(entry.targetId!)),
+    memberRoleChanges: memberRoleChanges.filter((change) => !skippedIds.has(change.memberId)),
+    cleanup: cleanup.filter((target) => !skippedIds.has(target.id)),
+    skipped,
   };
 }
 
@@ -140,9 +167,32 @@ function compactAuditValue(value: unknown): unknown {
 /** Bounded in-memory audit journal. Persisted case data remains the durable incident record. */
 export class IncidentAuditJournal {
   private readonly records = new Map<string, IncidentAuditRecord[]>();
+  private readonly touches = new Map<string, IncidentForeignTouch[]>();
+
+  /** Every executor's touches per guild, so rollback can skip targets others changed later. */
+  touchesSince(guildId: string, actorId: string, startAt: number): IncidentForeignTouch[] {
+    return (this.touches.get(guildId) ?? []).filter(
+      (touch) => touch.executorId !== actorId && touch.createdTimestamp >= startAt,
+    );
+  }
 
   record(guildId: string, entry: IncidentAuditRecord, now = Date.now()) {
     if (!entry.executorId || !entry.targetId) return;
+    const guildTouches = (this.touches.get(guildId) ?? []).filter(
+      (touch) => now - touch.createdTimestamp <= ENTRY_TTL_MS,
+    );
+    guildTouches.push({
+      targetId: entry.targetId,
+      executorId: entry.executorId,
+      createdTimestamp: entry.createdTimestamp,
+    });
+    this.touches.delete(guildId);
+    this.touches.set(guildId, guildTouches.slice(-2_000));
+    while (this.touches.size > MAX_GUILDS) {
+      const oldest = this.touches.keys().next().value;
+      if (oldest) this.touches.delete(oldest);
+      else break;
+    }
     const key = guildId + ':' + entry.executorId;
     const current = (this.records.get(key) ?? []).filter(
       (record) => now - record.createdTimestamp <= ENTRY_TTL_MS,
