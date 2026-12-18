@@ -47,6 +47,7 @@ describe('slash command registry', () => {
     const json = antiNukeCommand.toJSON();
     expect(json.name).toBe('antinuke');
     expect(json.options?.map((option) => option.name)).toEqual(['rollback-mode', 'test-mode']);
+    expect(json.options?.[0].name_localizations?.['es-ES']).toBe('modo-rollback');
     expect(json.options?.[0].options?.[0].choices?.map((choice) => choice.value)).toEqual([
       'off',
       'cleanup',

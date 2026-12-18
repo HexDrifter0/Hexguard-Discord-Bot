@@ -390,7 +390,12 @@ export const antiNukeCommand = new SlashCommandBuilder()
   .addSubcommand((subcommand) =>
     subcommand
       .setName('rollback-mode')
+      .setNameLocalizations({ 'es-ES': 'modo-rollback' })
       .setDescription('Set automatic post-incident rollback mode')
+      .setDescriptionLocalizations({
+        'en-US': 'Set automatic post-incident rollback mode',
+        'es-ES': 'Configura el modo de rollback posterior al incidente',
+      })
       .addStringOption((option) =>
         option
           .setName('mode')
