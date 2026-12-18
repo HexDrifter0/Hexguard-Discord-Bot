@@ -601,12 +601,14 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
           };
           let rollbackCaseSaved = false;
           try {
-            await updateAntiNukeCase(caseRecord.id, {
+            rollbackCaseSaved = await updateAntiNukeCase(caseRecord.id, {
               action_status: actionResult.status,
               action_reason: actionResult.reason,
               undo_data: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackDraft },
             });
-            rollbackCaseSaved = true;
+            if (!rollbackCaseSaved) {
+              failures.push('Rollback skipped because the incident snapshot could not be saved to the case.');
+            }
           } catch (error) {
             failures.push(
               'Rollback skipped because its snapshot and audit plan could not be persisted to the case: ' +
