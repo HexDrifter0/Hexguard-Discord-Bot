@@ -14,6 +14,7 @@ import {
   parseReleaseNotes,
   pickReleaseAttachment,
   readAnnouncerConfig,
+  stripHtmlComments,
   renderEmojiTokens,
   resetReleaseCache,
   selectNewReleases,
@@ -144,6 +145,12 @@ describe('release notes parsing', () => {
     expect(nuke.emoji).toBe('☢️');
     expect(raid.emoji).toBe('🚨');
     expect(other.emoji).toBe('✅');
+  });
+
+  it('strips HTML comments, including multi-line and nested markers', () => {
+    expect(stripHtmlComments('a<!-- x\ny -->b<!--<!-- -->-->c<!-- open')).toBe('abc');
+    const bullets = parseReleaseNotes('<!--\n- hidden\n-->\n- Visible item.');
+    expect(bullets.map((b) => b.text)).toEqual(['Visible item.']);
   });
 
   it('shortens very long bullets', () => {

@@ -197,9 +197,22 @@ export function renderEmojiTokens(text: string): string {
     .trim();
 }
 
+/**
+ * Removes HTML comments (multi-line too) and any stray comment markers. Loops until stable
+ * so nested or overlapping markers cannot survive a single pass.
+ */
+export function stripHtmlComments(text: string): string {
+  let previous: string;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(/<!--[\s\S]*?(?:-->|$)/g, '').replace(/<!--|-->/g, '');
+  } while (current !== previous);
+  return current;
+}
+
 function cleanMarkdown(line: string): string {
   return line
-    .replace(/<!--.*?-->/g, '')
     .replace(/\s*\((?:#\d+(?:,\s*)?)+\)/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -226,7 +239,9 @@ function pickEmoji(text: string, section: string): string {
 export function parseReleaseNotes(body: string | null | undefined): ParsedBullet[] {
   const bullets: ParsedBullet[] = [];
   let section = '';
-  for (const raw of (body ?? '').replace(/\r\n/g, '\n').split('\n')) {
+  for (const raw of stripHtmlComments(body ?? '')
+    .replace(/\r\n/g, '\n')
+    .split('\n')) {
     const heading = raw.match(/^#{1,6}\s+(.+?)\s*$/);
     if (heading) {
       section = heading[1].toLowerCase().replace(/[^a-z]/g, '');
@@ -329,6 +344,10 @@ export async function fetchReleases(
     'User-Agent': 'Hexguard-Release-Announcer',
     'X-GitHub-Api-Version': '2022-11-28',
   };
+  // Optional read-only token: Render's shared outbound IPs can exhaust GitHub's anonymous
+  // rate limit. Never logged. 304 (ETag) responses do not count against the limit.
+  const token = process.env.RELEASE_ANNOUNCE_GITHUB_TOKEN?.trim();
+  if (token) headers.Authorization = 'Bearer ' + token;
   if (cachedEtag) headers['If-None-Match'] = cachedEtag;
   const response = await fetchImpl(
     'https://api.github.com/repos/' + repo + '/releases?per_page=10',
