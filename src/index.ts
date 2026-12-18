@@ -755,7 +755,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
             action_reason: actionResult.reason,
             undo_data: actionResult.undoData,
           });
-          rollbackData.undoAvailable = rollbackCaseFinalSaved;
+          rollbackData.undoAvailable = rollbackCaseFinalSaved && rollbackCaseSaved;
           actionResult = {
             ...actionResult,
             undoData: { ...(actionResult.undoData ?? {}), incidentRollback: rollbackData },
