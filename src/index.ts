@@ -28,6 +28,7 @@ import {
 } from './community-roles.js';
 import { INVITE_LINKS } from './invite-permissions.js';
 import 'dotenv/config';
+import { initializeSentry } from './telemetry.js';
 import {
   startDashboardServer,
   saveAuditHistory,
@@ -218,6 +219,8 @@ import {
   postBotListStats,
   postDiscordForgeHeartbeat,
 } from './bot-list-stats.js';
+
+initializeSentry();
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) throw new Error('Falta DISCORD_TOKEN en .env');
