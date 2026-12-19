@@ -17,7 +17,12 @@ function scrubValue(value: unknown, discordToken: string | undefined, key = ''):
     if (IDENTIFIER_FIELD.test(key)) return '[REDACTED_DISCORD_ID]';
     return scrubTelemetryText(value, discordToken);
   }
-  if (typeof value === 'number' && Number.isInteger(value) && value >= 10_000_000_000_000_000 && value <= 99_999_999_999_999_999) {
+  if (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 10_000_000_000_000_000 &&
+    value <= 99_999_999_999_999_999
+  ) {
     return '[REDACTED_DISCORD_ID]';
   }
   if (Array.isArray(value)) return value.map((item) => scrubValue(item, discordToken));
@@ -51,8 +56,7 @@ export function initializeSentry(env: NodeJS.ProcessEnv = process.env): boolean 
     integrations: (defaults) =>
       defaults.filter(
         (integration) =>
-          integration.name !== 'OnUncaughtException' &&
-          integration.name !== 'OnUnhandledRejection',
+          integration.name !== 'OnUncaughtException' && integration.name !== 'OnUnhandledRejection',
       ),
   });
 
