@@ -72,6 +72,17 @@ describe("website client JavaScript", () => {
     }
   });
 
+  it("loads the external privacy-safe telemetry bootstrap on canonical pages", async () => {
+    for (const page of pages) {
+      const html = await readFile(path.join(docs, page), "utf8");
+      expect(html, page).toContain("telemetry.js");
+    }
+    const privacy = await readFile(path.join(docs, "privacy.html"), "utf8");
+    expect(privacy).toContain("Version 1.14");
+    expect(privacy).toContain("PostHog (EU) and Sentry (EU)");
+    expect(privacy).toContain("PostHog utiliza persistencia en memoria");
+  });
+
   it("keeps one proof on the homepage and moves the drill to the speed page", async () => {
     const speed = await readFile(path.join(docs, "speed.html"), "utf8");
     expect(homepageHtml.match(/<video/g)?.length).toBe(1);
