@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { initializeSentry, scrubTelemetryData, scrubTelemetryText } from '../src/telemetry.js';
+import { flushTelemetry, initializeSentry, scrubTelemetryData, scrubTelemetryText } from '../src/telemetry.js';
 
 vi.mock('@sentry/node', () => ({
   init: vi.fn(),
@@ -28,10 +28,11 @@ describe('Sentry telemetry privacy scrubber', () => {
     expect(result).toContain('[REDACTED_DISCORD_ID]');
   });
 
-  it('removes message fields and Discord identifiers recursively', () => {
+  it('keeps error messages while redacting Discord message content and identifiers', () => {
+    const tokenLike = 'M'.repeat(25) + '.' + 'A'.repeat(6) + '.' + 'B'.repeat(27);
     const result = scrubTelemetryData({
-      message: 'private Discord conversation',
-      exception: { values: [{ value: 'thrown message content' }] },
+      message: 'Request failed for user 123456789012345678 with token ' + tokenLike,
+      exception: { values: [{ value: 'thrown error for 123456789012345679 with token ' + tokenLike }] },
       request: {
         data: { content: 'private message text' },
         user_id: '123456789012345678',
@@ -41,8 +42,12 @@ describe('Sentry telemetry privacy scrubber', () => {
     });
 
     expect(result).toMatchObject({
-      message: '[REDACTED_MESSAGE_CONTENT]',
-      exception: { values: [{ value: '[REDACTED_MESSAGE_CONTENT]' }] },
+      message: 'Request failed for user [REDACTED_DISCORD_ID] with token [REDACTED_DISCORD_TOKEN]',
+      exception: {
+        values: [
+          { value: 'thrown error for [REDACTED_DISCORD_ID] with token [REDACTED_DISCORD_TOKEN]' },
+        ],
+      },
       request: {
         data: { content: '[REDACTED_MESSAGE_CONTENT]' },
         user_id: '[REDACTED_DISCORD_ID]',
