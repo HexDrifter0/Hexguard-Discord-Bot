@@ -80,7 +80,11 @@ describe("website client JavaScript", () => {
     const privacy = await readFile(path.join(docs, "privacy.html"), "utf8");
     expect(privacy).toContain("Version 1.14");
     expect(privacy).toContain("PostHog (EU) and Sentry (EU)");
-    expect(privacy).toContain("PostHog utiliza persistencia en memoria");\n    expect(telemetryJs).toContain("persistence:\\"memory\\"");\n    expect(telemetryJs).toContain("disable_session_recording:true");\n    expect(telemetryJs).toContain("respect_dnt:true");\n    expect(telemetryJs).toContain("beforeSend:event=>scrub(event)");
+    expect(privacy).toContain("PostHog utiliza persistencia en memoria");
+    expect(telemetryJs).toContain('persistence:"memory"');
+    expect(telemetryJs).toContain("disable_session_recording:true");
+    expect(telemetryJs).toContain("respect_dnt:true");
+    expect(telemetryJs).toContain("beforeSend:event=>scrub(event)");
   });
 
   it("keeps one proof on the homepage and moves the drill to the speed page", async () => {
