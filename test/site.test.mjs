@@ -77,7 +77,7 @@ describe("website client JavaScript", () => {
   it("parses the telemetry bootstrap and contains no literal backslash-n", () => {
     expect(telemetryJs).not.toContain("\\n");
     expect(() => new vm.Script(telemetryJs, { filename: "docs/telemetry.js" })).not.toThrow();
-    expect(telemetryJs).toContain(String.raw`const TOKEN = /\\b(?:mfa\\.[\\w-]{20,}`);
+    expect(telemetryJs).toContain(String.raw`const TOKEN = /\b(?:mfa\.[\w-]{20,}`);
   });
 
   it("loads the external privacy-safe telemetry bootstrap on canonical pages", async () => {
