@@ -89,10 +89,10 @@ describe("website client JavaScript", () => {
     expect(privacy).toContain("Version 1.14");
     expect(privacy).toContain("PostHog (EU) and Sentry (EU)");
     expect(privacy).toContain("PostHog utiliza persistencia en memoria");
-    expect(telemetryJs).toContain('persistence:"memory"');
-    expect(telemetryJs).toContain("disable_session_recording:true");
-    expect(telemetryJs).toContain("respect_dnt:true");
-    expect(telemetryJs).toContain("beforeSend:event=>scrub(event)");
+    expect(telemetryJs).toContain("persistence: 'memory'");
+    expect(telemetryJs).toContain("disable_session_recording: true");
+    expect(telemetryJs).toContain("respect_dnt: true");
+    expect(telemetryJs).toContain("beforeSend: (event) => scrub(event)");
   });
 
   it("keeps one proof on the homepage and moves the drill to the speed page", async () => {
