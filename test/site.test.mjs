@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import vm from "node:vm";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { describe, expect, it } from "vitest";
 
@@ -71,6 +72,12 @@ describe("website client JavaScript", () => {
       expect(dom.window.document.documentElement.lang, page).toBe("en");
       dom.window.close();
     }
+  });
+
+  it("parses the telemetry bootstrap and contains no literal backslash-n", () => {
+    expect(telemetryJs).not.toContain("\\n");
+    expect(() => new vm.Script(telemetryJs, { filename: "docs/telemetry.js" })).not.toThrow();
+    expect(telemetryJs).toContain("/\\\\b(?:mfa\\\\.[\\\\w-]{20,}");
   });
 
   it("loads the external privacy-safe telemetry bootstrap on canonical pages", async () => {
