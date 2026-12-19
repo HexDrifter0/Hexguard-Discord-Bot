@@ -1,9 +1,11 @@
 import * as Sentry from '@sentry/node';
 
-const MESSAGE_FIELD = /(?:content|message|description|body|text|formatted|data|value)/i;
+const MESSAGE_FIELD = /^(?:content|cleanContent|messageContent|message_content)$/i;
 const IDENTIFIER_FIELD = /(?:user|guild|channel|message|member|role)_?id|snowflake/i;
 const TOKEN_PATTERN = /\b(?:mfa\.[\w-]{20,}|[\w-]{24,}\.[\w-]{6}\.[\w-]{20,})\b/g;
 const SNOWFLAKE_PATTERN = /\b\d{17,20}\b/g;
+
+let sentryInitialized = false;
 
 export function scrubTelemetryText(value: string, discordToken?: string): string {
   let scrubbed = discordToken ? value.split(discordToken).join('[REDACTED_DISCORD_TOKEN]') : value;
@@ -41,6 +43,11 @@ export function scrubTelemetryData<T>(value: T, discordToken?: string): T {
   return scrubValue(value, discordToken) as T;
 }
 
+export async function flushTelemetry(timeoutMs = 2_000): Promise<boolean | void> {
+  if (!sentryInitialized) return;
+  return Sentry.flush(timeoutMs);
+}
+
 export function initializeSentry(env: NodeJS.ProcessEnv = process.env): boolean {
   const dsn = env.SENTRY_DSN?.trim();
   if (!dsn) return false;
@@ -59,6 +66,7 @@ export function initializeSentry(env: NodeJS.ProcessEnv = process.env): boolean 
           integration.name !== 'OnUncaughtException' && integration.name !== 'OnUnhandledRejection',
       ),
   });
+  sentryInitialized = true;
 
   process.on('unhandledRejection', (reason: unknown) => {
     Sentry.captureException(reason);
@@ -67,7 +75,6 @@ export function initializeSentry(env: NodeJS.ProcessEnv = process.env): boolean 
 
   process.on('uncaughtException', (error: Error) => {
     Sentry.captureException(error);
-    void Sentry.flush(2_000).finally(() => process.exit(1));
   });
 
   return true;
