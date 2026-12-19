@@ -8,7 +8,8 @@ const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "r
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
 const homeJs = await readFile(path.join(docs, "home.js"), "utf8");
 const siteCss = await readFile(path.join(docs, "style.css"), "utf8");
-const homepageHtml = await readFile(path.join(docs, "index.html"), "utf8");\nconst telemetryJs = await readFile(path.join(docs, "telemetry.js"), "utf8");
+const homepageHtml = await readFile(path.join(docs, "index.html"), "utf8");
+const telemetryJs = await readFile(path.join(docs, "telemetry.js"), "utf8");
 const storage = new Map();
 const localStorage = {
   getItem: (key) => storage.has(key) ? storage.get(key) : null,
