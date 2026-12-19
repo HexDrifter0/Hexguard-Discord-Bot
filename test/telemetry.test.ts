@@ -30,7 +30,7 @@ describe('Sentry telemetry privacy scrubber', () => {
 
   it('removes message fields and Discord identifiers recursively', () => {
     const result = scrubTelemetryData({
-      message: 'private Discord conversation',
+      message: 'private Discord conversation',\n      exception: { values: [{ value: 'thrown message content' }] },
       request: {
         data: { content: 'private message text' },
         user_id: '123456789012345678',
@@ -40,7 +40,7 @@ describe('Sentry telemetry privacy scrubber', () => {
     });
 
     expect(result).toMatchObject({
-      message: '[REDACTED_MESSAGE_CONTENT]',
+      message: '[REDACTED_MESSAGE_CONTENT]',\n      exception: { values: [{ value: '[REDACTED_MESSAGE_CONTENT]' }] },
       request: {
         data: { content: '[REDACTED_MESSAGE_CONTENT]' },
         user_id: '[REDACTED_DISCORD_ID]',

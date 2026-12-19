@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node';
 
-const MESSAGE_FIELD = /(?:^|_)(?:content|message|description|body|text)(?:$|_)/i;
+const MESSAGE_FIELD = /(?:content|message|description|body|text|formatted|data|value)/i;
 const IDENTIFIER_FIELD = /(?:user|guild|channel|message|member|role)_?id|snowflake/i;
 const TOKEN_PATTERN = /\b(?:mfa\.[\w-]{20,}|[\w-]{24,}\.[\w-]{6}\.[\w-]{20,})\b/g;
 const SNOWFLAKE_PATTERN = /\b\d{17,20}\b/g;

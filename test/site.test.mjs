@@ -8,7 +8,7 @@ const pages = ["index.html", "features.html", "guide.html", "dashboard.html", "r
 const siteJs = await readFile(path.join(docs, "site.js"), "utf8");
 const homeJs = await readFile(path.join(docs, "home.js"), "utf8");
 const siteCss = await readFile(path.join(docs, "style.css"), "utf8");
-const homepageHtml = await readFile(path.join(docs, "index.html"), "utf8");
+const homepageHtml = await readFile(path.join(docs, "index.html"), "utf8");\nconst telemetryJs = await readFile(path.join(docs, "telemetry.js"), "utf8");
 const storage = new Map();
 const localStorage = {
   getItem: (key) => storage.has(key) ? storage.get(key) : null,
@@ -80,7 +80,7 @@ describe("website client JavaScript", () => {
     const privacy = await readFile(path.join(docs, "privacy.html"), "utf8");
     expect(privacy).toContain("Version 1.14");
     expect(privacy).toContain("PostHog (EU) and Sentry (EU)");
-    expect(privacy).toContain("PostHog utiliza persistencia en memoria");
+    expect(privacy).toContain("PostHog utiliza persistencia en memoria");\n    expect(telemetryJs).toContain("persistence:\\"memory\\"");\n    expect(telemetryJs).toContain("disable_session_recording:true");\n    expect(telemetryJs).toContain("respect_dnt:true");\n    expect(telemetryJs).toContain("beforeSend:event=>scrub(event)");
   });
 
   it("keeps one proof on the homepage and moves the drill to the speed page", async () => {
