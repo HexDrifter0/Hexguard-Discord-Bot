@@ -693,8 +693,8 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     const skippedInviteNotice =
       !snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
         ? isSpanish
-          ? 'Pausa de invitaciones omitida: falta Gestionar servidor (opcional).'
-          : 'Invite pausing skipped: Manage Server is missing (optional).'
+          ? 'Pausa de invitaciones omitida: Gestionar servidor no está disponible para Hexguard o el moderador (opcional).'
+          : 'Invite pausing skipped: Manage Server is unavailable to Hexguard or the moderator (optional).'
         : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
