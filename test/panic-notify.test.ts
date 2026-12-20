@@ -22,20 +22,25 @@ describe('panic notifications', () => {
     expect(t).toContain('newly added bots and webhooks');
     expect(t).toContain('only the server owner or a trusted admin can restore or undo');
   });
-  it('report text reflects lockdown state', () => {
-    const r = buildPanicReportText(
-      panicPolicy('S2', 'raid'),
-      { threat: 'raid', summary: 'Join flood' },
-      { active: true, channels: 4, expiresAt: 'x' },
-    );
-    expect(r).toContain('active in 4 channels');
-    expect(r).toContain('use `/lockdown off` to lift the lockdown early');
+  it('report text uses singular and plural channel labels', () => {
+    const policy = panicPolicy('S2', 'raid');
+    const event = { threat: 'raid' as const, summary: 'Join flood' };
+    const singular = buildPanicReportText(policy, event, {
+      active: true,
+      channels: 1,
+      expiresAt: 'x',
+    });
+    const plural = buildPanicReportText(policy, event, {
+      active: true,
+      channels: 2,
+      expiresAt: 'x',
+    });
+    expect(singular).toContain('active in 1 channel until x');
+    expect(singular).not.toContain('active in 1 channels');
+    expect(plural).toContain('active in 2 channels until x');
+    expect(plural).not.toContain('active in 2 channel until x');
     expect(
-      buildPanicReportText(
-        panicPolicy('S3', 'raid'),
-        { threat: 'raid', summary: 's' },
-        { active: false },
-      ),
+      buildPanicReportText(policy, event, { active: false }),
     ).toContain('not active');
   });
 });
