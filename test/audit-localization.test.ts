@@ -76,10 +76,17 @@ describe('/score locale selection', () => {
     expect(english).toContain('Server security audit score');
     expect(english).toContain('warnings');
     expect(english).not.toContain('Puntuación');
+    expect(english).toContain('differs from the protection setup score in /security status');
+    expect(spanish).toContain('distinta de la puntuación de configuración de protección de /security status');
   });
 });
 
 describe('audit finding truncation and coverage honesty', () => {
+  it('keeps a long no-space token intact instead of cutting through it', () => {
+    const token = 'webhook-with-a-very-long-unbroken-identifier';
+    expect(truncateAuditItem(token, 16)).toBe(token + '…');
+  });
+
   it('truncates at a word boundary while preserving the complete reason suffix', () => {
     const reason = ' (unknown creator; missing Manage Webhooks; public posting)';
     const value = '⚠ webhook-with-a-very-long-name-that-needs-to-be-shortened' + reason;
