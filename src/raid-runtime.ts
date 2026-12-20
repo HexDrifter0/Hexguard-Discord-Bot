@@ -424,7 +424,6 @@ export function formatLockdownCancelled(spanish: boolean): string {
     : 'Lockdown cancelled. Nothing was changed.';
 }
 
-// prettier-ignore
 export function formatLockdownApplied(
   blockedCount: number,
   skipped: LockdownSkippedChannel[],
@@ -722,6 +721,7 @@ async function finishManualLockdown(
   await interaction.editReply({ content, components: [undo] });
 }
 
+// prettier-ignore
 export async function handleLockdownButton(i: ButtonInteraction) {
   const [, action, id, actorIdFromId] = i.customId.split(':');
   const spanish = isSpanishLocale(i.locale);
