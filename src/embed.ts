@@ -128,7 +128,12 @@ export function buildAuditPages(
         ? finding.webhookItems
             .slice(0, 5)
             .map(
-              (item) => item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix,
+              (item) =>
+                item.prefix +
+                item.name.slice(0, 64) +
+                ' → #' +
+                item.channelName +
+                item.suffix,
             )
         : (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
       if ((finding.items?.length ?? 0) > 5)
@@ -149,8 +154,16 @@ export function buildAuditPages(
     if (hidden.length) {
       const criticalHidden = hidden.filter((finding) => finding.severity === 'critical').length;
       const additionalValue = spanish
-        ? '+' + hidden.length + ' más (' + criticalHidden + ' críticos) — usa /report export para la lista completa.'
-        : '+' + hidden.length + ' more (' + criticalHidden + ' critical) — use /report export for the full list.';
+        ? '+' +
+          hidden.length +
+          ' más (' +
+          criticalHidden +
+          ' críticos) — usa /report export para la lista completa.'
+        : '+' +
+          hidden.length +
+          ' more (' +
+          criticalHidden +
+          ' critical) — use /report export for the full list.';
       const additionalName = spanish ? 'Hallazgos adicionales' : 'Additional findings';
       if (fields >= 25 || chars + additionalName.length + additionalValue.length > 5700) pushPage();
       page.addFields({ name: additionalName, value: additionalValue });
