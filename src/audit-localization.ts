@@ -260,8 +260,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           locale === 'es' ? n + ' webhook(s) sin verificar' : n + ' unverified webhook(s)';
         result.detail =
           locale === 'es'
-            ? 'Creados por otros miembros, con creador desconocido o en canales donde @everyone puede escribir. Revisa si siguen siendo necesarios.'
-            : 'Created by other members, with an unknown creator, or in channels where @everyone can write. Check they are still needed.';
+            ? 'Motivo entre corchetes en cada elemento: miembro, creador desconocido o @everyone puede publicar.'
+            : 'The bracketed label on each item gives the exact reason: member-made, unknown creator, or @everyone can post here.';
         result.fixHint =
           locale === 'es'
             ? 'Elimina los webhooks desconocidos o que ya no se utilicen.'
@@ -662,6 +662,15 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       break;
   }
 
+  if (result.items?.length) {
+    result.items = result.items.map((item) =>
+      item
+        .replace('[created-by-owner]', locale === 'es' ? '(creado por el propietario)' : '(created by owner)')
+        .replace('[member-made]', locale === 'es' ? '(creado por un miembro)' : '(member-made)')
+        .replace('[unknown-creator]', locale === 'es' ? '(creador desconocido)' : '(unknown creator)')
+        .replace('[everyone-can-post]', locale === 'es' ? '(@everyone puede publicar aquí)' : '(@everyone can post here)'),
+    );
+  }
   result.title = localizePermissionPairs(result.title, locale);
   result.detail = localizePermissionPairs(result.detail, locale);
   if (result.items?.length && !result.detail.includes('\n• '))
