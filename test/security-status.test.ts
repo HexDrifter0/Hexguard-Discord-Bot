@@ -52,7 +52,6 @@ describe('/security status', () => {
     expect(s.lines.join(' ')).toContain('Gestionar servidor');
     expect(s.lines.join(' ')).toContain('Roles con Administrator');
     expect(s.todos.join(' ')).toContain('Activa el bloqueo automático');
-    expect(s.todos.join(' ')).toContain('no tiene Gestionar servidor');
     expect(s.todos.join(' ')).toContain('Exige 2FA');
     expect(s.todos.join(' ')).toContain('8 rol(es)');
   });
@@ -65,10 +64,21 @@ describe('/security status', () => {
       twoFactorRequired: false,
       administratorRoles: 8,
     });
-    expect(s.score).toBeLessThan(100);
-    expect(s.todos.join(' ')).toContain('Manage Server');
+    expect(s.score).toBe(80);
+    expect(s.lines.join(' ')).toContain('not granted (optional)');
+    expect(s.todos.join(' ')).not.toContain('Manage Server');
     expect(s.todos.join(' ')).toContain('2FA');
     expect(s.todos.join(' ')).toContain('8 role(s)');
+  });
+  it('does not penalize missing optional Manage Server in English or Spanish', () => {
+    const english = buildSecurityStatus({ ...base, manageServer: false });
+    const spanish = buildSecurityStatus({ ...base, manageServer: false, spanish: true });
+    expect(english.score).toBe(100);
+    expect(english.todos).toEqual([]);
+    expect(english.lines.join(' ')).toContain('not granted (optional)');
+    expect(spanish.score).toBe(100);
+    expect(spanish.todos).toEqual([]);
+    expect(spanish.lines.join(' ')).toContain('no concedido (opcional)');
   });
   it('registers a localized guild command', () => {
     const json = securityCommand.toJSON();
