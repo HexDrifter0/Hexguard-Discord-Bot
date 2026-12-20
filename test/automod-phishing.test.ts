@@ -70,7 +70,7 @@ describe('AutoMod access and preview diagnostics', () => {
         1,
       ),
     ).toBe(
-      'Hexguard phishing AutoMod: enabled\\nManaged rules: 1\\nAction: block_and_alert\\nAlert channel: <#channel-1>',
+      'Hexguard phishing AutoMod: enabled\nManaged rules: 1\nAction: block_and_alert\nAlert channel: <#channel-1>',
     );
   });
 
