@@ -288,18 +288,21 @@ async function createSnapshot(
   guild: Guild,
   key: PlaybookKey,
   target: GuildMember | null,
+  userCanPauseInvites: boolean,
 ): Promise<Snapshot> {
   await guild.fetch();
 
   const bot = guild.members.me ?? (await guild.members.fetchMe());
-  const steps = buildPlaybookPlan(key, bot.permissions.has(PermissionFlagsBits.ManageGuild));
+  const invitePauseAvailable =
+    bot.permissions.has(PermissionFlagsBits.ManageGuild) && userCanPauseInvites;
+  const steps = buildPlaybookPlan(key, invitePauseAvailable);
   const snapshot: Snapshot = {
     previousRoleIds: [],
     removedRoleIds: [],
     expectedRoleIds: [],
     channels: [],
-    invitesWereDisabled: await isInvitePaused(guild),
-    invitePauseAvailable: bot.permissions.has(PermissionFlagsBits.ManageGuild),
+    invitesWereDisabled: invitePauseAvailable ? await isInvitePaused(guild) : false,
+    invitePauseAvailable,
   };
 
   if (steps.includes('remove-roles')) {
@@ -557,6 +560,16 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
         );
       }
       if (
+        run.applied_steps.includes('pause-invites') &&
+        !i.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+      ) {
+        throw new Error(
+          spanish
+            ? 'Necesitas Gestionar servidor para reanudar las invitaciones.'
+            : 'Manage Server is required to resume invitations.',
+        );
+      }
+      if (
         run.applied_steps.includes('lockdown') &&
         (!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
           !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles))
@@ -645,7 +658,12 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   }
   try {
     const target = await resolveTarget(guild, key, targetOption?.id ?? null);
-    const snapshot = await createSnapshot(guild, key, target);
+    const snapshot = await createSnapshot(
+      guild,
+      key,
+      target,
+      i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true,
+    );
     pending.set(i.id, {
       guildId: guild.id,
       actorId: i.user.id,
@@ -862,7 +880,12 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
 
     try {
       const target = await resolveTarget(i.guild, entry.key, entry.targetId);
-      const snapshot = await createSnapshot(i.guild, entry.key, target);
+      const snapshot = await createSnapshot(
+        i.guild,
+        entry.key,
+        target,
+        i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true,
+      );
       run = {
         id: randomUUID(),
         guild_id: i.guild.id,
