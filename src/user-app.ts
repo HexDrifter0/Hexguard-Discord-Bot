@@ -566,6 +566,10 @@ export function shouldShowUserAppCta(guildPresent: boolean): boolean {
   return !guildPresent;
 }
 
+export function userAppBotCheckCta(spanish: boolean, guildPresent: boolean): string | undefined {
+  return shouldShowUserAppCta(guildPresent) ? ctaLine(spanish) : undefined;
+}
+
 export function formatInviteAge(ageDays: number, spanish: boolean): string {
   if (ageDays <= 0) return spanish ? 'hoy' : 'today';
   if (ageDays === 1) return spanish ? 'hace 1 día' : '1 day ago';
@@ -782,7 +786,7 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     if (i.commandName === 'botcheck') {
-      await handleBotCheck(i, null, showCta ? ctaLine(spanish) : undefined);
+      await handleBotCheck(i, null, userAppBotCheckCta(spanish, Boolean(i.guild)));
       return true;
     }
     if (i.commandName === 'check-link') {
