@@ -1,5 +1,6 @@
 import { AuditLogEvent, PermissionFlagsBits } from 'discord.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+afterEach(() => vi.useRealTimers());
 import { AntiNukeWindow, DEFAULT_ANTINUKE_SETTINGS } from '../src/antinuke.js';
 import { commands } from '../src/commands.js';
 import {
@@ -8,7 +9,13 @@ import {
   rowToMode,
   tightenAntiNukeSettings,
 } from '../src/guild-modes.js';
-import { drillButtons, drillCooldownLeft, isDrillChannel } from '../src/drill.js';
+import {
+  drillButtons,
+  drillCooldownLeft,
+  DRILL_COOLDOWN_MS,
+  isDrillChannel,
+  markDrillCompleted,
+} from '../src/drill.js';
 import {
   formatDriftAlert,
   gainedDangerousPermissions,
@@ -191,6 +198,19 @@ describe('drill and lockdown undo', () => {
     expect(row.components).toHaveLength(3);
     for (const button of row.components)
       expect((button as { label?: string }).label).toContain('[DRILL]');
+  });
+  it('tracks successful drills per user without renewing on rejected attempts', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-20T12:00:00.000Z'));
+    markDrillCompleted('g', 'owner-1');
+    expect(drillCooldownLeft('g', 'owner-1')).toBe(DRILL_COOLDOWN_MS);
+    expect(drillCooldownLeft('g', 'owner-2')).toBe(0);
+    vi.advanceTimersByTime(DRILL_COOLDOWN_MS - 1_000);
+    expect(drillCooldownLeft('g', 'owner-1')).toBe(1_000);
+    // Merely checking the remaining time does not move the expiry forward.
+    expect(drillCooldownLeft('g', 'owner-1')).toBe(1_000);
+    vi.advanceTimersByTime(1_000);
+    expect(drillCooldownLeft('g', 'owner-1')).toBe(0);
   });
   it('offers an Undo button for the join-surge lockdown', () => {
     const button = raidUnlockButton('g', true).toJSON().components[0] as { custom_id: string };
