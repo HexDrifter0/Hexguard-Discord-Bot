@@ -18,6 +18,7 @@ const base: StatusInput = {
   manageServer: true,
   twoFactorRequired: true,
   administratorRoles: 0,
+  spanish: false,
 };
 
 describe('/security status', () => {
@@ -38,6 +39,24 @@ describe('/security status', () => {
     expect(s.score).toBe(60);
     expect(s.lines[0]).toContain('alert only');
   });
+  it('localizes new server-wide risk details in Spanish', () => {
+    const s = buildSecurityStatus({
+      ...base,
+      spanish: true,
+      raid: { ...base.raid, autoLockdown: false },
+      manageServer: false,
+      twoFactorRequired: false,
+      administratorRoles: 8,
+    });
+    expect(s.lines.join(' ')).toContain('2FA para moderación');
+    expect(s.lines.join(' ')).toContain('Gestionar servidor');
+    expect(s.lines.join(' ')).toContain('Roles con Administrator');
+    expect(s.todos.join(' ')).toContain('Activa el bloqueo automático');
+    expect(s.todos.join(' ')).toContain('no tiene Gestionar servidor');
+    expect(s.todos.join(' ')).toContain('Exige 2FA');
+    expect(s.todos.join(' ')).toContain('8 rol(es)');
+  });
+
   it('does not report a perfect score when server-wide risks remain', () => {
     const s = buildSecurityStatus({
       ...base,
