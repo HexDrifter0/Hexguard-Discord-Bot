@@ -29,7 +29,18 @@ describe('incident report: current burst only', () => {
     const old = entry({ createdTimestamp: 100 });
     const now = entry({ createdTimestamp: 1_500 });
     const other = entry({ executorId: 'mod', createdTimestamp: 1_600 });
-    expect(burstEntries([old, now, other], 'actor', 1_000)).toEqual([now]);
+    expect(
+      burstEntries([old, now, other], 'actor', { startAt: 1_000, endAt: 9_000, gapMs: 10_000 }),
+    ).toEqual([now]);
+    // Same actor, still inside the lookback, but separated by a quiet gap: earlier burst dropped.
+    const earlier = entry({ createdTimestamp: 1_000 });
+    const later = entry({ createdTimestamp: 30_000 });
+    expect(
+      burstEntries([earlier, later], 'actor', { startAt: 0, endAt: 40_000, gapMs: 10_000 }),
+    ).toEqual([later]);
+    expect(burstEntries([later], 'actor', { startAt: 0, endAt: 20_000, gapMs: 10_000 })).toEqual(
+      [],
+    );
   });
   it('time to contain reflects the burst, not an earlier test', () => {
     const t0 = Date.UTC(2026, 11, 20, 18, 46, 42);
@@ -55,7 +66,11 @@ describe('incident report: current burst only', () => {
       containSummary: 'bot kicked',
       rollbackStartedAt: t0 + 4000,
       completedAt: t0 + 30_000,
-      auditEntries: burstEntries(entries, 'actor', t0 - 60_000),
+      auditEntries: burstEntries(entries, 'actor', {
+        startAt: stale - 1,
+        endAt: t0 + 30_000,
+        gapMs: 10_000,
+      }),
       failures: [],
     });
     expect(pm.summary).toContain('6 × channel created');
@@ -84,6 +99,20 @@ describe('planner: created and deleted by the actor in the same burst', () => {
     });
     expect(plan.cleanup).toEqual([{ resource: 'channel', id: 'sim-2' }]);
     expect(plan.restore.map((item) => item.targetId)).toEqual(['pre-existing']);
+  });
+  it('still restores a channel deleted before the actor created that ID (order-aware)', () => {
+    const plan = planIncidentRollback({
+      guildId: 'g',
+      actorId: 'actor',
+      startAt: 1_000,
+      endAt: 5_000,
+      entries: [
+        entry({ action: AuditLogEvent.ChannelDelete, targetId: 'x', createdTimestamp: 1_100 }),
+        entry({ targetId: 'x', createdTimestamp: 1_200 }),
+      ] as never,
+    });
+    expect(plan.restore.map((item) => item.targetId)).toEqual(['x']);
+    expect(plan.cleanup).toEqual([{ resource: 'channel', id: 'x' }]);
   });
 });
 
