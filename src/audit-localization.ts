@@ -737,9 +737,7 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       '\n• ' +
       result.items.slice(0, 8).join('\n• ') +
       (result.items.length > 8
-        ? '\n• +' +
-          (result.items.length - 8) +
-          (locale === 'es' ? ' más' : ' more')
+        ? '\n• +' + (result.items.length - 8) + (locale === 'es' ? ' más' : ' more')
         : '');
   if (result.fixHint) result.fixHint = localizePermissionPairs(result.fixHint, locale);
   return result;
