@@ -509,9 +509,7 @@ function buttonRow(customId: string, label: string, style: ButtonStyle) {
 }
 
 function canManage(i: ButtonInteraction | ChatInputCommandInteraction) {
-  return (
-    i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true
-  );
+  return i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true;
 }
 
 export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Promise<boolean> {
