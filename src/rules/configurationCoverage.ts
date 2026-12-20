@@ -43,9 +43,7 @@ const RECENT_WEBHOOK_MS = 7 * 24 * 60 * 60 * 1000;
 export function isTrustedWebhook(g: GuildSnapshot, w: WebhookSnap) {
   const ownApplication = !!w.applicationId && w.applicationId === g.auditBotId;
   const ownerMade =
-    !!w.creatorId &&
-    w.creatorId === g.ownerId &&
-    (!w.applicationId || ownApplication);
+    !!w.creatorId && w.creatorId === g.ownerId && (!w.applicationId || ownApplication);
   const hexguardMade =
     (!!w.creatorId && !!g.auditBotId && w.creatorId === g.auditBotId) || ownApplication;
   if (ownerMade || hexguardMade) return true;
@@ -61,14 +59,11 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
   const describe = (w: WebhookSnap, trusted: boolean) => {
     const ownApplication = !!w.applicationId && w.applicationId === g.auditBotId;
     const ownerMade =
-      !!w.creatorId &&
-      w.creatorId === g.ownerId &&
-      (!w.applicationId || ownApplication);
+      !!w.creatorId && w.creatorId === g.ownerId && (!w.applicationId || ownApplication);
     const reasons: NonNullable<Finding['itemReasons']>[number]['reasons'] = [];
     if (!w.creatorId || (w.creatorId === g.ownerId && !!w.applicationId && !ownApplication))
       reasons.push('unknown-creator');
-    else if (w.creatorIsBot === false && w.creatorId !== g.ownerId)
-      reasons.push('member-made');
+    else if (w.creatorIsBot === false && w.creatorId !== g.ownerId) reasons.push('member-made');
     else if (!ownerMade && w.creatorIsBot === undefined) reasons.push('unknown-creator');
     else if (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
       reasons.push('unverified-bot');
@@ -200,29 +195,33 @@ export const configurationCoverage: Rule = {
     const push = (f: Finding) => out.push(f);
     out.push(
       ...(g.webhookCount === undefined
-        ? [{
-            rule: 'webhooks',
-            severity: 'info' as const,
-            category: 'webhooks' as const,
-            title: 'No comprobado: webhooks',
-            detail:
-              'Necesita Gestionar webhooks. [Invita a Revisión completa](' +
-              INVITE_LINKS.fullReview +
-              ') para enumerarlos.',
-          }]
+        ? [
+            {
+              rule: 'webhooks',
+              severity: 'info' as const,
+              category: 'webhooks' as const,
+              title: 'No comprobado: webhooks',
+              detail:
+                'Necesita Gestionar webhooks. [Invita a Revisión completa](' +
+                INVITE_LINKS.fullReview +
+                ') para enumerarlos.',
+            },
+          ]
         : g.webhookCount && g.webhooks?.length
           ? classifyWebhooks(g)
           : g.webhookCount
-            ? [{
-                rule: 'webhooks',
-                severity: g.webhookCount >= 10 ? 'critical' as const : 'warning' as const,
-                category: 'webhooks' as const,
-                title: `${g.webhookCount} webhook(s) configurados`,
-                detail:
-                  'Revisa sus destinos, creadores y usos. Un webhook desconocido puede publicar contenido en nombre de una integración.',
-                fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
-                items: [],
-              }]
+            ? [
+                {
+                  rule: 'webhooks',
+                  severity: g.webhookCount >= 10 ? ('critical' as const) : ('warning' as const),
+                  category: 'webhooks' as const,
+                  title: `${g.webhookCount} webhook(s) configurados`,
+                  detail:
+                    'Revisa sus destinos, creadores y usos. Un webhook desconocido puede publicar contenido en nombre de una integración.',
+                  fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
+                  items: [],
+                },
+              ]
             : [ok('webhooks', 'No hay webhooks configurados', 'webhooks')]),
     );
     // Bot roles are integrations: 2FA protects humans, so they are not listed here.
