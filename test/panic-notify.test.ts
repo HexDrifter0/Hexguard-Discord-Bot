@@ -14,6 +14,9 @@ describe('panic notifications', () => {
     expect(t).toContain('S1');
     expect(t).toContain('#7');
     expect(t).toContain('15 min');
+    expect(t).toContain('**Automatic containment:**');
+    expect(t).toContain('**Restorable:**');
+    expect(t).toContain('**Not restored automatically:**');
     expect(t).toContain('60 min');
     expect(t).toMatch(/roles \(not live-tested/);
     expect(t).toMatch(/owner or a trusted admin/);
@@ -24,7 +27,7 @@ describe('panic notifications', () => {
       { threat: 'raid', summary: 'Join flood' },
       { active: true, channels: 4, expiresAt: 'x' },
     );
-    expect(r).toContain('active on 4 channel(s)');
+    expect(r).toContain('active in 4 channels');
     expect(
       buildPanicReportText(
         panicPolicy('S3', 'raid'),
