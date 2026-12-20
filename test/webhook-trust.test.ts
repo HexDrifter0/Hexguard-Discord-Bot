@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { configurationCoverage, isTrustedWebhook } from '../src/rules/configurationCoverage.js';
+import {
+  configurationCoverage,
+  isTrustedWebhook,
+} from '../src/rules/configurationCoverage.js';
 import { localizeAuditFindings } from '../src/audit-localization.js';
 import { messyGuild } from './fixtures.js';
 
