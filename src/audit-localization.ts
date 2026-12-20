@@ -105,11 +105,8 @@ export function truncateAuditItem(item: string, maxLength: number): string {
   const base = reasonStart >= 0 ? item.slice(0, reasonStart) : item;
   const reason = reasonStart >= 0 ? item.slice(reasonStart) : '';
   const available = Math.max(1, maxLength - reason.length - 1);
-  const candidate = base.slice(0, available + 1);
-  const boundary = candidate.lastIndexOf(' ');
-  const shortened = (
-    boundary > 0 ? candidate.slice(0, boundary) : base.slice(0, available)
-  ).trimEnd();
+  const boundary = base.indexOf(' ', available);
+  const shortened = (boundary > 0 ? base.slice(0, boundary) : base).trimEnd();
   return shortened + '…' + reason;
 }
 
@@ -763,7 +760,7 @@ export function formatScoreSummary(
         warnings +
         ' avisos · ' +
         ok +
-        ' correctos.\nPonderación según severidad y alcance de roles.'
+        ' correctos.\nPonderación según severidad y alcance de roles. Esta puntuación mide los hallazgos de seguridad del servidor; es distinta de la puntuación de configuración de protección de /security status.'
     : '**Server security audit score: ' +
         score +
         '/100**\n' +
@@ -772,5 +769,5 @@ export function formatScoreSummary(
         warnings +
         ' warnings · ' +
         ok +
-        ' OK.\nWeighted by severity and role reach.';
+        ' OK.\nWeighted by severity and role reach. This measures server security findings; it differs from the protection setup score in /security status.';
 }
