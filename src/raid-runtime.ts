@@ -536,7 +536,6 @@ export function formatLockdownUndo(restored: boolean, spanish: boolean): string 
   return spanish ? 'No hay ningún lockdown activo.' : 'There is no active lockdown.';
 }
 
-// prettier-ignore
 async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
   const channels = await guild.channels.fetch();
   const settings = await getRaidSettings(guild.id);
@@ -1122,6 +1121,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       await i.editReply(formatRaidStatus(current, active?.expiresAt ?? null, es));
       return true;
     }
+    // prettier-ignore
     if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
