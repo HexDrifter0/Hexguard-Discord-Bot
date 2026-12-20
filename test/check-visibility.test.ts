@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { channelVisibilityNotice, humanizePermissionName } from '../src/check-visibility.js';
+import {
+  channelAccessFailureNotice,
+  channelVisibilityNotice,
+  humanizePermissionName,
+} from '../src/check-visibility.js';
 
 describe('/check permission readability and channel visibility', () => {
   it('humanizes unknown permission identifiers in English and Spanish', () => {
