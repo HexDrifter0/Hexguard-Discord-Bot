@@ -20,6 +20,11 @@ jobs:
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
+      - name: Print exact source formatting diff (temporary)
+        if: failure()
+        run: |
+          npx prettier --write src/embed.ts src/rules/configurationCoverage.ts
+          git --no-pager diff -- src/embed.ts src/rules/configurationCoverage.ts
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
           if ! npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml; then
