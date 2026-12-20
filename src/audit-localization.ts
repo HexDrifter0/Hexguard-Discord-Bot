@@ -674,13 +674,17 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       'member-made': { es: 'creado por un miembro', en: 'member-made' },
       'unknown-creator': { es: 'creador desconocido', en: 'unknown creator' },
       'unverified-bot': { es: 'bot no verificado', en: 'unverified bot' },
-      'bot-lacks-manage-webhooks': { es: 'el bot no tiene Gestionar webhooks', en: 'bot lacks Manage Webhooks' },
+      'bot-lacks-manage-webhooks': {
+        es: 'el bot no tiene Gestionar webhooks',
+        en: 'bot lacks Manage Webhooks',
+      },
       'everyone-can-post': { es: '@everyone puede publicar aquí', en: '@everyone can post here' },
       'channel-unknown': { es: 'canal desconocido', en: 'channel unknown' },
     };
     result.webhookItems = result.itemReasons.map((item) => {
       const labels = item.reasons.map((reason) => reasonLabels[reason][locale]);
-      if (item.ownerMade) labels.unshift(locale === 'es' ? 'creado por el propietario' : 'created by owner');
+      if (item.ownerMade)
+        labels.unshift(locale === 'es' ? 'creado por el propietario' : 'created by owner');
       const suffix = labels.length ? ' (' + labels.join('; ') + ')' : '';
       return {
         name: item.name,
