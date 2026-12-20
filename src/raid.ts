@@ -20,7 +20,7 @@ export const DEFAULT_RAID_SETTINGS = {
 };
 export type RaidSettings = typeof DEFAULT_RAID_SETTINGS;
 
-/** Human-readable bilingual /raid status; Discord timestamps localize dates for each viewer. */
+/** Human-readable bilingual /raid status with viewer-localized Discord timestamps. */
 export function formatRaidStatus(
   settings: RaidSettings,
   activeLockdownUntil: string | null,
@@ -28,15 +28,26 @@ export function formatRaidStatus(
 ): string {
   const yes = spanish ? 'Activado' : 'On';
   const no = spanish ? 'Desactivado' : 'Off';
+  const actionLabels = {
+    timeout: spanish ? 'Aislar temporalmente' : 'Timeout',
+    alertOnly: spanish ? 'Solo alertas' : 'Alert only',
+  };
   const action =
-    settings.newAccountAction === 'timeout'
-      ? spanish
-        ? 'Aislar temporalmente'
-        : 'Timeout'
-      : spanish
-        ? 'Solo alertas'
-        : 'Alert only';
+    settings.newAccountAction === 'timeout' ? actionLabels.timeout : actionLabels.alertOnly;
+  const logChannel = settings.logChannelId
+    ? '<#' + settings.logChannelId + '>'
+    : spanish
+      ? 'Sin configurar'
+      : 'Not set';
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
+  const lockdown = Number.isFinite(until)
+    ? (spanish ? 'Activo hasta ' : 'Active until ') +
+      '<t:' +
+      Math.floor(until / 1000) +
+      ':f>'
+    : spanish
+      ? 'Inactivo'
+      : 'Inactive';
   return [
     spanish ? '**Estado de Raid Mode**' : '**Raid Mode status**',
     (spanish ? 'Estado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
@@ -51,23 +62,11 @@ export function formatRaidStatus(
     (spanish ? 'Acción para cuentas nuevas: ' : 'New-account action: ') + action,
     (spanish ? 'Bloqueo automático: ' : 'Automatic lockdown: ') +
       (settings.autoLockdown ? yes : no),
-    (spanish ? 'Canal de registro: ' : 'Log channel: ') +
-      (settings.logChannelId
-        ? '<#' + settings.logChannelId + '>'
-        : spanish
-          ? 'Sin configurar'
-          : 'Not set'),
-    (spanish ? 'Bloqueo: ' : 'Lockdown: ') +
-      (Number.isFinite(until)
-        ? (spanish ? 'Activo hasta ' : 'Active until ') +
-          '<t:' +
-          Math.floor(until / 1000) +
-          ':f>'
-        : spanish
-          ? 'Inactivo'
-          : 'Inactive'),
+    (spanish ? 'Canal de registro: ' : 'Log channel: ') + logChannel,
+    (spanish ? 'Bloqueo: ' : 'Lockdown: ') + lockdown,
   ].join('\n');
 }
+
 export class RaidJoinWindow {
   private readonly joins = new Map<string, number[]>();
   record(guildId: string, now: number, windowSeconds: number): number {
