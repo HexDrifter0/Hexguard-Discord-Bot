@@ -13,6 +13,7 @@ import { getAutoBanEnabled } from './ban-evasion.js';
 import { listRestoreDelegates } from './restore-delegates.js';
 import { BUILD_INFO } from './build-info.js';
 import { emoji } from './emojis.js';
+import { isSpanishLocale } from './reply.js';
 
 export const securityCommand = new SlashCommandBuilder()
   .setName('security')
@@ -117,12 +118,6 @@ export function buildSecurityStatus(s: StatusInput) {
     todos.push(
       'Hexguard has Administrator. It does not need it; the Recommended invite is enough.',
     );
-  if (!s.manageServer)
-    todos.push(
-      s.spanish
-        ? 'Hexguard no tiene Gestionar servidor. Algunas integraciones y controles de invitaciones pueden no estar disponibles.'
-        : 'Manage Server is not granted to Hexguard. Optional integrations and invite controls may be unavailable.',
-    );
   if (!s.twoFactorRequired)
     todos.push(
       s.spanish
@@ -148,7 +143,7 @@ async function collect(guild: Guild, spanish: boolean): Promise<StatusInput> {
     listRestoreDelegates(guild.id).catch(() => [] as string[]),
   ]);
   const me = guild.members.me ?? (await guild.members.fetchMe());
-  const roles = await guild.roles.fetch();
+  const roles = await guild.roles.fetch().catch(() => guild.roles.cache);
   const missingPermissions = REQUIRED.filter(
     ([flag]) => !me.permissions.has(PermissionFlagsBits[flag]),
   ).map(([, label]) => label);
@@ -172,9 +167,12 @@ async function collect(guild: Guild, spanish: boolean): Promise<StatusInput> {
     roleBelowDangerous,
     manageServer: me.permissions.has(PermissionFlagsBits.ManageGuild),
     twoFactorRequired: guild.mfaLevel === GuildMFALevel.Elevated,
-    administratorRoles: roles.filter(
-      (role) => role.id !== guild.id && role.permissions.has(PermissionFlagsBits.Administrator),
-    ).size,
+    administratorRoles: [...roles.values()].filter(
+      (role) =>
+        role.id !== guild.id &&
+        !role.managed &&
+        role.permissions.has(PermissionFlagsBits.Administrator),
+    ).length,
     spanish,
   };
 }
@@ -183,7 +181,7 @@ export async function handleSecurityCommand(i: ChatInputCommandInteraction): Pro
   if (i.commandName !== 'security') return false;
   if (!i.guild) return true;
   try {
-    const spanish = i.locale.toLowerCase().startsWith('es');
+    const spanish = isSpanishLocale(i.locale);
     const status = buildSecurityStatus(await collect(i.guild, spanish));
     const embed = new EmbedBuilder()
       .setTitle(emoji('shieldOk') + ' Hexguard protection status · ' + status.score + '/100')
