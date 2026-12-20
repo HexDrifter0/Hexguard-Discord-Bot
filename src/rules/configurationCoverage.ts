@@ -116,13 +116,22 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
   );
   if (untrusted.length)
     findings.push({
-    ...base,
-    severity: untrusted.length >= 10 || recentByMember ? 'critical' : 'warning',
-    weight: Math.min(4, untrusted.length),
-    title: `${untrusted.length} webhook(s) sin verificar`,
-    detail,
-    fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
-  }];
+      ...base,
+      severity: untrusted.length >= 10 || recentByMember ? 'critical' : 'warning',
+      weight: Math.min(4, untrusted.length),
+      title: `${untrusted.length} webhook(s) sin verificar`,
+      detail,
+      fixHint: 'Elimina los webhooks desconocidos o que ya no se utilicen.',
+    });
+  if (ownerPublic)
+    findings.push({
+      rule: 'webhook-public-owner-note',
+      severity: 'info',
+      category: 'webhooks',
+      title: 'Owner webhook in a public channel',
+      detail: publicNote,
+    });
+  return findings;
 }
 export const configurationCoverage: Rule = {
   id: 'configuration-coverage',
