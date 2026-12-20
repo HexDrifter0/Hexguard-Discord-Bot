@@ -515,8 +515,8 @@ export function assessInvite(f: InviteFacts): {
   if (ageDays < 7)
     add(
       !official && (scamWords || findings.length > 0) ? 'dangerous' : 'suspicious',
-      'Created only ' + ageDays + ' days ago. Scam servers are usually brand new.',
-      'Creado hace solo ' + ageDays + ' días. Los servidores de estafa suelen ser nuevísimos.',
+      'Created ' + formatInviteAge(ageDays, false) + '. Scam servers are usually brand new.',
+      'Creado ' + formatInviteAge(ageDays, true) + '. Los servidores de estafa suelen ser nuevísimos.',
     );
   else if (ageDays < 30)
     add(
@@ -560,6 +560,16 @@ function verdictEmoji(v: Verdict): string {
   return v === 'safe' ? emoji('ok') : v === 'suspicious' ? emoji('warning') : emoji('critical');
 }
 
+export function shouldShowUserAppCta(guildPresent: boolean): boolean {
+  return !guildPresent;
+}
+
+export function formatInviteAge(ageDays: number, spanish: boolean): string {
+  if (ageDays <= 0) return spanish ? 'hoy' : 'today';
+  if (ageDays === 1) return spanish ? 'hace 1 día' : '1 day ago';
+  return spanish ? 'hace ' + ageDays + ' días' : ageDays + ' days ago';
+}
+
 export function ctaLine(spanish: boolean): string {
   return (
     emoji('shieldOk') +
@@ -582,7 +592,7 @@ function findingLines(findings: Finding[], spanish: boolean): string {
     .join('\n');
 }
 
-export function linkReport(text: string, spanish: boolean): EmbedBuilder {
+export function linkReport(text: string, spanish: boolean, showCta = true): EmbedBuilder {
   const r = analyzeMessage(text);
   const v = VERDICT_TEXT[r.verdict];
   const lines: string[] = [];
@@ -614,8 +624,7 @@ export function linkReport(text: string, spanish: boolean): EmbedBuilder {
           : spanish
             ? 'Mejor no abrirlo salvo que conozcas a quien lo envía.'
             : 'Better not to open it unless you know who sent it.'),
-    '',
-    ctaLine(spanish),
+    ...(showCta ? ['', ctaLine(spanish)] : []),
   );
   return new EmbedBuilder()
     .setColor(COLOR[r.verdict])
@@ -641,15 +650,13 @@ const VERIFICATION_NAMES: Record<number, { en: string; es: string }> = {
   4: { en: 'Highest (verified phone)', es: 'Máxima (teléfono verificado)' },
 };
 
-export function inviteReport(f: InviteFacts, spanish: boolean): EmbedBuilder {
+export function inviteReport(f: InviteFacts, spanish: boolean, showCta = true): EmbedBuilder {
   const a = assessInvite(f);
   const v = VERDICT_TEXT[a.verdict];
   const official = f.features.includes('VERIFIED') || f.features.includes('PARTNERED');
   const facts = [
     (spanish ? '**Servidor:** ' : '**Server:** ') + f.name.replace(/[*_`~|]/g, ''),
-    (spanish ? '**Creado hace:** ' : '**Created:** ') +
-      a.ageDays +
-      (spanish ? ' días' : ' days ago'),
+    (spanish ? '**Creado:** ' : '**Created:** ') + formatInviteAge(a.ageDays, spanish),
   ];
   if (f.memberCount !== null)
     facts.push(
@@ -696,8 +703,7 @@ export function inviteReport(f: InviteFacts, spanish: boolean): EmbedBuilder {
         : spanish
           ? 'Si entras, no escanees QR, no instales nada y no conectes wallets.'
           : 'If you join, do not scan QR codes, install anything or connect wallets.'),
-    '',
-    ctaLine(spanish),
+    ...(showCta ? ['', ctaLine(spanish)] : []),
   );
   return new EmbedBuilder()
     .setColor(COLOR[a.verdict])
@@ -755,6 +761,7 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
   if (!USER_APP_COMMANDS.has(i.commandName)) return false;
   if (i.commandName === 'botcheck' && useGuildBotCheck(i)) return false;
   const spanish = isSpanishLocale(i.locale);
+  const showCta = shouldShowUserAppCta(Boolean(i.guild));
   const now = Date.now();
   const last = lastUse.get(i.user.id) ?? 0;
   if (now - last < COOLDOWN_MS) {
@@ -778,7 +785,7 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
     }
     if (i.commandName === 'check-link') {
       const text = i.options.getString('url', true);
-      await i.editReply({ embeds: [linkReport(text, spanish)], allowedMentions: { parse: [] } });
+      await i.editReply({ embeds: [linkReport(text, spanish, showCta)], allowedMentions: { parse: [] } });
       return true;
     }
     const input = i.options.getString('invite', true);
@@ -799,7 +806,7 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
       });
       return true;
     }
-    await i.editReply({ embeds: [inviteReport(facts, spanish)], allowedMentions: { parse: [] } });
+    await i.editReply({ embeds: [inviteReport(facts, spanish, showCta)], allowedMentions: { parse: [] } });
   } catch (error) {
     console.error('User app command failed:', i.commandName, error);
     await replyError(i, {
