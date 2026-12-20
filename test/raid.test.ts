@@ -172,9 +172,10 @@ describe('Raid Mode operational safeguards', () => {
     expect(cooldowns.claim(commandCooldownKey('g', 'u', 'drill'), 10_000)).toBe(0);
   });
 
-  it('exempts emergency Raid and lockdown commands from the per-guild cooldown only', () => {
+  it('exempts commands with dedicated safety or cooldown handling from the generic cooldown', () => {
     expect(isRaidCommandCooldownExempt('raid')).toBe(true);
     expect(isRaidCommandCooldownExempt('lockdown')).toBe(true);
+    expect(isRaidCommandCooldownExempt('modroles')).toBe(true);
     expect(isRaidCommandCooldownExempt('audit')).toBe(false);
     expect(isRaidCommandCooldownExempt('tickets')).toBe(false);
     for (const name of ['raidmode', 'antinuke', 'snapshot', 'playbook'])
