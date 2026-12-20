@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, storedSnapshotByteSize } from '../src/snapshot-codec.js';
+import { planRestore } from '../src/snapshot-restore.js';
 import {
   DAILY_SNAPSHOT_INTERVAL_MS,
   MAX_SNAPSHOT_BYTES,
@@ -60,6 +61,8 @@ describe('compressed large guild snapshots', () => {
     expect(encoded.encoding).toBe('gzip-base64');
     expect(storedSnapshotByteSize(snapshot)).toBeLessThan(MAX_SNAPSHOT_BYTES);
     expect(decodeSnapshot(encoded)).toEqual(snapshot);
+    const restored = decodeSnapshot(encoded) as typeof snapshot;
+    expect(planRestore(snapshot, 'guild', [], [])).toEqual(planRestore(restored, 'guild', [], []));
   });
 
   it('keeps legacy uncompressed snapshot rows readable', () => {
