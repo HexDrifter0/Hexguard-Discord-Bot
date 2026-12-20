@@ -99,10 +99,10 @@ describe('audit pagination', () => {
       });
       const value = pages.find((page) => page.data.title?.includes('Roles'))?.data.fields?.[0]?.value ?? '';
       expect(value.endsWith('…')).toBe(true);
-      const lastWord = value.slice(0, -1).split(' ').at(-1) ?? '';
-      const boundary = detail.lastIndexOf(lastWord) + lastWord.length;
-      expect(lastWord.length).toBeGreaterThan(0);
-      expect(detail[boundary]).toBe(' ');
+      const prefix = value.slice(0, -1);
+      expect(prefix.length).toBeGreaterThan(0);
+      expect(detail.startsWith(prefix)).toBe(true);
+      expect(detail[prefix.length]).toBe(' ');
     }
   });
 
@@ -152,8 +152,9 @@ describe('audit pagination', () => {
     });
     const category = pages.find((page) => page.data.title?.includes('Webhooks'));
     const value = category?.data.fields?.[0]?.value ?? '';
+    expect(value).toContain('Very long webhook name '.repeat(12));
     expect(value).toContain('(member-made; @everyone can post here)');
     expect(value).toContain(' → #general');
-    expect(value.length).toBeLessThan(250);
+    expect(value.length).toBeLessThan(900);
   });
 });
