@@ -196,23 +196,19 @@ async function runIncidentRollbackUnlocked(
     postIncidentSnapshot = await captureGuildStructure(guild);
     const bytes = snapshotByteSize(postIncidentSnapshot);
     if (bytes <= MAX_SNAPSHOT_BYTES) {
-      if (bytes <= MAX_SNAPSHOT_BYTES) {
-        try {
-          const saved = await createGuildSnapshot(
-            guild.id,
-            { ...postIncidentSnapshot, origin: 'incident' },
-            bytes,
-          );
-          automaticSnapshotId = saved.id;
-        } catch (error) {
-          automaticSnapshotId = 'case-inline';
-          failures.push(
-            'Snapshot table write failed; using bounded inline case snapshot: ' +
-              (error instanceof Error ? error.message : 'snapshot storage unavailable'),
-          );
-        }
-      } else {
+      try {
+        const saved = await createGuildSnapshot(
+          guild.id,
+          { ...postIncidentSnapshot, origin: 'incident' },
+          bytes,
+        );
+        automaticSnapshotId = saved.id;
+      } catch (error) {
         automaticSnapshotId = 'case-inline';
+        failures.push(
+          'Snapshot table write failed; using bounded inline case snapshot: ' +
+            (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+        );
       }
     } else {
       failures.push(
