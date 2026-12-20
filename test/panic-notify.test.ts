@@ -14,11 +14,13 @@ describe('panic notifications', () => {
     expect(t).toContain('S1');
     expect(t).toContain('#7');
     expect(t).toContain('15 min');
-    expect(t).toContain('**Automatic containment:**');
-    expect(t).toContain('**Restorable:**');
-    expect(t).toContain('**Not restored automatically:**');
+    expect(t).toContain('**Automatic containment (already applied):**');
+    expect(t).toContain('**Can be restored:** deleted channels (with their permission overrides).');
+    expect(t).toContain('**Cannot be restored:** deleted messages.');
+    expect(t).toContain('**Not restored automatically:** roles (restoration not yet tested) and bans made by other users or bots.');
     expect(t).toContain('60 min');
     expect(t).toContain('restoration not yet tested');
+    expect(t).toContain('run a restore or undo if needed');
     expect(t).toContain('newly added bots and webhooks');
     expect(t).toContain('only the server owner or a trusted admin can restore or undo');
   });
@@ -40,7 +42,7 @@ describe('panic notifications', () => {
     expect(plural).toContain('active in 2 channels until x');
     expect(plural).not.toContain('active in 2 channel until x');
     expect(
-      buildPanicReportText(policy, event, { active: false }),
+      buildPanicReportText(panicPolicy('S3', 'raid'), event, { active: false }),
     ).toContain('not active');
   });
 });
