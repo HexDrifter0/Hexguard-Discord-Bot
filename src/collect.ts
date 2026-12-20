@@ -1,6 +1,12 @@
 import { ChannelType, OverwriteType, PermissionsBitField, UserFlags, type Guild } from 'discord.js';
 import type { GuildSnapshot } from './types.js';
 const names = (b: PermissionsBitField | Readonly<PermissionsBitField>) => b.toArray() as string[];
+export function everyoneCanSend(perms: Readonly<PermissionsBitField> | null | undefined) {
+  return perms
+    ? perms.has(PermissionsBitField.Flags.ViewChannel) &&
+        perms.has(PermissionsBitField.Flags.SendMessages)
+    : undefined;
+}
 async function collectFresh(guild: Guild, presencesAvailable: boolean): Promise<GuildSnapshot> {
   const [members, roles, channels, own] = await Promise.all([
     guild.members.fetch(),
@@ -65,7 +71,7 @@ async function collectFresh(guild: Guild, presencesAvailable: boolean): Promise<
           everyoneCanSend: (() => {
             const channel = guild.channels.cache.get(w.channelId);
             const perms = channel?.permissionsFor(guild.roles.everyone);
-            return perms ? perms.has(PermissionsBitField.Flags.SendMessages) : undefined;
+            return everyoneCanSend(perms);
           })(),
         }))
       : undefined,
