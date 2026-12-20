@@ -1,3 +1,4 @@
+// prettier-ignore
 import {
   ANNOUNCE_MODE_MULTIPLIER,
   DEFAULT_CLUSTER_OPTIONS,
@@ -9,9 +10,13 @@ import {
   announceModeUntil,
   announcementModeOffMessage,
 } from './join-clusters.js';
+// prettier-ignore
 import { isPanicLevel, panicPolicy, type PanicPolicy } from './panic-tiers.js';
+// prettier-ignore
 import { isInvitePaused, pauseInvites, resumeInvites } from './invite-pause.js';
+// prettier-ignore
 import { formatSecurityTactic, type SecurityTactic } from './tactics.js';
+// prettier-ignore
 import {
   ChannelType,
   EmbedBuilder,
@@ -29,6 +34,7 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from 'discord.js';
+// prettier-ignore
 import {
   accountAgeDays,
   isBelowMinimumAccountAge,
@@ -41,6 +47,7 @@ import {
   persistSnapshotsBeforeMutation,
   formatRaidStatus,
 } from './raid.js';
+// prettier-ignore
 import {
   getActiveRaidLockdown,
   getRaidSettings,
@@ -51,12 +58,17 @@ import {
   type RaidLockdownRecord,
   type RaidOverwriteSnapshot,
 } from './raid-store.js';
+// prettier-ignore
 import { recordDashboardChange } from './dashboard-api.js';
+// prettier-ignore
 import { isSpanishLocale, replyInfo, replyOk, replyWarn } from './reply.js';
+// prettier-ignore
 const LOCKDOWN_MS = 30 * 60 * 1000,
   NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
+// prettier-ignore
 const clusterTracker = new JoinClusterTracker(),
   clusterAlerted = new Map<string, number>();
+// prettier-ignore
 const joinWindow = new RaidJoinWindow(),
   alertCooldowns = new Map<string, number>(),
   unlockTimers = new Map<string, ReturnType<typeof setTimeout>>(),
@@ -64,6 +76,7 @@ const joinWindow = new RaidJoinWindow(),
     string,
     { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
   >();
+// prettier-ignore
 const LOCKDOWN_CHANNEL_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.ManageChannels,
@@ -335,6 +348,7 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   timer.unref();
   unlockTimers.set(record.guildId, timer);
 }
+// prettier-ignore
 type LockdownSkipReason =
   | 'log-or-staff'
   | 'already-blocked'
@@ -344,13 +358,17 @@ type LockdownSkipReason =
   | 'missing-manage-roles'
   | 'missing-send-messages';
 
+// prettier-ignore
 type LockdownSkippedChannel = { channelId: string; reason: LockdownSkipReason };
+// prettier-ignore
 type LockdownPlan = { snapshots: RaidOverwriteSnapshot[]; skipped: LockdownSkippedChannel[] };
+// prettier-ignore
 type AppliedLockdown = RaidLockdownRecord & {
   skippedChannelIds: string[];
   skippedChannels: LockdownSkippedChannel[];
   invitePauseError: string | null;
 };
+// prettier-ignore
 type PendingLockdownPreview = {
   guildId: string;
   actorId: string;
@@ -358,9 +376,12 @@ type PendingLockdownPreview = {
   createdAt: number;
   plan: LockdownPlan;
 };
+// prettier-ignore
 const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
+// prettier-ignore
 const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
 
+// prettier-ignore
 const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'log-or-staff': ['Log/staff channel', 'Canal de logs/staff'],
   'already-blocked': ['Already blocked', 'Ya bloqueado'],
