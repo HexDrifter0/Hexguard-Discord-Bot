@@ -225,13 +225,13 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
           : 'This is a drill in **' +
             guild.name +
             '**. This is what the real alert will look like: choose Yes, No or Undo.\n') +
-          (es ? 'Contenido en: ' : 'Contained in: ') +
+          (es ? 'Contención en: ' : 'Contained in: ') +
           ((containedAt - damageAt) / 1000).toFixed(1) +
           ' s · ' +
-          (es ? 'rollback: ' : 'rollback: ') +
+          (es ? 'restauración: ' : 'rollback: ') +
           ((completedAt - rollbackStartedAt) / 1000).toFixed(1) +
           ' s\n' +
-          (es ? 'IDs restaurados: `' : 'Restored IDs: `') +
+          (es ? 'Mapa de IDs: `' : 'ID mapping: `') +
           oldId +
           '` → `' +
           restored.id +
@@ -272,7 +272,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
             : '• No log channel is set for the report.') +
         '\n' +
         (es
-          ? '• Ningún miembro real ha sufrido cambios. El canal se eliminará automáticamente en 5 minutos.'
+          ? '• Ningún miembro real ha sido afectado. El canal se eliminará automáticamente en 5 minutos.'
           : '• No real member was affected. The channel will be deleted automatically in 5 minutes.'),
     );
   } catch (error) {
@@ -312,7 +312,7 @@ export async function handleDrillButton(i: ButtonInteraction) {
       : '[DRILL] In a real incident, Yes confirms the case and keeps the attacker contained.';
   } else {
     text = es
-      ? '[DRILL] En un incidente real, No libera al miembro en cuarentena y marca el caso como falsa alarma.'
+      ? '[DRILL] En un incidente real, No libera al miembro contenido y marca el caso como falsa alarma.'
       : '[DRILL] In a real incident, No releases the contained member and marks the case as a false alarm.';
   }
   // Answer once: the DM's Yes/No/Undo buttons are disabled after the first press.
