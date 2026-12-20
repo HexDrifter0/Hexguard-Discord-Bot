@@ -67,7 +67,7 @@ describe('invite permission tiers', () => {
 
   it('passes the applied lockdown permission state into the real log formatter', () => {
     const record = {
-      overwrites: [{}],
+      overwrites: [],
       skippedChannels: [],
       invitePauseError: 'Missing Manage Server permission',
       invitesWereDisabled: false,
@@ -78,7 +78,9 @@ describe('invite permission tiers', () => {
     expect(english).toContain('[Full invite](' + INVITE_LINKS.full + ')');
 
     const spanish = formatAppliedLockdown(record, 60_000, true);
-    expect(spanish).toContain('No se pudieron pausar las invitaciones (Falta el permiso Gestionar servidor)');
+    expect(spanish).toContain(
+      'No se pudieron pausar las invitaciones (Falta el permiso Gestionar servidor)',
+    );
     expect(spanish).toContain('[Invitación Full](' + INVITE_LINKS.full + ')');
     expect(spanish).not.toContain('Missing Manage Server permission');
   });
