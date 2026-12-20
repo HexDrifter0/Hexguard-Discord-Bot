@@ -175,8 +175,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     seconds(firstAt, input.completedAt);
   const nextStep = input.drill
     ? es
-      ? 'Simulacro: ningún miembro real ha sido afectado ' +
-        'y el canal de prueba se borra solo.'
+      ? 'Simulacro: ningún miembro real ha sido afectado ' + 'y el canal de prueba se borra solo.'
       : 'Drill: no real member was touched and the test channel deletes itself.'
     : es
       ? 'Siguiente paso: confirma, rechaza o deshaz desde el DM del dueño.'
