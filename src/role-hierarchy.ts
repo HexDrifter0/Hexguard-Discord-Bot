@@ -273,12 +273,11 @@ export class HierarchyNotifier {
       const worse =
         severity.rolesAbove > previous.rolesAbove ||
         severity.missingPermissions > previous.missingPermissions;
-      if (!worse && now - previous.notifiedAt < this.repeatMs) {
+      if (!worse && signature !== previous.signature) {
         this.state.set(guildId, { signature, notifiedAt: previous.notifiedAt, ...severity });
         return 'none';
       }
-      if (!worse) {
-        this.state.set(guildId, { signature, notifiedAt: previous.notifiedAt, ...severity });
+      if (!worse && now - previous.notifiedAt < this.repeatMs) {
         return 'none';
       }
     }
