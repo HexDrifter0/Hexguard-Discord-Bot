@@ -35,6 +35,16 @@ describe('/raid status wording', () => {
     expect(es).not.toContain('true');
     expect(es).not.toContain('alert_only');
   });
+
+  it('keeps an active lockdown active when its expiry timestamp is invalid, in both locales', () => {
+    const settings = { ...DEFAULT_RAID_SETTINGS };
+    const en = formatRaidStatus(settings, 'not-a-date', false);
+    const es = formatRaidStatus(settings, 'not-a-date', true);
+    expect(en).toContain('Lockdown: Active');
+    expect(en).not.toContain('Lockdown: Inactive');
+    expect(es).toContain('Bloqueo: Activo');
+    expect(es).not.toContain('Bloqueo: Inactivo');
+  });
 });
 
 describe('Raid Mode detection and safe defaults', () => {
