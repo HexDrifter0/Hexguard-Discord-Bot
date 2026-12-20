@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import {\n  autoModAccessFailure,\n  autoModPreviewFailure,\n  getHexguardManagedRulesToRemove,\n} from '../src/automod-phishing.js';
+import {
+  autoModAccessFailure,
+  autoModPreviewFailure,
+  getHexguardManagedRulesToRemove,
+} from '../src/automod-phishing.js';
 
 describe('AutoMod phishing managed-rule safety', () => {
   it('selects only existing rule IDs registered by Hexguard', () => {
