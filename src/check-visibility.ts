@@ -63,13 +63,15 @@ export function humanizePermissionName(name: string, spanish: boolean): string {
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
     .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
     .split(' ');
-  const english = englishOverrides[name] ?? words
-    .map((word, index) =>
-      index > 0 && ['and', 'in', 'to', 'of', 'for', 'with'].includes(word.toLowerCase())
-        ? word.toLowerCase()
-        : word,
-    )
-    .join(' ');
+  const english =
+    englishOverrides[name] ??
+    words
+      .map((word, index) =>
+        index > 0 && ['and', 'in', 'to', 'of', 'for', 'with'].includes(word.toLowerCase())
+          ? word.toLowerCase()
+          : word,
+      )
+      .join(' ');
   return spanish ? spanishPermissionNames[name] ?? english : english;
 }
 
