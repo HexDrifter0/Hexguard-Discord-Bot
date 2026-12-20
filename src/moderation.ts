@@ -16,6 +16,7 @@ import {
   type GuildMember,
 } from 'discord.js';
 import { emoji } from './emojis.js';
+import { emptyCaseHistoryMessage } from './reply.js';
 import { logChannel } from './guild-modes.js';
 import {
   addModCaseNote,
@@ -749,16 +750,4 @@ async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: 
   );
 }
 
-/** Explains that /case history and /history show different event sets. */
-export function emptyCaseHistoryMessage(userId: string, spanish: boolean): string {
-  const messages = spanish
-    ? {
-        noCases: 'no tiene casos de moderación.',
-        historyNote: '/history también muestra eventos que no son casos, como los bloqueos.',
-      }
-    : {
-        noCases: 'has no moderation cases.',
-        historyNote: '/history also shows non-case events like lockdowns.',
-      };
-  return '<@' + userId + '> ' + messages.noCases + ' ' + messages.historyNote;
-}
+
