@@ -187,7 +187,6 @@ async function collect(guild: Guild, spanish: boolean): Promise<StatusInput> {
   };
 }
 
-
 export function protectionSetupScoreLabel(spanish: boolean): string {
   return spanish ? 'Puntuación de configuración de protección' : 'Protection setup score';
 }
