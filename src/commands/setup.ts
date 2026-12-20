@@ -94,7 +94,6 @@ export const playbookCommand = new SlashCommandBuilder()
       'Previsualiza y confirma un playbook de seguridad reversible',
     ),
   )
-  .setDefaultMemberPermissions(manage)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
     s

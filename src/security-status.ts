@@ -1,5 +1,6 @@
 import {
   EmbedBuilder,
+  GuildMFALevel,
   InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -21,7 +22,6 @@ export const securityCommand = new SlashCommandBuilder()
     'en-US': 'One-screen overview of Hexguard protection in this server',
     'es-ES': 'Resumen en una pantalla de la protección de Hexguard en este servidor',
   })
-  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
     s
@@ -43,6 +43,9 @@ export type StatusInput = {
   missingPermissions: string[];
   botIsAdmin: boolean;
   roleBelowDangerous: boolean;
+  manageServer: boolean;
+  twoFactorRequired: boolean;
+  administratorRoles: number;
 };
 
 const REQUIRED: Array<[keyof typeof PermissionFlagsBits, string]> = [
@@ -73,12 +76,16 @@ export function buildSecurityStatus(s: StatusInput) {
     '**Ban-evasion auto-ban:** ' + (s.autoBan ? 'on' : 'off (alerts only)'),
     '**Trusted admins for restore:** ' + s.delegates,
     '**Log channel:** ' + (s.raid.logChannelId ? '<#' + s.raid.logChannelId + '>' : 'not set'),
+    '**Moderation 2FA:** ' + (s.twoFactorRequired ? 'required' : 'not required'),
+    '**Manage Server:** ' + (s.manageServer ? 'available' : 'not granted (optional)'),
+    '**Roles with Administrator:** ' + s.administratorRoles,
   ];
   const todos: string[] = [];
   if (!s.antiNuke.enabled) todos.push('Turn on Anti-nuke: `/setup`');
   else if (s.antiNuke.dryRun || !s.antiNuke.actionsEnabled)
     todos.push('Anti-nuke only alerts. Enable an automatic response in `/setup` or the dashboard.');
   if (!s.raid.enabled) todos.push('Turn on raid protection: `/setup`');
+  else if (!s.raid.autoLockdown) todos.push('Enable automatic raid lockdown in `/setup` or the dashboard.');
   if (!s.raid.logChannelId) todos.push('Set a private log channel: `/setup`');
   if (s.missingPermissions.length)
     todos.push('Hexguard is missing: ' + s.missingPermissions.join(', '));
@@ -88,7 +95,15 @@ export function buildSecurityStatus(s: StatusInput) {
     todos.push(
       'Hexguard has Administrator. It does not need it; the Recommended invite is enough.',
     );
-  const score = Math.max(0, 100 - todos.length * 15);
+  if (!s.manageServer)
+    todos.push(
+      'Manage Server is not granted to Hexguard. Optional integrations and invite controls may be unavailable.',
+    );
+  if (!s.twoFactorRequired)
+    todos.push('Require 2FA for moderator actions in Server Settings → Safety Setup.');
+  if (s.administratorRoles > 0)
+    todos.push(s.administratorRoles + ' role(s) grant Administrator. Review and reduce this access.');
+  const score = Math.max(0, 100 - todos.length * 10);
   return { lines, todos, score };
 }
 
@@ -101,6 +116,7 @@ async function collect(guild: Guild): Promise<StatusInput> {
     listRestoreDelegates(guild.id).catch(() => [] as string[]),
   ]);
   const me = guild.members.me ?? (await guild.members.fetchMe());
+  const roles = await guild.roles.fetch();
   const missingPermissions = REQUIRED.filter(
     ([flag]) => !me.permissions.has(PermissionFlagsBits[flag]),
   ).map(([, label]) => label);
@@ -110,7 +126,7 @@ async function collect(guild: Guild): Promise<StatusInput> {
     PermissionFlagsBits.ManageRoles |
     PermissionFlagsBits.BanMembers;
   const top = me.roles.highest.position;
-  const roleBelowDangerous = guild.roles.cache.some(
+  const roleBelowDangerous = roles.some(
     (r) => r.position > top && !r.managed && (r.permissions.bitfield & dangerous) !== 0n,
   );
   return {
@@ -122,6 +138,11 @@ async function collect(guild: Guild): Promise<StatusInput> {
     missingPermissions,
     botIsAdmin: me.permissions.has(PermissionFlagsBits.Administrator),
     roleBelowDangerous,
+    manageServer: me.permissions.has(PermissionFlagsBits.ManageGuild),
+    twoFactorRequired: guild.mfaLevel === GuildMFALevel.Elevated,
+    administratorRoles: roles.filter(
+      (role) => role.id !== guild.id && role.permissions.has(PermissionFlagsBits.Administrator),
+    ).size,
   };
 }
 
@@ -131,7 +152,7 @@ export async function handleSecurityCommand(i: ChatInputCommandInteraction): Pro
   try {
     const status = buildSecurityStatus(await collect(i.guild));
     const embed = new EmbedBuilder()
-      .setTitle(emoji('shieldOk') + ' Security status · ' + status.score + '/100')
+      .setTitle(emoji('shieldOk') + ' Hexguard protection status · ' + status.score + '/100')
       .setDescription(status.lines.join('\n'))
       .setColor(status.score >= 85 ? 0x2ecc71 : status.score >= 55 ? 0xe67e22 : 0xe74c3c)
       .setFooter({ text: 'Hexguard ' + BUILD_INFO.version + ' · ' + BUILD_INFO.commit });

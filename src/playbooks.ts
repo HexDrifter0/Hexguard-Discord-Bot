@@ -43,6 +43,7 @@ type Snapshot = {
   expectedRoleIds: string[];
   channels: ChannelSnapshot[];
   invitesWereDisabled: boolean;
+  invitePauseAvailable: boolean;
 };
 
 type Run = {
@@ -248,8 +249,10 @@ function getDefinition(key: PlaybookKey, locale: 'es' | 'en') {
   return { ...item, label: item[locale] };
 }
 
-export function buildPlaybookPlan(key: PlaybookKey): Step[] {
-  return [...DEFINITIONS[key].steps];
+export function buildPlaybookPlan(key: PlaybookKey, canPauseServerInvites = true): Step[] {
+  return DEFINITIONS[key].steps.filter(
+    (step) => step !== 'pause-invites' || canPauseServerInvites,
+  );
 }
 
 export function getPlaybookTactic(key: PlaybookKey): SecurityTactic {
@@ -288,14 +291,15 @@ async function createSnapshot(
 ): Promise<Snapshot> {
   await guild.fetch();
 
-  const steps = buildPlaybookPlan(key);
   const bot = guild.members.me ?? (await guild.members.fetchMe());
+  const steps = buildPlaybookPlan(key, bot.permissions.has(PermissionFlagsBits.ManageGuild));
   const snapshot: Snapshot = {
     previousRoleIds: [],
     removedRoleIds: [],
     expectedRoleIds: [],
     channels: [],
     invitesWereDisabled: await isInvitePaused(guild),
+    invitePauseAvailable: bot.permissions.has(PermissionFlagsBits.ManageGuild),
   };
 
   if (steps.includes('remove-roles')) {
@@ -324,11 +328,9 @@ async function createSnapshot(
   if (steps.includes('lockdown')) {
     if (
       !bot.permissions.has(PermissionFlagsBits.ManageChannels) ||
-      !bot.permissions.has(PermissionFlagsBits.ManageGuild)
+      !bot.permissions.has(PermissionFlagsBits.ManageRoles)
     ) {
-      throw new Error(
-        'Hexguard needs Manage Channels and Manage Server for a reversible lockdown.',
-      );
+      throw new Error('Hexguard needs Manage Channels and Manage Roles for a reversible lockdown.');
     }
 
     const channels = await guild.channels.fetch();
@@ -350,10 +352,6 @@ async function createSnapshot(
         deny: deny.toString(),
       });
     }
-  }
-
-  if (steps.includes('pause-invites') && !bot.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    throw new Error('Hexguard needs Manage Server to pause invitations.');
   }
 
   return snapshot;
@@ -512,7 +510,10 @@ function buttonRow(customId: string, label: string, style: ButtonStyle) {
 }
 
 function canManage(i: ButtonInteraction | ChatInputCommandInteraction) {
-  return i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true;
+  return (
+    i.memberPermissions?.has(PermissionFlagsBits.ManageRoles) === true ||
+    i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) === true
+  );
 }
 
 export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Promise<boolean> {
@@ -524,10 +525,6 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     await i.editReply(
       isSpanish ? 'Este comando requiere un servidor.' : 'This command requires a server.',
     );
-    return true;
-  }
-  if (!canManage(i)) {
-    await i.editReply(isSpanish ? 'Necesitas Gestionar servidor.' : 'Manage Server is required.');
     return true;
   }
   if (!isDatabaseConfigured()) {
@@ -620,6 +617,14 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   }
 
   const targetOption = i.options.getUser('target');
+  if (DEFINITIONS[key].needsTarget && !targetOption) {
+    await i.editReply(
+      isSpanish
+        ? 'Este playbook necesita un miembro objetivo: Contener nuke requiere una persona; Bot sospechoso requiere una cuenta de bot. Contener raid se aplica a todo el servidor.'
+        : 'This playbook needs a target member: Contain nuke requires a human; Suspicious bot requires a bot account. Contain raid applies to the whole server.',
+    );
+    return true;
+  }
   try {
     const target = await resolveTarget(guild, key, targetOption?.id ?? null);
     const snapshot = await createSnapshot(guild, key, target);
@@ -650,9 +655,14 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       .setDescription(
         description +
           '\n\n' +
-          buildPlaybookPlan(key)
+          buildPlaybookPlan(key, snapshot.invitePauseAvailable)
             .map((step, index) => index + 1 + '. ' + labels[step])
-            .join('\n'),
+            .join('\n') +
+          (!snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
+            ? isSpanish
+              ? '\n\nPausa de invitaciones omitida: falta Gestionar servidor (opcional).'
+              : '\n\nInvite pausing skipped: Manage Server is missing (optional).'
+            : ''),
       )
       .addFields(
         {
@@ -719,8 +729,8 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
   if (!i.guild || !canManage(i)) {
     await i.reply({
       content: isSpanish
-        ? 'Necesitas Gestionar servidor en el servidor de origen.'
-        : 'Manage Server access in the originating server is required.',
+        ? 'Necesitas Gestionar canales o Gestionar roles en el servidor de origen.'
+        : 'Manage Channels or Manage Roles access in the originating server is required.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -846,7 +856,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       // Persist every before-state before the first Discord mutation.
       await saveRun(run);
       await updateRun(run.id, i.guild.id, { status: 'applying' });
-      for (const step of buildPlaybookPlan(entry.key)) {
+      for (const step of buildPlaybookPlan(entry.key, snapshot.invitePauseAvailable)) {
         await applyStep(i.guild, step, snapshot, entry.targetId, i.user.id);
         applied.push(step);
         await updateRun(run.id, i.guild.id, { applied_steps: [...applied] });

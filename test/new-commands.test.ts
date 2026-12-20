@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PermissionFlagsBits } from 'discord.js';
 import { getPartnerBot, isPartnerBot } from '../src/partner-bots.js';
+import { optionalPermissionMessage } from '../src/commands/helpers.js';
 import {
   accountAgeDays,
   botCheckPartnerLine,
   classifyInvite,
+  collectRoleMemberIds,
   dangerousInviteBits,
   fitLines,
   grants,
@@ -14,11 +16,25 @@ import {
   structureOnly,
 } from '../src/new-commands.js';
 
+describe('optional permission guidance', () => {
+  it('explains Manage Server and Manage Webhooks in English and Spanish', () => {
+    expect(optionalPermissionMessage('Manage Server', false)).toContain('optional');
+    expect(optionalPermissionMessage('Manage Server', true)).toContain('opcional');
+    expect(optionalPermissionMessage('Manage Webhooks', false)).toContain('Manage Webhooks');
+    expect(optionalPermissionMessage('Manage Webhooks', true)).toContain('Gestionar webhooks');
+  });
+});
+
 describe('/whocan', () => {
   it('counts Administrator as holding every permission', () => {
     expect(grants(PermissionFlagsBits.Administrator, 'BanMembers')).toBe(true);
     expect(grants(PermissionFlagsBits.BanMembers, 'BanMembers')).toBe(true);
     expect(grants(PermissionFlagsBits.KickMembers, 'BanMembers')).toBe(false);
+  });
+  it('deduplicates members found through multiple Administrator roles', () => {
+    expect(collectRoleMemberIds([['member-a', 'member-b'], ['member-b', 'member-c']])).toEqual(
+      new Set(['member-a', 'member-b', 'member-c']),
+    );
   });
   it('never cuts a line and says how many are left', () => {
     const lines = Array.from(

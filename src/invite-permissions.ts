@@ -30,7 +30,7 @@ const recommendedPermissions = [
   PermissionFlagsBits.SendMessagesInThreads,
   PermissionFlagsBits.AttachFiles,
 ] as const;
-const fullPermissions = [...recommendedPermissions, PermissionFlagsBits.ManageGuild] as const;
+const fullPermissions = [...recommendedPermissions] as const;
 
 export const INVITE_PERMISSION_BITS = {
   auditOnly: new PermissionsBitField(auditOnlyPermissions).bitfield,

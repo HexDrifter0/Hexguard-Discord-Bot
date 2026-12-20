@@ -19,6 +19,7 @@ import { emoji } from './emojis.js';
 import { getAntiNukeSettings, getGuildSnapshot, listGuildSnapshots } from './dashboard-api.js';
 import { formatReply, isSpanishLocale, replyError, replyInfo } from './reply.js';
 import { getPartnerBot } from './partner-bots.js';
+import { optionalPermissionMessage } from './commands/helpers.js';
 
 const COLOR = 0x172b3a;
 const MAX_FIELD = 1024;
@@ -54,6 +55,11 @@ export const WHOCAN_PERMISSIONS = {
 } as const;
 export type WhoCanPermission = keyof typeof WHOCAN_PERMISSIONS;
 
+/** Deduplicates members exposed by cached roles that grant the selected permission. */
+export function collectRoleMemberIds(roleMemberIds: Iterable<Iterable<string>>): Set<string> {
+  return new Set([...roleMemberIds].flatMap((ids) => [...ids]));
+}
+
 /** True when the bitfield grants the permission directly or through Administrator. */
 export function grants(bits: bigint, permission: WhoCanPermission): boolean {
   const flag = PermissionFlagsBits[permission];
@@ -85,8 +91,16 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
           : ''),
     );
   const everyone = roles.get(guild.id);
+  const cachedRoleMemberIds = collectRoleMemberIds(
+    [...roles.values()]
+      .filter((role) => role.id !== guild.id && grants(role.permissions.bitfield, permission))
+      .map((role) => role.members.keys()),
+  );
   const holders = [...members.values()].filter(
-    (member) => member.id === guild.ownerId || grants(member.permissions.bitfield, permission),
+    (member) =>
+      member.id === guild.ownerId ||
+      grants(member.permissions.bitfield, permission) ||
+      cachedRoleMemberIds.has(member.id),
   );
   const describe = (member: GuildMember) =>
     '<@' +
@@ -95,6 +109,9 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
     (member.id === guild.ownerId ? (spanish ? ' · propietario' : ' · owner') : '');
   const humans = holders.filter((member) => !member.user.bot).map(describe);
   const bots = holders.filter((member) => member.user.bot).map(describe);
+  const cachedMembers = new Set(members.keys());
+  const uncachedRoleMembers = [...cachedRoleMemberIds].filter((id) => !cachedMembers.has(id)).length;
+  const memberCacheIncomplete = guild.memberCount > members.size;
   const embed = new EmbedBuilder()
     .setColor(COLOR)
     .setTitle(
@@ -125,6 +142,18 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
         value: fitLines(humans, spanish),
       },
       { name: 'Bots (' + bots.length + ')', value: fitLines(bots, spanish) },
+      ...(uncachedRoleMembers || memberCacheIncomplete
+        ? [
+            {
+              name: spanish ? 'Miembros no almacenados en caché' : 'Members not cached',
+              value: uncachedRoleMembers
+                ? String(uncachedRoleMembers)
+                : spanish
+                  ? 'Recuento incompleto: faltan miembros en la caché.'
+                  : 'Incomplete count: some members are not cached.',
+            },
+          ]
+        : []),
     );
   await i.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
 }
@@ -374,10 +403,7 @@ async function handleInvitesAudit(i: ChatInputCommandInteraction, guild: Guild) 
   const spanish = isSpanishLocale(i.locale);
   const me = guild.members.me ?? (await guild.members.fetchMe());
   if (!me.permissions.has(PermissionFlagsBits.ManageGuild)) {
-    await replyError(i, {
-      en: 'Hexguard needs Manage Server to read and revoke invites.',
-      es: 'Hexguard necesita Gestionar servidor para leer y revocar invitaciones.',
-    });
+    await i.editReply(optionalPermissionMessage('Manage Server', spanish));
     return;
   }
   const invites = [...(await guild.invites.fetch()).values()];

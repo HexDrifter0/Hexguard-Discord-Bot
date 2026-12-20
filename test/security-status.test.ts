@@ -8,13 +8,16 @@ const base: StatusInput = {
     dryRun: false,
     rollbackMode: 'cleanup_and_restore',
   },
-  raid: { enabled: true, autoLockdown: false, logChannelId: '1' },
+  raid: { enabled: true, autoLockdown: true, logChannelId: '1' },
   lockdownUntil: null,
   autoBan: false,
   delegates: 0,
   missingPermissions: [],
   botIsAdmin: false,
   roleBelowDangerous: false,
+  manageServer: true,
+  twoFactorRequired: true,
+  administratorRoles: 0,
 };
 
 describe('/security status', () => {
@@ -32,8 +35,21 @@ describe('/security status', () => {
       botIsAdmin: true,
     });
     expect(s.todos).toHaveLength(4);
-    expect(s.score).toBe(40);
+    expect(s.score).toBe(60);
     expect(s.lines[0]).toContain('alert only');
+  });
+  it('does not report a perfect score when server-wide risks remain', () => {
+    const s = buildSecurityStatus({
+      ...base,
+      raid: { ...base.raid, autoLockdown: false },
+      manageServer: false,
+      twoFactorRequired: false,
+      administratorRoles: 8,
+    });
+    expect(s.score).toBeLessThan(100);
+    expect(s.todos.join(' ')).toContain('Manage Server');
+    expect(s.todos.join(' ')).toContain('2FA');
+    expect(s.todos.join(' ')).toContain('8 role(s)');
   });
   it('registers a localized guild command', () => {
     const json = securityCommand.toJSON();
