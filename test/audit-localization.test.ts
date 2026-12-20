@@ -98,10 +98,10 @@ describe('audit finding truncation and coverage honesty', () => {
     for (const detail of details) {
       const truncated = truncateAuditText(detail, 180);
       expect(truncated.endsWith('…')).toBe(true);
-      const lastWord = truncated.slice(0, -1).split(' ').at(-1) ?? '';
-      const boundary = detail.lastIndexOf(lastWord) + lastWord.length;
-      expect(lastWord.length).toBeGreaterThan(0);
-      expect(detail[boundary]).toBe(' ');
+      const prefix = truncated.slice(0, -1);
+      expect(prefix.length).toBeGreaterThan(0);
+      expect(detail.startsWith(prefix)).toBe(true);
+      expect(detail[prefix.length]).toBe(' ');
     }
   });
 
