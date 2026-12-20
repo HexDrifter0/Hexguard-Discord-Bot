@@ -13,6 +13,7 @@ import {
   isMissingDashboardChangeHistoryTableError,
   startDashboardServer,
   listGuildSnapshots,
+  getGuildSnapshot,
   validateTicketDashboardSettings,
 } from '../src/dashboard-api.js';
 
@@ -753,5 +754,8 @@ describe('compressed snapshot listing', () => {
     const rows = await listGuildSnapshots('123');
     expect(rows).toHaveLength(1);
     expect(rows[0]?.snapshot).toEqual(snapshot);
+
+    const record = await getGuildSnapshot('123', '11111111-1111-4111-8111-111111111111');
+    expect(record?.snapshot).toEqual(snapshot);
   });
 });
