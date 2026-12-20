@@ -742,8 +742,8 @@ describe('compressed snapshot reads', () => {
           id: '11111111-1111-4111-8111-111111111111',
           created_at: '2026-12-19T12:00:00.000Z',
           byte_size: 123,
-          snapshot: encodeSnapshot(snapshot),
-          origin: null,
+          snapshot: encodeSnapshot({ ...snapshot, origin: 'incident' }),
+          origin: 'incident',
         };
         const body = url.includes('&select=id,created_at,byte_size,snapshot')
           ? [{ ...row, snapshot: row.snapshot }]
@@ -758,7 +758,7 @@ describe('compressed snapshot reads', () => {
         id: '11111111-1111-4111-8111-111111111111',
         created_at: '2026-12-19T12:00:00.000Z',
         byte_size: 123,
-        origin: null,
+        origin: 'incident',
       },
     ]);
     expect(requests[0]).toContain(
@@ -767,7 +767,7 @@ describe('compressed snapshot reads', () => {
     expect(requests[0]).not.toContain('&select=id,created_at,byte_size,snapshot');
 
     const record = await getGuildSnapshot('123', '11111111-1111-4111-8111-111111111111');
-    expect(record?.snapshot).toEqual(snapshot);
+    expect(record?.snapshot).toEqual({ ...snapshot, origin: 'incident' });
     expect(requests[1]).toContain('&select=id,created_at,byte_size,snapshot&limit=1');
   });
 });
