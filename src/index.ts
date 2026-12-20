@@ -840,7 +840,7 @@ async function warnNearLimit(
           () => 'sent' as const,
           () => 'failed' as const,
         )
-      : ('failed' as const);
+      : ('none' as const);
   const logChannel = settings.logChannelId ? guild.channels.cache.get(settings.logChannelId) : null;
   if (logChannel?.isTextBased() && 'send' in logChannel)
     await logChannel

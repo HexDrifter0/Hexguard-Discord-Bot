@@ -5,12 +5,29 @@
  */
 export type ActorInfo = { id: string; tag?: string | null; bot?: boolean };
 
+function isInvisible(code: number): boolean {
+  return (
+    code < 0x20 ||
+    code === 0x7f ||
+    (code >= 0x200b && code <= 0x200f) ||
+    (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2066 && code <= 0x2069) ||
+    code === 0xfeff
+  );
+}
+
 export function formatActorLabel(actor: ActorInfo): string {
-  const tag = (actor.tag ?? '').replace(/[`*_~|<>@]/g, '').trim();
+  // Usernames are user-controlled: drop markdown, mention, link and control/bidi characters.
+  const tag = [...(actor.tag ?? '')]
+    .filter((ch) => !isInvisible(ch.codePointAt(0) ?? 0))
+    .join('')
+    .replace(/[`*_~|<>@\\[\]()!:/]/g, '')
+    .trim()
+    .slice(0, 64);
   return (tag ? '**' + tag + '** ' : '') + (actor.bot ? '[bot] ' : '') + '(`' + actor.id + '`)';
 }
 
-export type NearLimitDelivery = 'sent' | 'failed' | 'bot';
+export type NearLimitDelivery = 'sent' | 'failed' | 'bot' | 'none';
 
 export function buildNearLimitLogLine(input: {
   es: boolean;
@@ -26,13 +43,17 @@ export function buildNearLimitLogLine(input: {
       ? es
         ? 'Es un bot: a los bots no se les puede enviar DM, así que no se ha enviado aviso.'
         : "It is a bot: bots can't be DMed, so no warning DM was sent."
-      : input.delivery === 'sent'
+      : input.delivery === 'none'
         ? es
-          ? 'Se le ha avisado por DM.'
-          : 'They were warned by DM.'
-        : es
-          ? 'No se pudo entregar el DM de aviso.'
-          : 'The warning DM could not be delivered.';
+          ? 'No está en el servidor, así que no se ha enviado DM.'
+          : 'Not in the server, so no warning DM was sent.'
+        : input.delivery === 'sent'
+          ? es
+            ? 'Se le ha avisado por DM.'
+            : 'They were warned by DM.'
+          : es
+            ? 'No se pudo entregar el DM de aviso.'
+            : 'The warning DM could not be delivered.';
   return (
     (es ? '⚠️ Aviso límite−1: ' : '⚠️ Limit−1 warning: ') +
     input.actorLabel +
