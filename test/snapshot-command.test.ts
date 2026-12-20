@@ -63,18 +63,21 @@ describe('snapshot command oversized error handling', () => {
   ] as const)(
     'replies with the localized size error for /snapshot %s in %s',
     async (subcommand, locale) => {
-    const interaction = createInteraction(subcommand, locale);
-    const expected = formatSnapshotTooLargeError(new SnapshotTooLargeError(30 * 1024, 24 * 1024), locale);
+      const interaction = createInteraction(subcommand, locale);
+      const expected = formatSnapshotTooLargeError(
+        new SnapshotTooLargeError(30 * 1024, 24 * 1024),
+        locale,
+      );
 
-    await expect(handleSnapshotCommand(interaction)).resolves.toBeUndefined();
+      await expect(handleSnapshotCommand(interaction)).resolves.toBeUndefined();
 
-    expect(interaction.editReply).toHaveBeenCalledWith(expected);
-    if (subcommand === 'enable') {
-      expect(setGuildSnapshotEnabled).toHaveBeenNthCalledWith(1, 'guild-1', true, 'user-1');
-      expect(setGuildSnapshotEnabled).toHaveBeenNthCalledWith(2, 'guild-1', false, 'user-1');
-    } else {
-      expect(setGuildSnapshotEnabled).not.toHaveBeenCalled();
-    }
+      expect(interaction.editReply).toHaveBeenCalledWith(expected);
+      if (subcommand === 'enable') {
+        expect(setGuildSnapshotEnabled).toHaveBeenNthCalledWith(1, 'guild-1', true, 'user-1');
+        expect(setGuildSnapshotEnabled).toHaveBeenNthCalledWith(2, 'guild-1', false, 'user-1');
+      } else {
+        expect(setGuildSnapshotEnabled).not.toHaveBeenCalled();
+      }
     },
   );
 });
