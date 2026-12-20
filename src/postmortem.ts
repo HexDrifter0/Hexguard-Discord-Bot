@@ -163,13 +163,14 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     tag +
     (es ? 'Informe del incidente' : 'Incident report') +
     (input.caseLabel ? ' · ' + input.caseLabel : '');
+  const containmentDuration = input.containedAt
+    ? seconds(firstAt, input.containedAt)
+    : es
+      ? 'no aplicado'
+      : 'not applied';
   const speed =
     (es ? 'Tiempo hasta la contención: ' : 'Time to contain: ') +
-    (input.containedAt
-      ? seconds(firstAt, input.containedAt)
-      : es
-        ? 'no aplicado'
-        : 'not applied') +
+    containmentDuration +
     (es ? ' · Total: ' : ' · Total: ') +
     seconds(firstAt, input.completedAt);
   const nextStep = input.drill
