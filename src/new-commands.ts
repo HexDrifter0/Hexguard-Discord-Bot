@@ -102,8 +102,7 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
     );
   const everyone = roles.get(guild.id);
   const holders = [...members.values()].filter(
-    (member) =>
-      member.id === guild.ownerId || grants(member.permissions.bitfield, permission),
+    (member) => member.id === guild.ownerId || grants(member.permissions.bitfield, permission),
   );
   const describe = (member: GuildMember) =>
     '<@' +
