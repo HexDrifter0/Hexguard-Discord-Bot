@@ -173,8 +173,8 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     await restored
       .send(
         es
-          ? '[DRILL] Este canal se eliminará automáticamente en 5 minutos.'
-          : '[DRILL] This channel will be deleted automatically in 5 minutes.',
+          ? '[DRILL] El simulacro borró y recreó este canal. Se eliminará automáticamente en 5 minutos.'
+          : '[DRILL] This channel was deleted and re-created by the drill. It will be deleted automatically in 5 minutes.',
       )
       .catch(() => undefined);
 
@@ -231,7 +231,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
           (es ? 'rollback: ' : 'rollback: ') +
           ((completedAt - rollbackStartedAt) / 1000).toFixed(1) +
           ' s\n' +
-          (es ? 'IDs restaurados: `' : 'Receipt ID: `') +
+          (es ? 'IDs restaurados: `' : 'Restored IDs: `') +
           oldId +
           '` → `' +
           restored.id +
