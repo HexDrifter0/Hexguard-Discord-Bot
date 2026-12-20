@@ -665,10 +665,16 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
   if (result.items?.length) {
     result.items = result.items.map((item) =>
       item
-        .replace('[created-by-owner]', locale === 'es' ? '(creado por el propietario)' : '(created by owner)')
+        .replace(
+          '[created-by-owner]',
+          locale === 'es' ? '(creado por el propietario)' : '(created by owner)',
+        )
         .replaceAll('member-made', locale === 'es' ? 'creado por un miembro' : 'member-made')
         .replaceAll('unknown-creator', locale === 'es' ? 'creador desconocido' : 'unknown creator')
-        .replaceAll('everyone-can-post', locale === 'es' ? '@everyone puede publicar aquí' : '@everyone can post here'),
+        .replaceAll(
+          'everyone-can-post',
+          locale === 'es' ? '@everyone puede publicar aquí' : '@everyone can post here',
+        ),
     );
   }
   result.title = localizePermissionPairs(result.title, locale);
