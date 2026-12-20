@@ -182,7 +182,9 @@ export const configurationCoverage: Rule = {
                 detail:
                   'Revisa sus destinos, creadores y usos. Un webhook desconocido puede publicar contenido en nombre de una integración.',
                 fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
-                items: (g.webhooks ?? []).slice(0, 15).map((w) => w.name + ' → #' + (w.channelName ?? '?')),
+                items: (g.webhooks ?? [])
+                  .slice(0, 15)
+                  .map((w) => w.name + ' → #' + (w.channelName ?? '?')),
               }
             : ok('webhooks', 'No hay webhooks configurados', 'webhooks'),
     );
