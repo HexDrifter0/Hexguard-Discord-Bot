@@ -664,7 +664,11 @@ async function handleCase(i: ChatInputCommandInteraction, guild: Guild, es: bool
   );
 }
 
-async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: boolean): Promise<boolean> {
+async function handleModRoles(
+  i: ChatInputCommandInteraction,
+  guild: Guild,
+  es: boolean,
+): Promise<boolean> {
   const actor = await guild.members.fetch(i.user.id).catch(() => null);
   if (i.user.id !== guild.ownerId && !actor?.permissions.has(PermissionFlagsBits.ManageGuild)) {
     await reply(
