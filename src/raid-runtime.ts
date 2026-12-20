@@ -381,12 +381,10 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   return [...groups.entries()].map(([reason, ids]) => {
     const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
     const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
-    const more =
-      ids.length > 8
-        ? (spanish ? ' y ' : ' and ') +
-          (ids.length - 8) +
-          (spanish ? ' más' : ' more')
-        : '';
+    let more = '';
+    if (ids.length > 8) {
+      more = (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more');
+    }
     return '• ' + label + ' (' + ids.length + '): ' + shown + more;
   });
 }
@@ -396,21 +394,22 @@ function skippedChannelCount(skipped: LockdownSkippedChannel[]): number {
 }
 
 export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
-  const groups = groupedSkippedChannels(plan.skipped, spanish);
-  const skippedCount = skippedChannelCount(plan.skipped);
-  return [
+  const lines = [
     spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
     spanish
       ? 'Se bloquearán: ' + plan.snapshots.length + ' canal(es).'
       : 'Will block: ' + plan.snapshots.length + ' channel(s).',
     spanish
-      ? 'Se omitirán: ' + skippedCount + ' canal(es).'
-      : 'Will skip: ' + skippedCount + ' channel(s).',
-    ...groups,
+      ? 'Se omitirán: ' + skippedChannelCount(plan.skipped) + ' canal(es).'
+      : 'Will skip: ' + skippedChannelCount(plan.skipped) + ' channel(s).',
+  ];
+  lines.push(...groupedSkippedChannels(plan.skipped, spanish));
+  lines.push(
     spanish
       ? 'Confirma en un máximo de 60 segundos. Todavía no se ha cambiado nada.'
       : 'Confirm within 60 seconds. Nothing has been changed yet.',
-  ].join('\n').slice(0, 1900);
+  );
+  return lines.join('\n').slice(0, 1900);
 }
 
 export function formatLockdownExpired(spanish: boolean): string {
@@ -434,39 +433,49 @@ export function formatLockdownApplied(
   spanish: boolean,
 ): string {
   const minutes = Math.round(durationMs / 60_000);
-  const groups = groupedSkippedChannels(skipped, spanish);
-  const skippedCount = skippedChannelCount(skipped);
-  const inviteNote = invitePauseError
-    ? spanish
-      ? '\nNo se pudieron pausar las invitaciones (' +
-        invitePauseError +
-        '); el bloqueo de canales sí está activo.'
-      : '\nInvites could not be paused (' + invitePauseError + '); the channel lockdown is active.'
-    : invitesWereDisabled
-      ? spanish
-        ? '\nLas invitaciones ya estaban pausadas.'
-        : '\nInvites were already paused.'
-      : spanish
-        ? '\nLas invitaciones están pausadas hasta que termine el bloqueo.'
-        : '\nInvites are paused until the lockdown ends.';
-  return [
-    spanish
-      ? 'Lockdown activado durante ' +
+  const lines: string[] = [];
+  if (spanish) {
+    lines.push(
+      'Lockdown activado durante ' +
         minutes +
         ' minutos. Bloqueados: ' +
         blockedCount +
-        ' canal(es).'
-      : 'Lockdown enabled for ' +
+        ' canal(es).',
+      'Omitidos: ' + skippedChannelCount(skipped) + ' canal(es).',
+    );
+  } else {
+    lines.push(
+      'Lockdown enabled for ' +
         minutes +
         ' minutes. Blocked: ' +
         blockedCount +
         ' channel(s).',
-    spanish
-      ? 'Omitidos: ' + skippedCount + ' canal(es).'
-      : 'Skipped: ' + skippedCount + ' channel(s).',
-    ...groups,
-    inviteNote,
-  ].join('\n').slice(0, 1900);
+      'Skipped: ' + skippedChannelCount(skipped) + ' channel(s).',
+    );
+  }
+  lines.push(...groupedSkippedChannels(skipped, spanish));
+  if (invitePauseError) {
+    lines.push(
+      spanish
+        ? '\nNo se pudieron pausar las invitaciones (' +
+            invitePauseError +
+            '); el bloqueo de canales sí está activo.'
+        : '\nInvites could not be paused (' +
+            invitePauseError +
+            '); the channel lockdown is active.',
+    );
+  } else if (invitesWereDisabled) {
+    lines.push(
+      spanish ? '\nLas invitaciones ya estaban pausadas.' : '\nInvites were already paused.',
+    );
+  } else {
+    lines.push(
+      spanish
+        ? '\nLas invitaciones están pausadas hasta que termine el bloqueo.'
+        : '\nInvites are paused until the lockdown ends.',
+    );
+  }
+  return lines.join('\n').slice(0, 1900);
 }
 
 export function formatLockdownAlreadyActive(spanish: boolean): string {
@@ -494,30 +503,28 @@ export function formatLockdownPermissionDenied(spanish: boolean): string {
 }
 
 export function formatLockdownPreviewStale(spanish: boolean): string {
-  return spanish
-    ? 'Los permisos de los canales han cambiado desde la vista previa. ' +
+  if (spanish) {
+    return (
+      'Los permisos de los canales han cambiado desde la vista previa. ' +
       'Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
-    : 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.';
+    );
+  }
+  return 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.';
 }
 
 export function formatLockdownUndoFailure(error: unknown, spanish: boolean): string {
-  return (
-    (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
-    describeDiscordError(error)
-  );
+  const prefix = spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ';
+  return prefix + describeDiscordError(error);
 }
 
 export function formatLockdownApplyFailure(error: unknown, spanish: boolean): string {
-  return (
-    (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
-    describeDiscordError(error)
-  );
+  const prefix = spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ';
+  return prefix + describeDiscordError(error);
 }
 
 export function lockdownButtonLabels(spanish: boolean) {
-  return spanish
-    ? { confirm: 'Confirmar bloqueo', cancel: 'Cancelar', undo: 'Deshacer' }
-    : { confirm: 'Confirm lockdown', cancel: 'Cancel', undo: 'Undo' };
+  if (spanish) return { confirm: 'Confirmar bloqueo', cancel: 'Cancelar', undo: 'Deshacer' };
+  return { confirm: 'Confirm lockdown', cancel: 'Cancel', undo: 'Undo' };
 }
 
 export function formatLockdownUndo(restored: boolean, spanish: boolean): string {
