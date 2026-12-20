@@ -34,6 +34,16 @@ describe('/check permission readability and channel visibility', () => {
     );
   });
 
+  it('shows the View Channel guidance when fetching fails or the bot cannot view the channel', () => {
+    expect(channelAccessFailureNotice(true, false, false)).toContain(
+      "Hexguard can't see this channel; give it View Channel to check it",
+    );
+    expect(channelAccessFailureNotice(false, false, true)).toContain(
+      'Hexguard no puede ver este canal; dale Ver canal para comprobarlo',
+    );
+    expect(channelAccessFailureNotice(false, true, false)).toBeNull();
+  });
+
   it('does not label a channel private when @everyone can view it', () => {
     expect(
       channelVisibilityNotice(
