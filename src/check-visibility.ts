@@ -103,3 +103,17 @@ export function channelAccessFailureNotice(
   if (!channelFetchFailed && botCanViewChannel) return null;
   return channelVisibilityNotice([], '', false, spanish);
 }
+
+export function dedupePermissionNamesByBit(
+  names: string[],
+  bitFor: (name: string) => bigint | undefined,
+): string[] {
+  const seen = new Set<bigint>();
+  return names.filter((name) => {
+    const bit = bitFor(name);
+    if (bit === undefined) return true;
+    if (seen.has(bit)) return false;
+    seen.add(bit);
+    return true;
+  });
+}
