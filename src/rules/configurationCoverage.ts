@@ -57,9 +57,9 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
   const describe = (w: WebhookSnap, trusted: boolean) => {
     const ownerMade = w.creatorId === g.ownerId;
     const reasons = [
-      w.creatorId && w.creatorId !== g.ownerId && w.creatorIsBot === false
+      w.creatorId && w.creatorId !== g.ownerId && w.creatorIsBot !== true
         ? 'member-made'
-        : !w.creatorId || w.creatorIsBot !== true || w.creatorVerifiedBot !== true
+        : !w.creatorId || (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
           ? 'unknown-creator'
           : '',
       w.everyoneCanSend === true ? 'everyone-can-post' : '',
@@ -94,7 +94,7 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
     (w) =>
       !!w.creatorId &&
       w.creatorId !== g.ownerId &&
-      w.creatorIsBot === false &&
+      w.creatorIsBot !== true &&
       w.createdAt !== undefined &&
       now - w.createdAt < RECENT_WEBHOOK_MS,
   );
