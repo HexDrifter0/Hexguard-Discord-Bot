@@ -578,8 +578,7 @@ async function handleCase(i: ChatInputCommandInteraction, guild: Guild, es: bool
     if (!cases.length) {
       await reply(
         i,
-        emoji('info') +
-          (es ? ' <@' + user.id + '> no tiene casos.' : ' <@' + user.id + '> has no cases.'),
+        emoji('info') + emptyCaseHistoryMessage(user.id, es),
       );
       return;
     }
@@ -748,4 +747,11 @@ async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: 
           role.id +
           (es ? '> no era un rol de mod.' : "> wasn't a mod role."),
   );
+}
+
+/** Clarifies that /case history lists moderation cases, unlike /history's broader event timeline. */
+export function emptyCaseHistoryMessage(userId: string, spanish: boolean): string {
+  return spanish
+    ? '<@' + userId + '> no tiene casos de moderación. /history también muestra eventos que no son casos, como los bloqueos.'
+    : '<@' + userId + '> has no moderation cases. /history also shows non-case events like lockdowns.';
 }
