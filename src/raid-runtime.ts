@@ -412,15 +412,19 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
     ids.push(item.channelId);
     groups.set(item.reason, ids);
   }
-  return [...groups.entries()].map(([reason, ids]) => {
+
+  const lines: string[] = [];
+  for (const [reason, ids] of groups) {
     const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
     const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
-    let more = '';
+    let suffix = '';
     if (ids.length > 8) {
-      more = (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more');
+      const remaining = ids.length - 8;
+      suffix = (spanish ? ' y ' : ' and ') + remaining + (spanish ? ' más' : ' more');
     }
-    return '• ' + label + ' (' + ids.length + '): ' + shown + more;
-  });
+    lines.push('• ' + label + ' (' + ids.length + '): ' + shown + suffix);
+  }
+  return lines;
 }
 
 // prettier-ignore
