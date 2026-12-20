@@ -20,7 +20,7 @@ describe('optional Manage Server access', () => {
     );
     expect(playbooks).toContain('buildPlaybookPlan(key, invitePauseAvailable)');
     expect(playbooks).toContain('snapshot.invitePauseAvailable');
-    expect(playbooks).toContain('Invite pausing skipped: Manage Server is missing (optional).');
+    expect(playbooks).toContain('Invite pausing skipped: Manage Server is unavailable to Hexguard or the moderator (optional).');
     const command = setup.slice(
       setup.indexOf('export const playbookCommand'),
       setup.indexOf('export const joinGateCommand'),
