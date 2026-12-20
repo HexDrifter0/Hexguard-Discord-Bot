@@ -689,21 +689,19 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
         'y el estado actual.'
       : 'Preview only. Nothing has changed. Confirmation will revalidate permissions ' +
         'and current state.';
+    const planText = buildPlaybookPlan(key, snapshot.invitePauseAvailable)
+      .map((step, index) => index + 1 + '. ' + labels[step])
+      .join('\n');
+    const skippedInviteNotice =
+      !snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
+        ? isSpanish
+          ? 'Pausa de invitaciones omitida: falta Gestionar servidor (opcional).'
+          : 'Invite pausing skipped: Manage Server is missing (optional).'
+        : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
       .setTitle('Hexguard · ' + item.label)
-      .setDescription(
-        description +
-          '\n\n' +
-          buildPlaybookPlan(key, snapshot.invitePauseAvailable)
-            .map((step, index) => index + 1 + '. ' + labels[step])
-            .join('\n') +
-          (!snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
-            ? isSpanish
-              ? '\n\nPausa de invitaciones omitida: falta Gestionar servidor (opcional).'
-              : '\n\nInvite pausing skipped: Manage Server is missing (optional).'
-            : ''),
-      )
+      .setDescription([description, planText, skippedInviteNotice].filter(Boolean).join('\n\n'))
       .addFields(
         {
           name: isSpanish ? 'Táctica' : 'Tactic',
