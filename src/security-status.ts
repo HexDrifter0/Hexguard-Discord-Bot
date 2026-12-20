@@ -22,6 +22,7 @@ export const securityCommand = new SlashCommandBuilder()
     'en-US': 'One-screen overview of Hexguard protection in this server',
     'es-ES': 'Resumen en una pantalla de la protección de Hexguard en este servidor',
   })
+  .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
   .setContexts(InteractionContextType.Guild)
   .addSubcommand((s) =>
     s
