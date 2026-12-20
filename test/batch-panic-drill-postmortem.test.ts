@@ -173,11 +173,11 @@ describe('post-mortem card', () => {
     expect(idReceipt(input)).toHaveLength(3);
   });
   it('marks drills and speaks Spanish', () => {
-    const { summary } = buildPostMortem({ ...input, locale: 'es', drill: true });
+    const { summary, text } = buildPostMortem({ ...input, locale: 'es', drill: true });
     expect(summary.startsWith('**[DRILL] Informe del incidente')).toBe(true);
     expect(summary).toContain('Tiempo hasta contener: 2.5 s');
     expect(summary).toContain('Contención: ');
-    expect(summary).toContain('IDs restaurados (antiguo → nuevo)');
+    expect(text).toContain('IDs restaurados (antiguo -> nuevo)');
     expect(summary).toContain('ningún miembro real');
   });
 });
