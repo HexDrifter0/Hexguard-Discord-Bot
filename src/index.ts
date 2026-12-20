@@ -3565,11 +3565,7 @@ client.on(Events.InteractionCreate, async (i) => {
       const botCanViewChannel =
         !channelFetchFailed &&
         channel?.permissionsFor(botMember)?.has(PermissionFlagsBits.ViewChannel) === true;
-      const accessNotice = channelAccessFailureNotice(
-        channelFetchFailed,
-        botCanViewChannel,
-        es,
-      );
+      const accessNotice = channelAccessFailureNotice(channelFetchFailed, botCanViewChannel, es);
       if (accessNotice) {
         await i.editReply(accessNotice);
         return;
