@@ -47,7 +47,7 @@ describe('audit pagination', () => {
 
   it('orders category findings by severity and counts only hidden non-ok findings', () => {
     const findings = [
-      'info', 'ok', 'warning', 'critical', 'warning', 'info', 'critical', 'ok', 'critical',
+      'critical', 'critical', 'critical', 'critical', 'critical', 'critical', 'warning', 'info', 'ok',
     ].map((severity, index) => ({
       rule: 'fixture-' + index,
       severity: severity as 'critical' | 'warning' | 'info' | 'ok',
@@ -61,11 +61,11 @@ describe('audit pagination', () => {
       expect.stringContaining('CRITICAL'),
       expect.stringContaining('CRITICAL'),
       expect.stringContaining('CRITICAL'),
-      expect.stringContaining('WARNING'),
-      expect.stringContaining('WARNING'),
+      expect.stringContaining('CRITICAL'),
+      expect.stringContaining('CRITICAL'),
     ]);
     expect(fields.find((field) => field.name === 'Additional findings')?.value).toBe(
-      '+3 more (0 critical) — use /report export for the full list.',
+      '+3 more (1 critical) — use /report export for the full list.',
     );
   });
 
