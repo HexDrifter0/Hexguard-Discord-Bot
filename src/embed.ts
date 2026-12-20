@@ -147,13 +147,15 @@ export function buildAuditPages(
       }
       const omitted = allItems.length - itemLines.length;
       if (omitted > 0) itemLines.push('+' + omitted + (spanish ? ' más' : ' more'));
-      const value = [...baseLines, ...itemLines].join('\n') || '—';
-      const label =
+      const value = truncateAuditText([...baseLines, ...itemLines].join('\n') || '—', 1024);
+      const label = truncateAuditText(
         severityEmoji(finding.severity) +
-        ' [' +
-        severityName(finding.severity, spanish) +
-        '] ' +
-        truncateAuditText(finding.title, 190);
+          ' [' +
+          severityName(finding.severity, spanish) +
+          '] ' +
+          truncateAuditText(finding.title, 190),
+        256,
+      );
       if (fields >= 25 || chars + label.length + value.length > 5700) pushPage();
       page.addFields({ name: label, value });
       fields++;
