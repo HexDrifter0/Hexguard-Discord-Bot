@@ -37,29 +37,42 @@ const labels: Record<string, string> = Object.fromEntries(
 type WebhookSnap = NonNullable<GuildSnapshot['webhooks']>[number];
 const RECENT_WEBHOOK_MS = 7 * 24 * 60 * 60 * 1000;
 /**
- * Trusted = made by the owner, Hexguard or a bot/app integration AND posting into a channel
- * where @everyone cannot write. Anything else (member-made, writable channel, unknown creator)
- * needs review.
+ * Owner-made and Hexguard-made webhooks are trusted regardless of destination channel.
+ * Verified bots retain the stricter rule: @everyone must not be able to post there.
  */
 export function isTrustedWebhook(g: GuildSnapshot, w: WebhookSnap) {
-  // Same trust as the owner: Hexguard itself, or a Discord-verified bot the owner granted
-  // Manage Webhooks/Administrator. Unverified bots and members still need review.
-  const trustedCreator =
+  const ownerOrHexguard =
     (!!w.creatorId && (w.creatorId === g.ownerId || w.creatorId === g.auditBotId)) ||
-    w.applicationId === g.auditBotId ||
-    (w.creatorIsBot === true &&
-      w.creatorVerifiedBot === true &&
-      w.creatorCanManageWebhooks === true);
-  return trustedCreator && w.everyoneCanSend === false;
+    w.applicationId === g.auditBotId;
+  if (ownerOrHexguard) return true;
+  return (
+    w.creatorIsBot === true &&
+    w.creatorVerifiedBot === true &&
+    w.creatorCanManageWebhooks === true &&
+    w.everyoneCanSend === false
+  );
 }
 function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
   const list = g.webhooks ?? [];
-  const describe = (w: WebhookSnap, trusted: boolean) =>
-    (trusted ? '✓ ' : '⚠ ') +
-    w.name +
-    ' → #' +
-    (w.channelName ?? '?') +
-    (w.creatorName ? ' (' + w.creatorName + ')' : '');
+  const describe = (w: WebhookSnap, trusted: boolean) => {
+    const ownerMade = w.creatorId === g.ownerId;
+    const reasons = [
+      w.creatorId && w.creatorId !== g.ownerId && w.creatorIsBot !== true
+        ? 'member-made'
+        : !w.creatorId || (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
+          ? 'unknown-creator'
+          : '',
+      w.everyoneCanSend === true ? 'everyone-can-post' : '',
+    ].filter(Boolean);
+    const label = ownerMade
+      ? ' [created-by-owner]'
+      : !trusted
+        ? ' [' + reasons.join('; ') + ']'
+        : w.creatorName
+          ? ' (' + w.creatorName + ')'
+          : '';
+    return (trusted ? '✓ ' : '⚠ ') + w.name + ' → #' + (w.channelName ?? '?') + label;
+  };
   const untrusted = list.filter((w) => !isTrustedWebhook(g, w));
   const trusted = list.filter((w) => isTrustedWebhook(g, w));
   const items = [
@@ -91,7 +104,7 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
     weight: Math.min(4, untrusted.length),
     title: `${untrusted.length} webhook(s) sin verificar`,
     detail:
-      'Creados por otros miembros, con creador desconocido o en canales donde @everyone puede escribir. Revisa si siguen siendo necesarios.',
+      'Cada elemento sin verificar indica entre corchetes el motivo: miembro, creador desconocido o @everyone puede publicar.',
     fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
     items,
   };
@@ -162,21 +175,13 @@ export const configurationCoverage: Rule = {
           : g.webhookCount
             ? {
                 rule: 'webhooks',
-                severity: g.webhookCount >= 10 ? 'critical' : 'warning',
+                severity: 'warning',
                 category: 'webhooks',
                 title: `${g.webhookCount} webhook(s) configurados`,
                 detail:
                   'Revisa sus destinos, creadores y usos. Un webhook desconocido puede publicar contenido en nombre de una integración.',
                 fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
-                items: (g.webhooks ?? [])
-                  .slice(0, 15)
-                  .map(
-                    (w) =>
-                      w.name +
-                      ' → #' +
-                      (w.channelName ?? '?') +
-                      (w.creatorName ? ' (' + w.creatorName + ')' : ''),
-                  ),
+                items: (g.webhooks ?? []).slice(0, 15).map((w) => w.name + ' → #' + (w.channelName ?? '?')),
               }
             : ok('webhooks', 'No hay webhooks configurados', 'webhooks'),
     );
