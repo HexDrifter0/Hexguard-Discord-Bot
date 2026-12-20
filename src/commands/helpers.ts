@@ -1,4 +1,5 @@
 import { PermissionFlagsBits } from 'discord.js';
+import { INVITE_LINKS } from '../invite-permissions.js';
 
 export const manage = PermissionFlagsBits.ManageGuild;
 export const names = (es: string) => ({ 'es-ES': es });
@@ -29,5 +30,16 @@ export function optionalPermissionMessage(
     : '**. This permission is optional: in Server Settings → Roles, ' +
       'grant it to Hexguard’s role. It is used only to ';
 
-  return intro + label + guidance + purpose;
+  const fullInvite =
+    permission === 'Manage Server'
+      ? spanish
+        ? ' ¿Lo quieres? Vuelve a invitar con el enlace Full (solo añade Gestionar servidor): [Full invite](' +
+          INVITE_LINKS.full +
+          ')'
+        : ' Want this? Re-invite with the Full link (adds only Manage Server): [Full invite](' +
+          INVITE_LINKS.full +
+          ')'
+      : '';
+
+  return intro + label + guidance + purpose + fullInvite;
 }
