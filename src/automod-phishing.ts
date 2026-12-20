@@ -148,6 +148,19 @@ async function saveSaved(value: SavedRules) {
   });
 }
 
+export function autoModStatusMessage(saved: SavedRules | null, liveManagedCount: number) {
+  return saved
+    ? 'Hexguard phishing AutoMod: ' +
+        (saved.enabled ? 'enabled' : 'disabled') +
+        '\nManaged rules: ' +
+        liveManagedCount +
+        '\nAction: ' +
+        saved.action_mode +
+        '\nAlert channel: ' +
+        (saved.alert_channel_id ? '<#' + saved.alert_channel_id + '>' : 'none')
+    : 'No Hexguard phishing AutoMod rules are configured.';
+}
+
 export function autoModAccessFailure(spanish: boolean) {
   return spanish
     ? 'Hexguard no puede consultar las reglas de AutoMod sin Gestionar servidor.'
@@ -388,18 +401,7 @@ export async function handleAutoModPhishingCommand(
     const saved = await getSaved(i.guild.id);
     const registered = new Set(saved?.rule_ids ?? []);
     const liveManagedCount = [...currentRules.keys()].filter((id) => registered.has(id)).length;
-    await i.editReply(
-      saved
-        ? 'Hexguard phishing AutoMod: ' +
-            (saved.enabled ? 'enabled' : 'disabled') +
-            '\nManaged rules: ' +
-            liveManagedCount +
-            '\nAction: ' +
-            saved.action_mode +
-            '\nAlert channel: ' +
-            (saved.alert_channel_id ? '<#' + saved.alert_channel_id + '>' : 'none')
-        : 'No Hexguard phishing AutoMod rules are configured.',
-    );
+    await i.editReply(autoModStatusMessage(saved, liveManagedCount));
   } catch (error) {
     console.error('AutoMod phishing command failed:', error);
     await replyError(i, {
