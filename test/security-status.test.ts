@@ -45,7 +45,7 @@ describe('/security status', () => {
     });
     expect(s.todos).toHaveLength(4);
     expect(s.score).toBe(60);
-    expect(s.lines[0]).toContain('alert only');
+    expect(s.lines.find((line) => line.includes('Anti-nuke'))).toContain('alert only');
   });
   it('localizes new server-wide risk details in Spanish', () => {
     const s = buildSecurityStatus({
