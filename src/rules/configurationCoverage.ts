@@ -69,6 +69,7 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
       reasons.push('unknown-creator');
     else if (w.creatorIsBot === false && w.creatorId !== g.ownerId)
       reasons.push('member-made');
+    else if (w.creatorIsBot === undefined) reasons.push('unknown-creator');
     else if (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
       reasons.push('unverified-bot');
     else if (
