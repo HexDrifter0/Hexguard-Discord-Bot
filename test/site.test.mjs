@@ -83,7 +83,7 @@ describe("website client JavaScript", () => {
   it("loads the external privacy-safe telemetry bootstrap on canonical pages", async () => {
     for (const page of pages) {
       const html = await readFile(path.join(docs, page), "utf8");
-      expect(html, page).toContain("telemetry.js");
+      expect(html, page).toContain("telemetry.js?v=20261220");
     }
     const privacy = await readFile(path.join(docs, "privacy.html"), "utf8");
     expect(privacy).toContain("Version 1.14");
