@@ -165,7 +165,11 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     (input.caseLabel ? ' · ' + input.caseLabel : '');
   const speed =
     (es ? 'Tiempo hasta la contención: ' : 'Time to contain: ') +
-    (input.containedAt ? seconds(firstAt, input.containedAt) : es ? 'no aplicado' : 'not applied') +
+    (input.containedAt
+      ? seconds(firstAt, input.containedAt)
+      : es
+        ? 'no aplicado'
+        : 'not applied') +
     (es ? ' · Total: ' : ' · Total: ') +
     seconds(firstAt, input.completedAt);
   const nextStep = input.drill
