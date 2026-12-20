@@ -61,7 +61,7 @@ export function formatRaidStatus(
       (settings.autoLockdown ? yes : no),
     (spanish ? 'Canal de registro: ' : 'Log channel: ') + logChannel,
     (spanish ? 'Bloqueo: ' : 'Lockdown: ') + lockdown,
-  ].join('\\n');
+  ].join('\n');
 }
 
 export class RaidJoinWindow {
