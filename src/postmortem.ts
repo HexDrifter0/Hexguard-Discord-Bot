@@ -179,7 +179,11 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     : es
       ? 'Siguiente paso: confirma, rechaza o deshaz desde el DM del dueño.'
       : 'Next step: confirm, deny or undo from the owner DM.';
-  const summaryLines = ['**' + head + '**', ...steps.map((s) => dTime(s.at) + ' ' + s.text), speed];
+  const summaryLines = [
+    '**' + head + '**',
+    ...steps.map((s) => dTime(s.at) + ' ' + s.text),
+    speed,
+  ];
   if (receipt.length) {
     summaryLines.push(es ? '**Mapa de IDs** (antiguo → nuevo)' : '**ID mapping** (old → new)');
     for (const row of receipt.slice(0, 8))
