@@ -723,7 +723,7 @@ describe('Ghost Ping settings persistence', () => {
 });
 
 describe('compressed snapshot reads', () => {
-  it('lists metadata without selecting the snapshot body and decodes individual reads', async () => {
+  it('lists metadata only and decodes individual snapshot reads', async () => {
     const snapshot = {
       schema_version: 1,
       roles: [{ id: 'role-1', name: 'Moderator' }],
