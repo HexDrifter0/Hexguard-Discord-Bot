@@ -1,0 +1,20 @@
+name: Temporary Prettier diagnostic
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  format-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Print exact Prettier diff
+        run: |
+          npx prettier src/playbooks.ts > /tmp/playbooks.formatted.ts
+          diff -u src/playbooks.ts /tmp/playbooks.formatted.ts || true
