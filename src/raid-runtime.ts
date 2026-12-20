@@ -671,7 +671,7 @@ async function finishManualLockdown(
     'raid.lockdown.enabled',
     'Raid lockdown enabled',
     { expiresAt: record.expiresAt, channels: record.overwrites.length },
-  );
+  ).catch((error) => console.warn('Lockdown dashboard history could not be saved:', error));
   const content = formatLockdownApplied(
     record.overwrites.length,
     record.skippedChannels,
@@ -685,7 +685,7 @@ async function finishManualLockdown(
     await getRaidSettings(guild.id),
     'Hexguard · Raid lockdown enabled',
     'A moderator (<@' + actorId + '>) enabled a temporary lockdown.\n' + content,
-  );
+  ).catch((error) => console.warn('Lockdown log could not be sent:', error));
   const labels = lockdownButtonLabels(spanish);
   const undo = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
@@ -798,7 +798,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     );
   } catch (error) {
     pendingLockdownPreviews.delete(token!);
-    const stale = error instanceof Error && error.message.includes('changed after the preview');
+    const stale = error instanceof Error && error.message.includes('after the preview');
     await i.editReply({
       content: stale
         ? formatLockdownPreviewStale(spanish)
