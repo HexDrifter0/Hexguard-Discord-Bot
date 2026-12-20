@@ -10,6 +10,7 @@ import {
   snapshotByteSize,
   saveSnapshot,
   SnapshotTooLargeError,
+  formatSnapshotTooLargeError,
 } from '../src/snapshots.js';
 
 afterEach(() => {
@@ -142,5 +143,21 @@ describe('compressed large guild snapshots', () => {
   it('keeps legacy uncompressed snapshot rows readable', () => {
     const legacy = { schema_version: 1, roles: [], channels: [], settings: {} };
     expect(decodeSnapshot(legacy)).toEqual(legacy);
+  });
+});
+
+describe('snapshot size errors', () => {
+  const error = new SnapshotTooLargeError(30 * 1024, MAX_SNAPSHOT_BYTES);
+
+  it('formats oversized snapshots in English', () => {
+    expect(formatSnapshotTooLargeError(error, 'en-US')).toBe(
+      'The snapshot is 30 KiB; the per-snapshot limit is 256 KiB. No partial snapshot was saved.',
+    );
+  });
+
+  it('formats oversized snapshots in Spanish', () => {
+    expect(formatSnapshotTooLargeError(error, 'es-ES')).toBe(
+      'El snapshot ocupa 30 KiB; el límite por snapshot es 256 KiB. No se ha guardado una captura parcial.',
+    );
   });
 });
