@@ -26,41 +26,60 @@ export function formatRaidStatus(
   activeLockdownUntil: string | null,
   spanish: boolean,
 ): string {
+  const labels = spanish
+    ? {
+        title: '**Estado de Raid Mode**',
+        enabled: 'Estado: ',
+        joinThreshold: 'Umbral de entradas: ',
+        minAccountAge: 'Antigüedad mínima de cuenta: ',
+        newAccountAction: 'Acción para cuentas nuevas: ',
+        autoLockdown: 'Bloqueo automático: ',
+        logChannel: 'Canal de registro: ',
+        lockdown: 'Bloqueo: ',
+        notSet: 'Sin configurar',
+        inactive: 'Inactivo',
+        activeUntil: 'Activo hasta ',
+        days: ' días',
+      }
+    : {
+        title: '**Raid Mode status**',
+        enabled: 'Enabled: ',
+        joinThreshold: 'Join threshold: ',
+        minAccountAge: 'Minimum account age: ',
+        newAccountAction: 'New-account action: ',
+        autoLockdown: 'Automatic lockdown: ',
+        logChannel: 'Log channel: ',
+        lockdown: 'Lockdown: ',
+        notSet: 'Not set',
+        inactive: 'Inactive',
+        activeUntil: 'Active until ',
+        days: ' days',
+      };
   const yes = spanish ? 'Activado' : 'On';
   const no = spanish ? 'Desactivado' : 'Off';
-  let action = spanish ? 'Solo alertas' : 'Alert only';
-  if (settings.newAccountAction === 'timeout') {
-    action = spanish ? 'Aislar temporalmente' : 'Timeout';
-  }
-  let logChannel = spanish ? 'Sin configurar' : 'Not set';
-  if (settings.logChannelId) {
-    logChannel = '<#' + settings.logChannelId + '>';
-  }
+  const action =
+    settings.newAccountAction === 'timeout'
+      ? spanish
+        ? 'Aislar temporalmente'
+        : 'Timeout'
+      : spanish
+        ? 'Solo alertas'
+        : 'Alert only';
+  const logChannel = settings.logChannelId ? '<#' + settings.logChannelId + '>' : labels.notSet;
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
-  let lockdown = spanish ? 'Inactivo' : 'Inactive';
+  let lockdown = labels.inactive;
   if (Number.isFinite(until)) {
-    lockdown =
-      (spanish ? 'Activo hasta ' : 'Active until ') +
-      '<t:' +
-      Math.floor(until / 1000) +
-      ':f>';
+    lockdown = labels.activeUntil + '<t:' + Math.floor(until / 1000) + ':f>';
   }
   return [
-    spanish ? '**Estado de Raid Mode**' : '**Raid Mode status**',
-    (spanish ? 'Estado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
-    (spanish ? 'Umbral de entradas: ' : 'Join threshold: ') +
-      settings.joinThreshold +
-      ' / ' +
-      settings.windowSeconds +
-      ' s',
-    (spanish ? 'Antigüedad mínima de cuenta: ' : 'Minimum account age: ') +
-      settings.minAccountAgeDays +
-      (spanish ? ' días' : ' days'),
-    (spanish ? 'Acción para cuentas nuevas: ' : 'New-account action: ') + action,
-    (spanish ? 'Bloqueo automático: ' : 'Automatic lockdown: ') +
-      (settings.autoLockdown ? yes : no),
-    (spanish ? 'Canal de registro: ' : 'Log channel: ') + logChannel,
-    (spanish ? 'Bloqueo: ' : 'Lockdown: ') + lockdown,
+    labels.title,
+    labels.enabled + (settings.enabled ? yes : no),
+    labels.joinThreshold + settings.joinThreshold + ' / ' + settings.windowSeconds + ' s',
+    labels.minAccountAge + settings.minAccountAgeDays + labels.days,
+    labels.newAccountAction + action,
+    labels.autoLockdown + (settings.autoLockdown ? yes : no),
+    labels.logChannel + logChannel,
+    labels.lockdown + lockdown,
   ].join('\n');
 }
 
