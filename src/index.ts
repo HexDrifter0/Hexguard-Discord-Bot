@@ -187,7 +187,12 @@ import {
 } from './guild-modes.js';
 import { handleDrillButton, handleDrillCommand, registerDrillCleanup } from './drill.js';
 import { handleAutoModPhishingButton, handleAutoModPhishingCommand } from './automod-phishing.js';
-import { formatSnapshotTooLargeError, handleSnapshotCommand, maintainDailySnapshots, SnapshotTooLargeError } from './snapshots.js';
+import {
+  formatSnapshotTooLargeError,
+  handleSnapshotCommand,
+  maintainDailySnapshots,
+  SnapshotTooLargeError,
+} from './snapshots.js';
 import { handleSnapshotRestoreButton } from './snapshot-restore.js';
 import { canRestore, handleDelegateCommand, logPrivilegedAction } from './restore-delegates.js';
 import { restoreIncidentStructure, undoIncidentRollback } from './incident-rollback.js';
