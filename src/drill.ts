@@ -160,7 +160,8 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     return true;
   }
   pendingDrills.add(guild.id);
-  const message = await i.editReply({
+  try {
+    const message = await i.editReply({
     content: es
       ? '[DRILL] Vas a crear, borrar y recrear un canal temporal de prueba. Ningún miembro ni canal real será afectado. El canal temporal se eliminará automáticamente. ¿Quieres continuar?'
       : '[DRILL] This will create, delete and re-create a temporary test channel. No real member or existing channel will be affected. The temporary channel is deleted automatically. Continue?',
@@ -223,7 +224,11 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
         .catch(() => undefined);
     }
   });
-  return true;
+    return true;
+  } catch (error) {
+    pendingDrills.delete(guild.id);
+    throw error;
+  }
 }
 
 export async function handleDrillButton(i: ButtonInteraction) {
