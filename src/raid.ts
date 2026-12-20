@@ -133,9 +133,32 @@ export function isRaidCommandCooldownExempt(commandName: string) {
   return COOLDOWN_EXEMPT_COMMANDS.has(commandName);
 }
 
-/** Cooldown key: per user inside a server, so one admin never blocks another. */
-export function commandCooldownKey(guildId: string, userId: string) {
-  return guildId + ':' + userId;
+/** Cooldown key: per guild, user and command; one command never blocks another. */
+export function commandCooldownKey(guildId: string, userId: string, commandName: string) {
+  return guildId + ':' + userId + ':' + commandName;
+}
+
+export class CommandCooldowns {
+  private readonly lastUse = new Map<string, number>();
+
+  remaining(key: string, cooldownMs: number, now = Date.now()): number {
+    const last = this.lastUse.get(key);
+    return last === undefined ? 0 : Math.max(0, last + cooldownMs - now);
+  }
+
+  /** A rejected attempt never moves the original expiry forward. */
+  claim(key: string, cooldownMs: number, now = Date.now()): number {
+    const remaining = this.remaining(key, cooldownMs, now);
+    if (remaining > 0) return remaining;
+    this.lastUse.set(key, now);
+    return 0;
+  }
+
+  prune(now = Date.now(), maxAgeMs = 60 * 60 * 1000) {
+    for (const [key, last] of this.lastUse) {
+      if (now - last > maxAgeMs) this.lastUse.delete(key);
+    }
+  }
 }
 
 export class NewAccountAlertBatch {
