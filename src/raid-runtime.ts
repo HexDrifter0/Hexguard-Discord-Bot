@@ -481,11 +481,11 @@ export function formatLockdownApplied(
   if (invitePauseError) {
     lines.push(
       spanish
-        ? '\\nNo se pudieron pausar las invitaciones (' +
+        ? '\nNo se pudieron pausar las invitaciones (' +
             invitePauseError +
             '); el bloqueo de canales sí está activo.' +
             (invitePauseManageServerMissing ? fullInviteHint(true) : '')
-        : '\\nInvites could not be paused (' +
+        : '\nInvites could not be paused (' +
             invitePauseError +
             '); the channel lockdown is active.' +
             (invitePauseManageServerMissing ? fullInviteHint(false) : ''),
@@ -628,7 +628,13 @@ async function applyLockdown(
       throw new LockdownStaleError(
         'A lockdown became active after the preview. Preview the lockdown again.',
       );
-    return {\n      ...existing,\n      skippedChannelIds: [],\n      skippedChannels: [],\n      invitePauseError: null,\n      invitePauseManageServerMissing: false,\n    };
+    return {
+      ...existing,
+      skippedChannelIds: [],
+      skippedChannels: [],
+      invitePauseError: null,
+      invitePauseManageServerMissing: false,
+    };
   }
   if (existing) await restoreLockdown(guild, 'expired-before-relock');
   const bot = guild.members.me ?? (await guild.members.fetchMe());
@@ -644,7 +650,8 @@ async function applyLockdown(
   const skippedChannels = plan.skipped;
   const skippedChannelIds = [...new Set(skippedChannels.map((item) => item.channelId))];
   const invitesWereDisabled = await isInvitePaused(guild);
-  let invitePauseError: string | null = null;\n  let invitePauseManageServerMissing = !bot.permissions.has(PermissionFlagsBits.ManageGuild);
+  let invitePauseError: string | null = null;
+  let invitePauseManageServerMissing = !bot.permissions.has(PermissionFlagsBits.ManageGuild);
   const record: RaidLockdownRecord = {
     guildId: guild.id,
     expiresAt: new Date(Date.now() + durationMs).toISOString(),
@@ -713,7 +720,13 @@ async function applyLockdown(
     actorId,
   );
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
-  return {\n    ...record,\n    skippedChannelIds,\n    skippedChannels,\n    invitePauseError,\n    invitePauseManageServerMissing,\n  };
+  return {
+    ...record,
+    skippedChannelIds,
+    skippedChannels,
+    invitePauseError,
+    invitePauseManageServerMissing,
+  };
 }
 async function finishManualLockdown(
   interaction: ChatInputCommandInteraction | ButtonInteraction,
