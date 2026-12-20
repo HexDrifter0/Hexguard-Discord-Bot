@@ -130,16 +130,32 @@ export function planIncidentRollback(input: {
     }
   }
 
-  // Created and deleted by the actor inside the window: it never existed before the incident,
-  // so there is nothing to clean up (already gone) and nothing to restore.
-  const createdIds = new Set(cleanup.map((target) => target.id));
-  const deletedByActor = new Set(
-    restore
-      .filter(
-        (entry) =>
-          entry.action === AuditLogEvent.ChannelDelete || entry.action === AuditLogEvent.RoleDelete,
-      )
-      .map((entry) => entry.targetId!),
+  // Created and later deleted by the actor inside the window: it never existed before the
+  // incident, so there is nothing to clean up (already gone) and nothing to restore. Order-aware:
+  // the delete must come at or after that same ID's create.
+  const createdAt = new Map<string, number>();
+  const deletedAt = new Map<string, number>();
+  for (const entry of input.entries) {
+    if (
+      entry.executorId !== input.actorId ||
+      !entry.targetId ||
+      entry.createdTimestamp < input.startAt ||
+      entry.createdTimestamp > input.endAt
+    )
+      continue;
+    if (CREATE_ACTIONS.has(entry.action))
+      createdAt.set(
+        entry.targetId,
+        Math.min(createdAt.get(entry.targetId) ?? Infinity, entry.createdTimestamp),
+      );
+    if (entry.action === AuditLogEvent.ChannelDelete || entry.action === AuditLogEvent.RoleDelete)
+      deletedAt.set(
+        entry.targetId,
+        Math.max(deletedAt.get(entry.targetId) ?? -Infinity, entry.createdTimestamp),
+      );
+  }
+  const ephemeral = new Set(
+    [...createdAt].filter(([id, at]) => (deletedAt.get(id) ?? -Infinity) >= at).map(([id]) => id),
   );
   return {
     guildId: input.guildId,
@@ -147,12 +163,10 @@ export function planIncidentRollback(input: {
     startAt: input.startAt,
     endAt: input.endAt,
     restore: restore.filter(
-      (entry) => !skippedIds.has(entry.targetId!) && !createdIds.has(entry.targetId!),
+      (entry) => !skippedIds.has(entry.targetId!) && !ephemeral.has(entry.targetId!),
     ),
     memberRoleChanges: memberRoleChanges.filter((change) => !skippedIds.has(change.memberId)),
-    cleanup: cleanup.filter(
-      (target) => !skippedIds.has(target.id) && !deletedByActor.has(target.id),
-    ),
+    cleanup: cleanup.filter((target) => !skippedIds.has(target.id) && !ephemeral.has(target.id)),
     skipped,
   };
 }
@@ -380,12 +394,12 @@ export async function cleanupIncidentResources(
 
 /** Discord 404s for a resource that no longer exists: not a rollback failure. */
 export function isAlreadyGoneError(message: string): boolean {
-  return /^Unknown (Channel|Role|Webhook|Invite|Emoji|Sticker)$/.test(message);
+  return /^Unknown (Channel|Role|Webhook|Invite|Emoji|Sticker|Message|Overwrite)$/.test(message);
 }
 
 /** Discord 403s for channels Hexguard cannot see or read. */
 export function isNoAccessError(message: string): boolean {
-  return message === 'Missing Access' || message === 'Missing Permissions';
+  return message.startsWith('Missing Access') || message.startsWith('Missing Permissions');
 }
 
 /** One friendly line instead of one error per private channel Hexguard cannot read. */
