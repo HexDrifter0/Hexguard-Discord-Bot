@@ -6,10 +6,10 @@ describe('invite permission tiers', () => {
   it('locks the exact permission bitfields', () => {
     expect(INVITE_PERMISSION_BITS.auditOnly.toString()).toBe('85120');
     expect(INVITE_PERMISSION_BITS.recommended.toString()).toBe('1495454051478');
-    expect(INVITE_PERMISSION_BITS.full.toString()).toBe('1495454051478');
+    expect(INVITE_PERMISSION_BITS.full.toString()).toBe('1495454051510');
   });
 
-  it('includes Manage Messages and never requests Manage Server or Administrator', () => {
+  it('includes Manage Messages in Recommended and Full without Administrator', () => {
     expect(INVITE_PERMISSION_BITS.recommended & PermissionFlagsBits.ManageMessages).toBe(
       PermissionFlagsBits.ManageMessages,
     );
@@ -18,8 +18,9 @@ describe('invite permission tiers', () => {
     );
     for (const bits of Object.values(INVITE_PERMISSION_BITS))
       expect(bits & PermissionFlagsBits.Administrator).toBe(0n);
-    for (const bits of Object.values(INVITE_PERMISSION_BITS))
-      expect(bits & PermissionFlagsBits.ManageGuild).toBe(0n);
+    expect(INVITE_PERMISSION_BITS.full ^ INVITE_PERMISSION_BITS.recommended).toBe(
+      PermissionFlagsBits.ManageGuild,
+    );
   });
 
   it('uses both OAuth scopes on every invite', () => {
