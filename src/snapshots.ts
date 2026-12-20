@@ -216,6 +216,10 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
       );
     } catch (error) {
       await setGuildSnapshotEnabled(guild.id, false, i.user.id);
+      if (error instanceof SnapshotTooLargeError) {
+        await i.editReply(formatSnapshotTooLargeError(error, i.locale));
+        return;
+      }
       throw error;
     }
     return;
@@ -230,7 +234,14 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
     return;
   }
   if (subcommand === 'now') {
-    const saved = await saveSnapshot(guild);
+    let saved;
+    try {
+      saved = await saveSnapshot(guild);
+    } catch (error) {
+      if (!(error instanceof SnapshotTooLargeError)) throw error;
+      await i.editReply(formatSnapshotTooLargeError(error, i.locale));
+      return;
+    }
     await i.editReply(
       spanish
         ? 'Snapshot guardado: ' +
