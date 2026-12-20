@@ -20,11 +20,6 @@ jobs:
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
-      - name: Temporary Prettier formatting diagnostic
-        if: always()
-        run: |
-          npx prettier --write src/audit-localization.ts src/automod-phishing.ts src/drill.ts src/founding.ts
-          git --no-pager diff -- src/audit-localization.ts src/automod-phishing.ts src/drill.ts src/founding.ts
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
           if ! npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml; then
