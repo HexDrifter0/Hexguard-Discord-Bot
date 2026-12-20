@@ -88,7 +88,7 @@ export function buildAuditPages(
   });
   const pages: EmbedBuilder[] = [summary];
   for (const category of CATEGORY_ORDER) {
-    const findings = result.findings.filter((f) => f.category === category);
+    const findings = result.findings.filter((f) => f.category === category).sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
     if (!findings.length) continue;
     let page = makeEmbed(
       (spanish ? 'Auditoría · ' : 'Audit · ') + categoryName(category, spanish),
@@ -122,7 +122,9 @@ export function buildAuditPages(
       const fix = finding.fixHint
         ? (spanish ? 'Arreglo: ' : 'Fix: ') + finding.fixHint.replace(/\s+/g, ' ').slice(0, 150)
         : '';
-      const itemLines = (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
+      const itemLines = finding.webhookItems
+        ? finding.webhookItems.slice(0, 5).map((item) => item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix)
+        : (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
       if ((finding.items?.length ?? 0) > 5)
         itemLines.push('+' + (finding.items!.length - 5) + (spanish ? ' más' : ' more'));
       const value = [evidence, fix, ...itemLines].filter(Boolean).join('\n').slice(0, 900) || '—';
@@ -137,14 +139,17 @@ export function buildAuditPages(
       fields++;
       chars += label.length + value.length;
     }
-    if (findings.length > 5) {
-      page.addFields({
-        name: spanish ? 'Hallazgos adicionales' : 'Additional findings',
-        value:
-          '+' +
-          (findings.length - 5) +
-          (spanish ? ' más en esta categoría.' : ' more in this category.'),
-      });
+    const hidden = findings.slice(5).filter((finding) => finding.severity !== 'ok');
+    if (hidden.length) {
+      const criticalHidden = hidden.filter((finding) => finding.severity === 'critical').length;
+      const additionalValue = spanish
+        ? '+' + hidden.length + ' más (' + criticalHidden + ' críticos) — usa /report export para la lista completa.'
+        : '+' + hidden.length + ' more (' + criticalHidden + ' critical) — use /report export for the full list.';
+      const additionalName = spanish ? 'Hallazgos adicionales' : 'Additional findings';
+      if (fields >= 25 || chars + additionalName.length + additionalValue.length > 5700) pushPage();
+      page.addFields({ name: additionalName, value: additionalValue });
+      fields++;
+      chars += additionalName.length + additionalValue.length;
     }
     pages.push(page);
   }
