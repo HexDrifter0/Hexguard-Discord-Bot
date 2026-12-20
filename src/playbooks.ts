@@ -286,13 +286,11 @@ async function createSnapshot(
   guild: Guild,
   key: PlaybookKey,
   target: GuildMember | null,
-  userCanPauseInvites: boolean,
 ): Promise<Snapshot> {
   await guild.fetch();
 
   const bot = guild.members.me ?? (await guild.members.fetchMe());
-  const invitePauseAvailable =
-    bot.permissions.has(PermissionFlagsBits.ManageGuild) && userCanPauseInvites;
+  const invitePauseAvailable = bot.permissions.has(PermissionFlagsBits.ManageGuild);
   const steps = buildPlaybookPlan(key, invitePauseAvailable);
   const snapshot: Snapshot = {
     previousRoleIds: [],
@@ -512,8 +510,7 @@ function buttonRow(customId: string, label: string, style: ButtonStyle) {
 
 function canManage(i: ButtonInteraction | ChatInputCommandInteraction) {
   return (
-    i.memberPermissions?.has(PermissionFlagsBits.ManageRoles) === true ||
-    i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) === true
+    i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true
   );
 }
 
@@ -525,6 +522,14 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   if (!guild) {
     await i.editReply(
       isSpanish ? 'Este comando requiere un servidor.' : 'This command requires a server.',
+    );
+    return true;
+  }
+  if (!canManage(i)) {
+    await i.editReply(
+      isSpanish
+        ? 'Necesitas Gestionar servidor en el servidor de origen para usar este comando.'
+        : 'Manage Server access in the originating server is required to use this command.',
     );
     return true;
   }
@@ -658,12 +663,7 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   }
   try {
     const target = await resolveTarget(guild, key, targetOption?.id ?? null);
-    const snapshot = await createSnapshot(
-      guild,
-      key,
-      target,
-      i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true,
-    );
+    const snapshot = await createSnapshot(guild, key, target);
     pending.set(i.id, {
       guildId: guild.id,
       actorId: i.user.id,
@@ -693,8 +693,8 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     const skippedInviteNotice =
       !snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
         ? isSpanish
-          ? 'Pausa de invitaciones omitida: Gestionar servidor no está disponible para Hexguard o el moderador (opcional).'
-          : 'Invite pausing skipped: Manage Server is unavailable to Hexguard or the moderator (optional).'
+          ? 'Pausa de invitaciones omitida: Hexguard no tiene Gestionar servidor (opcional).'
+          : 'Invite pausing skipped: Hexguard does not have Manage Server (optional).'
         : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
@@ -765,8 +765,8 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
   if (!i.guild || !canManage(i)) {
     await i.reply({
       content: isSpanish
-        ? 'Necesitas Gestionar canales o Gestionar roles en el servidor de origen.'
-        : 'Manage Channels or Manage Roles access in the originating server is required.',
+        ? 'Necesitas Gestionar servidor en el servidor de origen.'
+        : 'Manage Server access in the originating server is required.',
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -880,12 +880,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
 
     try {
       const target = await resolveTarget(i.guild, entry.key, entry.targetId);
-      const snapshot = await createSnapshot(
-        i.guild,
-        entry.key,
-        target,
-        i.memberPermissions?.has(PermissionFlagsBits.ManageGuild) === true,
-      );
+      const snapshot = await createSnapshot(i.guild, entry.key, target);
       run = {
         id: randomUUID(),
         guild_id: i.guild.id,
