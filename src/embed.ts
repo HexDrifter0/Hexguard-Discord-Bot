@@ -81,11 +81,12 @@ export function buildAuditPages(
   );
   summary.addFields({
     name: spanish ? 'Resumen' : 'Summary',
-    value:
-      emoji('critical') + ' ' + counts.critical + ' · ' +
-      emoji('warning') + ' ' + counts.warning + ' · ' +
-      emoji('info') + ' ' + counts.info + ' · ' +
+    value: [
+      emoji('critical') + ' ' + counts.critical,
+      emoji('warning') + ' ' + counts.warning,
+      emoji('info') + ' ' + counts.info,
       emoji('ok') + ' ' + counts.ok,
+    ].join(' · '),
   });
   const pages: EmbedBuilder[] = [summary];
   for (const category of CATEGORY_ORDER) {
@@ -137,7 +138,10 @@ export function buildAuditPages(
     if (findings.length > 5) {
       page.addFields({
         name: spanish ? 'Hallazgos adicionales' : 'Additional findings',
-        value: '+' + (findings.length - 5) + (spanish ? ' más en esta categoría.' : ' more in this category.'),
+        value:
+          '+' +
+          (findings.length - 5) +
+          (spanish ? ' más en esta categoría.' : ' more in this category.'),
       });
     }
     pages.push(page);
