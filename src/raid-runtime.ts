@@ -495,6 +495,12 @@ export function formatLockdownApplyFailure(error: unknown, spanish: boolean): st
     describeDiscordError(error);
 }
 
+export function lockdownButtonLabels(spanish: boolean) {
+  return spanish
+    ? { confirm: 'Confirmar bloqueo', cancel: 'Cancelar', undo: 'Deshacer' }
+    : { confirm: 'Confirm lockdown', cancel: 'Cancel', undo: 'Undo' };
+}
+
 export function formatLockdownUndo(restored: boolean, spanish: boolean): string {
   if (restored) {
     return spanish
@@ -680,10 +686,11 @@ async function finishManualLockdown(
     'Hexguard · Raid lockdown enabled',
     'A moderator (<@' + actorId + '>) enabled a temporary lockdown.\n' + content,
   );
+  const labels = lockdownButtonLabels(spanish);
   const undo = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('lockdown:undo:' + guild.id + ':' + actorId)
-      .setLabel(spanish ? 'Deshacer' : 'Undo')
+      .setLabel(labels.undo)
       .setStyle(ButtonStyle.Secondary),
   );
   await interaction.editReply({ content, components: [undo] });
@@ -1115,15 +1122,16 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
         createdAt: now,
         plan,
       });
+      const labels = lockdownButtonLabels(es);
       const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId('lockdown:confirm:' + i.id)
-          .setLabel(es ? 'Confirmar bloqueo' : 'Confirm lockdown')
+          .setLabel(labels.confirm)
           .setStyle(ButtonStyle.Danger)
           .setDisabled(plan.snapshots.length === 0),
         new ButtonBuilder()
           .setCustomId('lockdown:cancel:' + i.id)
-          .setLabel(es ? 'Cancelar' : 'Cancel')
+          .setLabel(labels.cancel)
           .setStyle(ButtonStyle.Secondary),
       );
       await i.editReply({
