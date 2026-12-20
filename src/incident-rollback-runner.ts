@@ -152,6 +152,17 @@ export function runIncidentRollback(
 
 export const ROLLBACK_TIMEOUT_MS = 90_000;
 
+/** The actor's audit entries from the current burst only (at or after the incident start). */
+export function burstEntries<T extends { executorId: string | null; createdTimestamp: number }>(
+  entries: T[],
+  actorId: string,
+  startAt: number,
+): T[] {
+  return entries.filter(
+    (entry) => entry.executorId === actorId && entry.createdTimestamp >= startAt,
+  );
+}
+
 /**
  * Caps how long one rollback may hold the per-guild lock. The underlying work is not cancelled
  * (Discord calls cannot be aborted safely), but later rollbacks are no longer blocked by it.
@@ -463,7 +474,9 @@ async function runIncidentRollbackUnlocked(
         options.containSummary ?? actionResult.action + ' (' + actionResult.status + ')',
       rollbackStartedAt: rollbackStartedAt,
       completedAt: Date.now(),
-      auditEntries: auditJournal,
+      // Only this burst: older audit entries by the same actor (e.g. an earlier test) are not
+      // part of the incident and would distort the timeline and time-to-contain.
+      auditEntries: burstEntries(auditJournal, executorId, incidentStartAt),
       cleanup,
       restoration: restorationMaps,
       names,
