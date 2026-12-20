@@ -28,7 +28,11 @@ import {
   shouldRemoveBetaTesterRole,
 } from './community-roles.js';
 import { INVITE_LINKS, fullInviteHint } from './invite-permissions.js';
-import { channelVisibilityNotice, humanizePermissionName } from './check-visibility.js';
+import {
+  channelAccessFailureNotice,
+  channelVisibilityNotice,
+  humanizePermissionName,
+} from './check-visibility.js';
 import 'dotenv/config';
 import { flushTelemetry, initializeSentry } from './telemetry.js';
 import {
@@ -3549,11 +3553,27 @@ client.on(Events.InteractionCreate, async (i) => {
         i.options.get('channel') ? 'channel' : 'canal',
         true,
       );
-      const channel = await i.guild.channels.fetch(selectedChannel.id);
+      let channel = null;
+      let channelFetchFailed = false;
+      try {
+        channel = await i.guild.channels.fetch(selectedChannel.id);
+      } catch {
+        channelFetchFailed = true;
+      }
       const data = snap.channels.find((c) => c.id === selectedChannel.id);
       const botMember = i.guild.members.me ?? (await i.guild.members.fetchMe());
       const botCanViewChannel =
+        !channelFetchFailed &&
         channel?.permissionsFor(botMember)?.has(PermissionFlagsBits.ViewChannel) === true;
+      const accessNotice = channelAccessFailureNotice(
+        channelFetchFailed,
+        botCanViewChannel,
+        es,
+      );
+      if (accessNotice) {
+        await i.editReply(accessNotice);
+        return;
+      }
       if (!data || !channel) {
         await i.editReply(
           es ? 'No se pudo recuperar el canal.' : 'Could not retrieve the channel.',
