@@ -128,7 +128,8 @@ export function buildAuditPages(
         ? finding.webhookItems
             .slice(0, 5)
             .map(
-              (item) => item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix,
+              (item) =>
+                item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix,
             )
         : (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
       if ((finding.items?.length ?? 0) > 5)
