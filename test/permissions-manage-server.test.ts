@@ -24,6 +24,8 @@ describe('optional Manage Server access', () => {
       setup.indexOf('export const joinGateCommand'),
     );
     expect(command).not.toContain('.setDefaultMemberPermissions(manage)');
+    expect(playbooks).toContain('const needsChannels = steps.includes(\'lockdown\')');
+    expect(playbooks).toContain('Manage Channels and Manage Roles are required to confirm this playbook.');
   });
 
   it('uses shared permission guidance and does not report unreadable webhooks as empty', () => {
