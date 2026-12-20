@@ -371,7 +371,9 @@ function clearPendingLockdownPreview(token: string) {
 }
 
 export class LockdownStaleError extends Error {
-  constructor(message = 'Channel permissions changed after the preview. Preview the lockdown again.') {
+  constructor(
+    message = 'Channel permissions changed after the preview. Preview the lockdown again.',
+  ) {
     super(message);
     this.name = 'LockdownStaleError';
   }
@@ -618,7 +620,9 @@ async function applyLockdown(
   const existing = await getActiveRaidLockdown(guild.id);
   if (existing && !isLockdownExpired(existing.expiresAt)) {
     if (expectedPlan)
-      throw new LockdownStaleError('A lockdown became active after the preview. Preview the lockdown again.');
+      throw new LockdownStaleError(
+        'A lockdown became active after the preview. Preview the lockdown again.',
+      );
     return { ...existing, skippedChannelIds: [], skippedChannels: [], invitePauseError: null };
   }
   if (existing) await restoreLockdown(guild, 'expired-before-relock');
@@ -739,9 +743,11 @@ async function finishManualLockdown(
     await interaction.editReply({ content, components: [undo] });
   } catch (error) {
     console.warn('Lockdown result could not be edited:', error);
-    await interaction.followUp({ content, components: [undo], flags: MessageFlags.Ephemeral }).catch(
-      (followUpError) => console.warn('Lockdown result follow-up could not be sent:', followUpError),
-    );
+    await interaction
+      .followUp({ content, components: [undo], flags: MessageFlags.Ephemeral })
+      .catch((followUpError) =>
+        console.warn('Lockdown result follow-up could not be sent:', followUpError),
+      );
   }
 }
 
@@ -755,14 +761,21 @@ export async function handleLockdownButton(i: ButtonInteraction) {
       return;
     }
     if (lockdownOperationsInFlight.has(guild.id)) {
-      await i.reply({ content: formatLockdownAlreadyActive(spanish), flags: MessageFlags.Ephemeral });
+      await i.reply({
+        content: formatLockdownAlreadyActive(spanish),
+        flags: MessageFlags.Ephemeral,
+      });
       return;
     }
     lockdownOperationsInFlight.add(guild.id);
     try {
       await i.deferUpdate();
       const record = await getActiveRaidLockdown(guild.id);
-      if (!record || record.createdBy !== actorIdFromId || Date.parse(record.expiresAt) !== Number(lockdownId)) {
+      if (
+        !record ||
+        record.createdBy !== actorIdFromId ||
+        Date.parse(record.expiresAt) !== Number(lockdownId)
+      ) {
         await i.editReply({ content: formatLockdownUndo(false, spanish), components: [] });
         return;
       }
@@ -780,7 +793,9 @@ export async function handleLockdownButton(i: ButtonInteraction) {
             guild,
             await getRaidSettings(guild.id),
             'Hexguard · Raid lockdown lifted',
-            'A moderator (<@' + i.user.id + '>) lifted the lockdown. Previous channel permissions and invite state were restored.',
+            'A moderator (<@' +
+              i.user.id +
+              '>) lifted the lockdown. Previous channel permissions and invite state were restored.',
             0x2ecc71,
           );
         } catch (error) {
@@ -789,9 +804,9 @@ export async function handleLockdownButton(i: ButtonInteraction) {
       }
       await i.editReply({ content: formatLockdownUndo(restored, spanish), components: [] });
     } catch (error) {
-      await i.editReply({ content: formatLockdownUndoFailure(error, spanish), components: [] }).catch(
-        (editError) => console.warn('Lockdown Undo response failed:', editError),
-      );
+      await i
+        .editReply({ content: formatLockdownUndoFailure(error, spanish), components: [] })
+        .catch((editError) => console.warn('Lockdown Undo response failed:', editError));
     } finally {
       lockdownOperationsInFlight.delete(guild.id);
     }
@@ -799,7 +814,12 @@ export async function handleLockdownButton(i: ButtonInteraction) {
   }
   const token = id;
   const pending = pendingLockdownPreviews.get(token ?? '');
-  if (!pending || !guild || pending.guildId !== guild.id || Date.now() - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS) {
+  if (
+    !pending ||
+    !guild ||
+    pending.guildId !== guild.id ||
+    Date.now() - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS
+  ) {
     if (token) clearPendingLockdownPreview(token);
     await i.update({ content: formatLockdownExpired(spanish), components: [] });
     return;
@@ -837,13 +857,15 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     await i.deferUpdate();
     record = await applyLockdown(guild, i.user.id, pending.durationMs, pending.plan);
   } catch (error) {
-    await i.editReply({
-      content:
-        error instanceof LockdownStaleError
-          ? formatLockdownPreviewStale(spanish)
-          : formatLockdownApplyFailure(error, spanish),
-      components: [],
-    }).catch((editError) => console.warn('Lockdown failure response failed:', editError));
+    await i
+      .editReply({
+        content:
+          error instanceof LockdownStaleError
+            ? formatLockdownPreviewStale(spanish)
+            : formatLockdownApplyFailure(error, spanish),
+        components: [],
+      })
+      .catch((editError) => console.warn('Lockdown failure response failed:', editError));
     lockdownOperationsInFlight.delete(guild.id);
     return;
   }
@@ -1165,8 +1187,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       const plan = await buildLockdownPlan(guild, bot);
       const now = Date.now();
       for (const [token, pending] of pendingLockdownPreviews)
-        if (now - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS)
-          clearPendingLockdownPreview(token);
+        if (now - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS) clearPendingLockdownPreview(token);
       pendingLockdownPreviews.set(i.id, {
         guildId: guild.id,
         actorId: i.user.id,
@@ -1177,7 +1198,9 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       const previewTimer = setTimeout(() => {
         pendingLockdownPreviews.delete(i.id);
         pendingLockdownPreviewTimers.delete(i.id);
-        void i.editReply({ content: formatLockdownExpired(es), components: [] }).catch(() => undefined);
+        void i
+          .editReply({ content: formatLockdownExpired(es), components: [] })
+          .catch(() => undefined);
       }, LOCKDOWN_PREVIEW_TTL_MS);
       previewTimer.unref();
       pendingLockdownPreviewTimers.set(i.id, previewTimer);
