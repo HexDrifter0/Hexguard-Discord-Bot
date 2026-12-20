@@ -752,11 +752,11 @@ async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: 
 /** Explains that /case history and /history show different event sets. */
 export function emptyCaseHistoryMessage(userId: string, spanish: boolean): string {
   const mention = '<@' + userId + '> ';
-  let noCases = 'has no moderation cases.';
-  let historyNote = '/history also shows non-case events like lockdowns.';
-  if (spanish) {
-    noCases = 'no tiene casos de moderación.';
-    historyNote = '/history también muestra eventos que no son casos, como los bloqueos.';
-  }
-  return mention + noCases + ' ' + historyNote;
+  const noCases = spanish
+    ? 'no tiene casos de moderación.'
+    : 'has no moderation cases.';
+  const historyNote = spanish
+    ? '/history también muestra eventos que no son casos, como los bloqueos.'
+    : '/history also shows non-case events like lockdowns.';
+  return `${mention}${noCases} ${historyNote}`;
 }
