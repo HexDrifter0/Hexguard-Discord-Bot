@@ -3545,12 +3545,16 @@ client.on(Events.InteractionCreate, async (i) => {
         );
         return;
       }
-      const channel = i.options.getChannel(i.options.get('channel') ? 'channel' : 'canal', true);
-      const data = snap.channels.find((c) => c.id === channel.id);
+      const selectedChannel = i.options.getChannel(
+        i.options.get('channel') ? 'channel' : 'canal',
+        true,
+      );
+      const channel = await i.guild.channels.fetch(selectedChannel.id);
+      const data = snap.channels.find((c) => c.id === selectedChannel.id);
       const botMember = i.guild.members.me ?? (await i.guild.members.fetchMe());
       const botCanViewChannel =
-        channel.permissionsFor(botMember)?.has(PermissionFlagsBits.ViewChannel) === true;
-      if (!data) {
+        channel?.permissionsFor(botMember)?.has(PermissionFlagsBits.ViewChannel) === true;
+      if (!data || !channel) {
         await i.editReply(
           es ? 'No se pudo recuperar el canal.' : 'Could not retrieve the channel.',
         );
