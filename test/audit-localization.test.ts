@@ -70,10 +70,10 @@ describe('/score locale selection', () => {
     ];
     const spanish = formatScoreSummary(72, findings, 'es');
     const english = formatScoreSummary(72, findings, 'en');
-    expect(spanish).toContain('Puntuación de configuración');
+    expect(spanish).toContain('Puntuación de auditoría de seguridad del servidor');
     expect(spanish).toContain('críticos');
     expect(spanish).not.toContain('warnings');
-    expect(english).toContain('Configuration score');
+    expect(english).toContain('Server security audit score');
     expect(english).toContain('warnings');
     expect(english).not.toContain('Puntuación');
   });

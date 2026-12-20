@@ -5,6 +5,7 @@ import {
   countAdministratorRoles,
   securityCommand,
   type StatusInput,
+  protectionSetupScoreLabel,
 } from '../src/security-status.js';
 
 const base: StatusInput = {
@@ -103,5 +104,12 @@ describe('/security status', () => {
     const json = securityCommand.toJSON();
     expect(json.name).toBe('security');
     expect(json.name_localizations?.['es-ES']).toBe('seguridad');
+  });
+});
+
+describe('security score naming', () => {
+  it('labels /security status as a protection setup score in both locales', () => {
+    expect(protectionSetupScoreLabel(false)).toBe('Protection setup score');
+    expect(protectionSetupScoreLabel(true)).toBe('Puntuación de configuración de protección');
   });
 });

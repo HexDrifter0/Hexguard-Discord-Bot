@@ -749,7 +749,7 @@ export function formatScoreSummary(
   const warnings = findings.filter((finding) => finding.severity === 'warning').length;
   const ok = findings.filter((finding) => finding.severity === 'ok').length;
   return locale === 'es'
-    ? '**Puntuación de configuración: ' +
+    ? '**Puntuación de auditoría de seguridad del servidor: ' +
         score +
         '/100**\n' +
         critical +
@@ -758,7 +758,7 @@ export function formatScoreSummary(
         ' avisos · ' +
         ok +
         ' correctos.\nPonderación según severidad y alcance de roles.'
-    : '**Configuration score: ' +
+    : '**Server security audit score: ' +
         score +
         '/100**\n' +
         critical +
