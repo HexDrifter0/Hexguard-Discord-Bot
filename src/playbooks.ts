@@ -557,6 +557,17 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
         );
       }
       if (
+        run.applied_steps.includes('lockdown') &&
+        (!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
+          !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles))
+      ) {
+        throw new Error(
+          spanish
+            ? 'Necesitas Gestionar canales y Gestionar roles para restaurar el bloqueo.'
+            : 'Manage Channels and Manage Roles are required to restore the lockdown.',
+        );
+      }
+      if (
         run.applied_steps.includes('remove-roles') &&
         !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)
       ) {
@@ -604,14 +615,21 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     await replyError(i, { en: 'Unknown playbook.', es: 'Playbook desconocido.' });
     return true;
   }
+  const steps = buildPlaybookPlan(key);
+  const needsRoles = steps.includes('remove-roles') || steps.includes('lockdown');
+  const needsChannels = steps.includes('lockdown');
   if (
-    buildPlaybookPlan(key).includes('remove-roles') &&
-    !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)
+    (needsRoles && !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)) ||
+    (needsChannels && !i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))
   ) {
     await i.editReply(
       isSpanish
-        ? 'También necesitas Gestionar roles para retirar roles.'
-        : 'Manage Roles is also required to remove roles.',
+        ? 'Este playbook requiere Gestionar roles' +
+            (needsChannels ? ' y Gestionar canales' : '') +
+            ' para ejecutarse de forma reversible.'
+        : 'This playbook requires Manage Roles' +
+            (needsChannels ? ' and Manage Channels' : '') +
+            ' to run reversibly.',
     );
     return true;
   }
@@ -819,14 +837,18 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       });
       return;
     }
+    const requiredSteps = buildPlaybookPlan(entry.key, entry.snapshot.invitePauseAvailable);
     if (
-      buildPlaybookPlan(entry.key).includes('remove-roles') &&
-      !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles)
+      (requiredSteps.includes('lockdown') &&
+        (!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
+          !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles))) ||
+      (requiredSteps.includes('remove-roles') &&
+        !i.memberPermissions?.has(PermissionFlagsBits.ManageRoles))
     ) {
       await i.reply({
         content: isSpanish
-          ? 'Necesitas Gestionar roles para confirmar este playbook.'
-          : 'Manage Roles is required to confirm this playbook.',
+          ? 'Necesitas Gestionar canales y Gestionar roles para confirmar este playbook.'
+          : 'Manage Channels and Manage Roles are required to confirm this playbook.',
         flags: MessageFlags.Ephemeral,
       });
       return;
