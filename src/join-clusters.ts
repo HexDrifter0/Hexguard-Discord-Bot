@@ -224,13 +224,16 @@ export function parseDurationMinutes(input: string): number | null {
   return n;
 }
 
-/** Accurate response for /raidmode off, including when no announcement mode was active. */
+/** Accurate response for /raidmode off when no announcement mode was active. */
 export function announcementModeOffMessage(wasActive: boolean, spanish: boolean): string {
-  if (!wasActive)
-    return spanish
-      ? 'No había ningún modo raid activo.'
-      : 'No raid mode was active.';
-  return spanish
-    ? 'El modo de anuncio está desactivado. Se vuelven a aplicar los umbrales normales de entradas.'
+  if (!wasActive) {
+    return spanish ? 'No había ningún modo raid activo.' : 'No raid mode was active.';
+  }
+  const activeMessage = spanish
+    ? [
+        'El modo de anuncio está desactivado.',
+        'Se vuelven a aplicar los umbrales normales de entradas.',
+      ].join(' ')
     : 'Announcement mode is off. Normal join thresholds apply again.';
+  return activeMessage;
 }
