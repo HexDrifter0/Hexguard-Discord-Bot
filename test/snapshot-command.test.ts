@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatInputCommandInteraction, Guild } from 'discord.js';
 import {
+  captureGuildStructure,
   formatSnapshotTooLargeError,
   handleSnapshotCommand,
+  snapshotByteSize,
   SnapshotTooLargeError,
 } from '../src/snapshots.js';
 
@@ -20,7 +22,7 @@ vi.mock('../src/dashboard-api.js', () => ({
 function createGuild() {
   return {
     id: 'guild-1',
-    name: 'x'.repeat(30 * 1024),
+    name: '',
     roles: { fetch: vi.fn().mockResolvedValue(new Map()) },
     channels: { fetch: vi.fn().mockResolvedValue(new Map()) },
     verificationLevel: 0,
@@ -64,6 +66,9 @@ describe('snapshot command oversized error handling', () => {
     'replies with the localized size error for /snapshot %s in %s',
     async (subcommand, locale) => {
       const interaction = createInteraction(subcommand, locale);
+      const guild = interaction.guild as Guild;
+      const emptyNameSize = snapshotByteSize(await captureGuildStructure(guild));
+      guild.name = 'x'.repeat(30 * 1024 - emptyNameSize);
       const expected = formatSnapshotTooLargeError(
         new SnapshotTooLargeError(30 * 1024, 24 * 1024),
         locale,
