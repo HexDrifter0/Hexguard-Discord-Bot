@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PermissionFlagsBits } from 'discord.js';
+import { getPartnerBot, isPartnerBot } from '../src/partner-bots.js';
 import {
   accountAgeDays,
   botCheckPartnerLine,
@@ -27,6 +28,19 @@ describe('/whocan', () => {
     const value = fitLines(lines, false);
     expect(value.length).toBeLessThanOrEqual(1024);
     expect(value).toMatch(/\+\d+ more$/);
+  });
+});
+
+describe('official partner bots', () => {
+  it('recognizes AntiScammer by its exact bot user ID', () => {
+    expect(isPartnerBot('1345943818633085040')).toBe(true);
+    expect(getPartnerBot('1345943818633085040')).toEqual({
+      id: '1345943818633085040',
+      name: 'AntiScammer',
+      since: '2026-12-20',
+    });
+    expect(isPartnerBot('123456789012345678')).toBe(false);
+    expect(getPartnerBot('123456789012345678')).toBeNull();
   });
 });
 
