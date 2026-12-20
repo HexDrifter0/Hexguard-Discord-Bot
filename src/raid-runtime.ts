@@ -526,7 +526,8 @@ async function applyLockdown(
   expectedPlan?: LockdownPlan,
 ): Promise<AppliedLockdown> {
   const existing = await getActiveRaidLockdown(guild.id);
-  if (existing && !isLockdownExpired(existing.expiresAt)) return existing as AppliedLockdown;
+  if (existing && !isLockdownExpired(existing.expiresAt))
+    return { ...existing, skippedChannelIds: [], skippedChannels: [], invitePauseError: null };
   if (existing) await restoreLockdown(guild, 'expired-before-relock');
   const bot = guild.members.me ?? (await guild.members.fetchMe());
   // Manage Server is optional: without it the channel lockdown still applies and the
@@ -599,6 +600,168 @@ async function applyLockdown(
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
   return { ...record, skippedChannelIds, skippedChannels, invitePauseError };
 }
+async function finishManualLockdown(
+  interaction: ChatInputCommandInteraction | ButtonInteraction,
+  guild: Guild,
+  actorId: string,
+  username: string,
+  durationMs: number,
+  record: AppliedLockdown,
+  spanish: boolean,
+) {
+  scheduleUnlock(interaction.client, record);
+  await recordDashboardChange(
+    guild.id,
+    { id: actorId, username },
+    'raid.lockdown.enabled',
+    'Raid lockdown enabled',
+    { expiresAt: record.expiresAt, channels: record.overwrites.length },
+  );
+  const content = formatLockdownApplied(
+    record.overwrites.length,
+    record.skippedChannels,
+    durationMs,
+    record.invitePauseError,
+    record.invitesWereDisabled,
+    spanish,
+  );
+  await sendLog(
+    guild,
+    await getRaidSettings(guild.id),
+    'Hexguard · Raid lockdown enabled',
+    'A moderator (<@' + actorId + '>) enabled a temporary lockdown.\n' + content,
+  );
+  const undo = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId('lockdown:undo:' + guild.id + ':' + actorId)
+      .setLabel(spanish ? 'Deshacer' : 'Undo')
+      .setStyle(ButtonStyle.Secondary),
+  );
+  await interaction.editReply({ content, components: [undo] });
+}
+
+export async function handleLockdownButton(i: ButtonInteraction) {
+  const [, action, id, actorIdFromId] = i.customId.split(':');
+  const spanish = isSpanishLocale(i.locale);
+  if (action === 'undo') {
+    const guild = i.guild;
+    if (!guild || guild.id !== id || i.user.id !== actorIdFromId) {
+      await i.reply({
+        content: spanish
+          ? 'Solo quien activó este lockdown puede deshacerlo.'
+          : 'Only the moderator who enabled this lockdown can undo it.',
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    const record = await getActiveRaidLockdown(guild.id);
+    if (!record || record.createdBy !== actorIdFromId) {
+      await i.reply({
+        content: formatLockdownUndo(false, spanish),
+        flags: MessageFlags.Ephemeral,
+      });
+      return;
+    }
+    await i.deferUpdate();
+    try {
+      const restored = await restoreLockdown(guild, i.user.id);
+      if (restored) {
+        await recordDashboardChange(
+          guild.id,
+          { id: i.user.id, username: i.user.username },
+          'raid.lockdown.disabled',
+          'Raid lockdown reverted',
+          {},
+        );
+        await sendLog(
+          guild,
+          await getRaidSettings(guild.id),
+          'Hexguard · Raid lockdown lifted',
+          'A moderator (<@' + i.user.id + '>) lifted the lockdown. Previous channel permissions and invite state were restored.',
+          0x2ecc71,
+        );
+      }
+      await i.editReply({ content: formatLockdownUndo(restored, spanish), components: [] });
+    } catch (error) {
+      await i.editReply({
+        content:
+          (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
+          describeDiscordError(error),
+        components: [],
+      });
+    }
+    return;
+  }
+
+  const token = id;
+  const pending = pendingLockdownPreviews.get(token ?? '');
+  if (
+    !pending ||
+    !i.guild ||
+    pending.guildId !== i.guild.id ||
+    Date.now() - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS
+  ) {
+    if (token) pendingLockdownPreviews.delete(token);
+    await i.update({ content: formatLockdownExpired(spanish), components: [] });
+    return;
+  }
+  if (pending.actorId !== i.user.id) {
+    await i.reply({
+      content: spanish
+        ? 'Esta vista previa pertenece a otro moderador.'
+        : 'This preview belongs to another moderator.',
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+  if (action === 'cancel') {
+    pendingLockdownPreviews.delete(token!);
+    await i.update({ content: formatLockdownCancelled(spanish), components: [] });
+    return;
+  }
+  if (action !== 'confirm') return;
+
+  const guild = i.guild;
+  const actor = await guild.members.fetch(i.user.id).catch(() => null);
+  if (i.user.id !== guild.ownerId && !actor?.permissions.has(PermissionFlagsBits.ManageGuild)) {
+    pendingLockdownPreviews.delete(token!);
+    await i.update({
+      content: spanish
+        ? 'Necesitas Gestionar servidor para confirmar el bloqueo. No se ha cambiado nada.'
+        : 'Manage Server is required to confirm the lockdown. Nothing was changed.',
+      components: [],
+    });
+    return;
+  }
+
+  await i.deferUpdate();
+  try {
+    const record = await applyLockdown(guild, i.user.id, pending.durationMs, pending.plan);
+    pendingLockdownPreviews.delete(token!);
+    await finishManualLockdown(
+      i,
+      guild,
+      i.user.id,
+      i.user.username,
+      pending.durationMs,
+      record,
+      spanish,
+    );
+  } catch (error) {
+    pendingLockdownPreviews.delete(token!);
+    const stale = error instanceof Error && error.message.includes('changed after the preview');
+    await i.editReply({
+      content: stale
+        ? spanish
+          ? 'Los permisos de los canales han cambiado desde la vista previa. Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
+          : 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.'
+        : (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
+          describeDiscordError(error),
+      components: [],
+    });
+  }
+}
+
 function restoreOnStartup(client: Client, guild: Guild) {
   void getActiveRaidLockdown(guild.id)
     .then(async (record) => {
