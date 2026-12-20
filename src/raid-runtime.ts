@@ -424,6 +424,7 @@ export function formatLockdownCancelled(spanish: boolean): string {
     : 'Lockdown cancelled. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownApplied(
   blockedCount: number,
   skipped: LockdownSkippedChannel[],
