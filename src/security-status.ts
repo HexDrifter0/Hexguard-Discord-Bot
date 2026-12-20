@@ -62,6 +62,19 @@ const REQUIRED: Array<[keyof typeof PermissionFlagsBits, string]> = [
   ['ManageMessages', 'Manage Messages'],
 ];
 
+/** Counts human-managed roles that grant Administrator, excluding @everyone and integration roles. */
+export function countAdministratorRoles(
+  roles: Iterable<{ id: string; managed: boolean; permissions: { bitfield: bigint } }>,
+  guildId: string,
+): number {
+  return [...roles].filter(
+    (role) =>
+      role.id !== guildId &&
+      !role.managed &&
+      (role.permissions.bitfield & PermissionFlagsBits.Administrator) !== 0n,
+  ).length;
+}
+
 /** Pure: returns status lines and open to-dos. Exported for tests. */
 export function buildSecurityStatus(s: StatusInput) {
   const on = (v: boolean) => (v ? emoji('ok') + ' on' : emoji('no') + ' off');
@@ -167,12 +180,7 @@ async function collect(guild: Guild, spanish: boolean): Promise<StatusInput> {
     roleBelowDangerous,
     manageServer: me.permissions.has(PermissionFlagsBits.ManageGuild),
     twoFactorRequired: guild.mfaLevel === GuildMFALevel.Elevated,
-    administratorRoles: [...roles.values()].filter(
-      (role) =>
-        role.id !== guild.id &&
-        !role.managed &&
-        role.permissions.has(PermissionFlagsBits.Administrator),
-    ).length,
+    administratorRoles: countAdministratorRoles(roles.values(), guild.id),
     spanish,
   };
 }
