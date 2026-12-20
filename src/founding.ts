@@ -416,7 +416,9 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
     }
     if (button.customId === 'founding-claim:cancel') {
       await button.update({
-        content: es ? 'Reclamación cancelada. No se ha reservado ninguna plaza.' : 'Claim cancelled. No spot was reserved.',
+        content: es
+          ? 'Reclamación cancelada. No se ha reservado ninguna plaza.'
+          : 'Claim cancelled. No spot was reserved.',
         embeds: [],
         components: [],
       });
@@ -426,7 +428,9 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
     if (button.customId !== 'founding-claim:confirm') return;
     await button.deferUpdate();
     const result = await claimFounding(i.guild!, i.user.id);
-    const perks = foundingPerks(es).map((perk) => '• ' + perk).join('\n');
+    const perks = foundingPerks(es)
+      .map((perk) => '• ' + perk)
+      .join('\n');
     const text: Record<ClaimResult, string> = es
       ? {
           granted:
