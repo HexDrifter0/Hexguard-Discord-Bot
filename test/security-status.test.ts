@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildSecurityStatus, securityCommand, type StatusInput } from '../src/security-status.js';
+import {
+  buildSecurityStatus,
+  countAdministratorRoles,
+  securityCommand,
+  type StatusInput,
+} from '../src/security-status.js';
 
 const base: StatusInput = {
   antiNuke: {
@@ -64,11 +69,24 @@ describe('/security status', () => {
       twoFactorRequired: false,
       administratorRoles: 8,
     });
-    expect(s.score).toBe(80);
+    expect(s.score).toBe(70);
     expect(s.lines.join(' ')).toContain('not granted (optional)');
     expect(s.todos.join(' ')).not.toContain('Manage Server');
     expect(s.todos.join(' ')).toContain('2FA');
     expect(s.todos.join(' ')).toContain('8 role(s)');
+  });
+  it('excludes managed integration roles from Administrator role findings', () => {
+    expect(
+      countAdministratorRoles(
+        [
+          { id: 'guild', managed: false, permissions: { bitfield: PermissionFlagsBits.Administrator } },
+          { id: 'human-admin', managed: false, permissions: { bitfield: PermissionFlagsBits.Administrator } },
+          { id: 'bot-managed', managed: true, permissions: { bitfield: PermissionFlagsBits.Administrator } },
+          { id: 'ordinary', managed: false, permissions: { bitfield: PermissionFlagsBits.ViewChannel } },
+        ],
+        'guild',
+      ),
+    ).toBe(1);
   });
   it('does not penalize missing optional Manage Server in English or Spanish', () => {
     const english = buildSecurityStatus({ ...base, manageServer: false });
