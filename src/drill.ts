@@ -162,69 +162,69 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
   pendingDrills.add(guild.id);
   try {
     const message = await i.editReply({
-    content: es
-      ? '[DRILL] Vas a crear, borrar y recrear un canal temporal de prueba. Ningún miembro ni canal real será afectado. El canal temporal se eliminará automáticamente. ¿Quieres continuar?'
-      : '[DRILL] This will create, delete and re-create a temporary test channel. No real member or existing channel will be affected. The temporary channel is deleted automatically. Continue?',
-    components: [drillConfirmationButtons(guild.id, i.id, es)],
-  });
-  const collector = message.createMessageComponentCollector({ time: 60_000 });
-  collector.on('collect', async (button) => {
-    if (button.user.id !== guild!.ownerId) {
-      await button.reply({
-        content: es
-          ? 'Solo el dueño puede confirmar el simulacro.'
-          : 'Only the server owner can confirm the drill.',
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
-    if (button.customId.endsWith(':cancel')) {
-      pendingDrills.delete(guild!.id);
-      await button.update({
-        content: es
-          ? '[DRILL] Simulacro cancelado. No se ha creado ni modificado ningún canal.'
-          : '[DRILL] Drill cancelled. No channel was created or changed.',
-        components: [],
-      });
-      collector.stop('cancelled');
-      return;
-    }
-    if (!button.customId.endsWith(':confirm')) return;
-    pendingDrills.delete(guild!.id);
-    const remaining = drillCooldownLeft(guild!.id, i.user.id);
-    if (running.has(guild!.id) || active.has(guild!.id) || remaining > 0) {
-      await button.update({
-        content:
-          remaining > 0
-            ? es
-              ? 'El tiempo de espera del simulacro sigue activo.'
-              : 'The drill cooldown is still active.'
-            : es
-              ? 'Ya hay un simulacro en curso.'
-              : 'A drill is already running.',
-        components: [],
-      });
-      collector.stop('unavailable');
-      return;
-    }
-    await button.deferUpdate();
-    collector.stop('confirmed');
-    await executeDrill(i, guild!, es, me);
-  });
-  collector.on('end', (_collected, reason) => {
-    pendingDrills.delete(guild!.id);
-    if (reason === 'time') {
-      void message
-        .edit({
+      content: es
+        ? '[DRILL] Vas a crear, borrar y recrear un canal temporal de prueba. Ningún miembro ni canal real será afectado. El canal temporal se eliminará automáticamente. ¿Quieres continuar?'
+        : '[DRILL] This will create, delete and re-create a temporary test channel. No real member or existing channel will be affected. The temporary channel is deleted automatically. Continue?',
+      components: [drillConfirmationButtons(guild.id, i.id, es)],
+    });
+    const collector = message.createMessageComponentCollector({ time: 60_000 });
+    collector.on('collect', async (button) => {
+      if (button.user.id !== guild!.ownerId) {
+        await button.reply({
           content: es
-            ? '[DRILL] La confirmación ha caducado. No se ha modificado ningún canal.'
-            : '[DRILL] Confirmation expired. No channel was changed.',
-          components: [drillConfirmationButtons(guild!.id, i.id, es, true)],
-        })
-        .catch(() => undefined);
-    }
-  });
-    return true;
+            ? 'Solo el dueño puede confirmar el simulacro.'
+            : 'Only the server owner can confirm the drill.',
+          flags: MessageFlags.Ephemeral,
+        });
+        return;
+      }
+      if (button.customId.endsWith(':cancel')) {
+        pendingDrills.delete(guild!.id);
+        await button.update({
+          content: es
+            ? '[DRILL] Simulacro cancelado. No se ha creado ni modificado ningún canal.'
+            : '[DRILL] Drill cancelled. No channel was created or changed.',
+          components: [],
+        });
+        collector.stop('cancelled');
+        return;
+      }
+      if (!button.customId.endsWith(':confirm')) return;
+      pendingDrills.delete(guild!.id);
+      const remaining = drillCooldownLeft(guild!.id, i.user.id);
+      if (running.has(guild!.id) || active.has(guild!.id) || remaining > 0) {
+        await button.update({
+          content:
+            remaining > 0
+              ? es
+                ? 'El tiempo de espera del simulacro sigue activo.'
+                : 'The drill cooldown is still active.'
+              : es
+                ? 'Ya hay un simulacro en curso.'
+                : 'A drill is already running.',
+          components: [],
+        });
+        collector.stop('unavailable');
+        return;
+      }
+      await button.deferUpdate();
+      collector.stop('confirmed');
+      await executeDrill(i, guild!, es, me);
+    });
+    collector.on('end', (_collected, reason) => {
+      pendingDrills.delete(guild!.id);
+      if (reason === 'time') {
+        void message
+          .edit({
+            content: es
+              ? '[DRILL] La confirmación ha caducado. No se ha modificado ningún canal.'
+              : '[DRILL] Confirmation expired. No channel was changed.',
+            components: [drillConfirmationButtons(guild!.id, i.id, es, true)],
+          })
+          .catch(() => undefined);
+      }
+    });
+      return true;
   } catch (error) {
     pendingDrills.delete(guild.id);
     throw error;
