@@ -360,7 +360,15 @@ type PendingLockdownPreview = {
 };
 const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
 const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
+const pendingLockdownPreviewTimers = new Map<string, ReturnType<typeof setTimeout>>();
 const lockdownOperationsInFlight = new Set<string>();
+
+function clearPendingLockdownPreview(token: string) {
+  pendingLockdownPreviews.delete(token);
+  const timer = pendingLockdownPreviewTimers.get(token);
+  if (timer) clearTimeout(timer);
+  pendingLockdownPreviewTimers.delete(token);
+}
 
 export class LockdownStaleError extends Error {
   constructor(message = 'Channel permissions changed after the preview. Preview the lockdown again.') {
@@ -731,7 +739,7 @@ async function finishManualLockdown(
     await interaction.editReply({ content, components: [undo] });
   } catch (error) {
     console.warn('Lockdown result could not be edited:', error);
-    await interaction.followUp({ content: [undo], flags: MessageFlags.Ephemeral }).catch(
+    await interaction.followUp({ content, components: [undo], flags: MessageFlags.Ephemeral }).catch(
       (followUpError) => console.warn('Lockdown result follow-up could not be sent:', followUpError),
     );
   }
@@ -792,7 +800,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
   const token = id;
   const pending = pendingLockdownPreviews.get(token ?? '');
   if (!pending || !guild || pending.guildId !== guild.id || Date.now() - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS) {
-    if (token) pendingLockdownPreviews.delete(token);
+    if (token) clearPendingLockdownPreview(token);
     await i.update({ content: formatLockdownExpired(spanish), components: [] });
     return;
   }
@@ -801,13 +809,13 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     return;
   }
   if (action === 'cancel') {
-    pendingLockdownPreviews.delete(token!);
+    clearPendingLockdownPreview(token!);
     await i.update({ content: formatLockdownCancelled(spanish), components: [] });
     return;
   }
   if (action !== 'confirm') return;
   // Claim the preview synchronously before the first await.
-  pendingLockdownPreviews.delete(token!);
+  clearPendingLockdownPreview(token!);
   if (lockdownOperationsInFlight.has(guild.id)) {
     await i.update({ content: formatLockdownAlreadyActive(spanish), components: [] });
     return;
@@ -1158,7 +1166,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       const now = Date.now();
       for (const [token, pending] of pendingLockdownPreviews)
         if (now - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS)
-          pendingLockdownPreviews.delete(token);
+          clearPendingLockdownPreview(token);
       pendingLockdownPreviews.set(i.id, {
         guildId: guild.id,
         actorId: i.user.id,
@@ -1166,6 +1174,13 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
         createdAt: now,
         plan,
       });
+      const previewTimer = setTimeout(() => {
+        pendingLockdownPreviews.delete(i.id);
+        pendingLockdownPreviewTimers.delete(i.id);
+        void i.editReply({ content: formatLockdownExpired(es), components: [] }).catch(() => undefined);
+      }, LOCKDOWN_PREVIEW_TTL_MS);
+      previewTimer.unref();
+      pendingLockdownPreviewTimers.set(i.id, previewTimer);
       const labels = lockdownButtonLabels(es);
       const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
