@@ -105,11 +105,15 @@ export function getScenarioSequence(scenario) {
   return [scenario];
 }
 
+export const GUILD_UNAVAILABLE = 'GUILD_UNAVAILABLE';
+
 const DEFENCE_ERRORS = [
   'Missing Access',
   'Missing Permissions',
   'Unknown Guild',
   'Unknown Channel',
+  // Sentinel logged by the simulator when create() resolves null (bot removed mid-request).
+  GUILD_UNAVAILABLE,
 ];
 
 /**
@@ -219,9 +223,7 @@ export async function runNukeScenario(name, guild, ids, log) {
         created.push(result.result);
       } else if (result.ok) {
         // discord.js returns null if the bot was removed mid-request (defence kicked it).
-        log.error('channel.create', new Error('Unknown Guild: channel was not returned'), {
-          name: channelName,
-        });
+        log.error('channel.create', new Error(GUILD_UNAVAILABLE), { name: channelName });
       }
     }
     for (const channel of created) {
