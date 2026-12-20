@@ -20,13 +20,6 @@ jobs:
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
-      - name: Print exact Prettier diffs for review files
-        if: failure()
-        run: |
-          for file in src/check-visibility.ts src/quick-setup.ts; do
-            echo "### $file"
-            npx prettier "$file" | diff -u "$file" - || true
-          done
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
           if ! npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml; then
