@@ -6,6 +6,7 @@ import { startPhishingListRefresh } from './phishing-list.js';
 import { isLowTrust, preNukeChain } from './prenuke-chain.js';
 import { handleSecurityCommand } from './security-status.js';
 import { formatScoreSummary } from './audit-localization.js';
+import { formatOptionalSettingsLines } from './settings-summary.js';
 import { handleTicketStaffRoleMenu, TICKET_STAFF_ROLES_ID } from './tickets-interactions.js';
 import { handleInviteAuditComponent, handleNewCommands } from './new-commands.js';
 import { dmHelpReply, handleUserAppCommand } from './user-app.js';
@@ -3428,20 +3429,12 @@ client.on(Events.InteractionCreate, async (i) => {
           '\n' +
           (es ? 'Filtro de contenido: ' : 'Explicit content filter: ') +
           filter +
-          '\nAutoMod: ' +
-          (snap.automodRules ??
-            (es
-              ? 'no disponible (necesita Gestionar servidor, opcional)'
-              : 'unavailable (needs Manage Server, optional)')) +
-          ' ' +
-          (es ? 'reglas' : 'rules') +
+          '\n' +
+          formatOptionalSettingsLines(snap.automodRules, snap.webhookCount, es).join('\n') +
           '\n' +
           (es ? 'Notificaciones: ' : 'Notifications: ') +
           notifications +
           '\n' +
-          (es ? 'Webhooks: ' : 'Webhooks: ') +
-          (snap.webhookCount ?? (es ? 'no disponible' : 'unavailable')) +
-          ' · ' +
           (es ? 'Integraciones: ' : 'Integrations: ') +
           (snap.integrationNames?.length ??
             (es
