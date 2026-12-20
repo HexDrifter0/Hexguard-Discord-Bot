@@ -842,7 +842,10 @@ export async function getGuildSnapshot(guildId: string, id: string) {
   )) as (GuildSnapshotRecord & { snapshot: import('./snapshots.js').GuildStructureSnapshot })[];
   const row = rows[0];
   return row
-    ? { ...row, snapshot: decodeSnapshot(row.snapshot) as import('./snapshots.js').GuildStructureSnapshot }
+    ? {
+        ...row,
+        snapshot: decodeSnapshot(row.snapshot) as import('./snapshots.js').GuildStructureSnapshot,
+      }
     : null;
 }
 
