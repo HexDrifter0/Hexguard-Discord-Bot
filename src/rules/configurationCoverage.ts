@@ -362,7 +362,7 @@ export const configurationCoverage: Rule = {
           },
     );
     push(
-      g.inviteCount === undefined
+      g.auditBotCanManageServer !== true || g.inviteCount === undefined
         ? {
             rule: 'invite-hygiene',
             severity: 'info',

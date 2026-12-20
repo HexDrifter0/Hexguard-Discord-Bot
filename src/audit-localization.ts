@@ -99,6 +99,18 @@ function localizeRuleName(value: string, locale: AuditLocale) {
   return match ? match[locale] : chooseBilingual(value, locale);
 }
 
+export function truncateAuditItem(item: string, maxLength: number): string {
+  if (item.length <= maxLength) return item;
+  const reasonStart = item.indexOf(' (');
+  const base = reasonStart >= 0 ? item.slice(0, reasonStart) : item;
+  const reason = reasonStart >= 0 ? item.slice(reasonStart) : '';
+  const available = Math.max(1, maxLength - reason.length - 1);
+  const candidate = base.slice(0, available + 1);
+  const boundary = candidate.lastIndexOf(' ');
+  const shortened = (boundary > 0 ? candidate.slice(0, boundary) : base.slice(0, available)).trimEnd();
+  return shortened + '…' + reason;
+}
+
 function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
   const result = { ...finding };
   if (result.rule.startsWith('module-disabled-')) {
@@ -434,8 +446,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         result.title = locale === 'es' ? 'No comprobado: invitaciones' : 'Not checked: invites';
         result.detail =
           locale === 'es'
-            ? 'Se necesita Gestionar servidor o Ver registro de auditoría para consultar invitaciones. Invita a Hexguard con Revisión completa.'
-            : 'Manage Server or View Audit Log is required to inspect invites. Invite Hexguard with Full Review permissions.';
+            ? 'Se necesita Gestionar servidor para confirmar que no hay invitaciones permanentes. Invita a Hexguard con Revisión completa para inspeccionarlas.'
+            : 'Manage Server is required to verify that no permanent invites exist. Invite Hexguard with Full Review permissions to inspect invites.';
       } else if (count) {
         result.title =
           locale === 'es'
@@ -708,7 +720,7 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       '\n• ' +
       result.items
         .slice(0, 8)
-        .map((item) => item.slice(0, 90))
+        .map((item) => truncateAuditItem(item, 90))
         .join('\n• ') +
       (result.items.length > 8 ? '\n• +' + (result.items.length - 8) : '');
   if (result.fixHint) result.fixHint = localizePermissionPairs(result.fixHint, locale);

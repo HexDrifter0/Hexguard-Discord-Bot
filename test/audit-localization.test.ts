@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runAudit, DEFAULT_AUDIT_MODULES } from '../src/audit.js';
-import { formatScoreSummary } from '../src/audit-localization.js';
+import { formatScoreSummary, truncateAuditItem } from '../src/audit-localization.js';
 import { messyGuild } from './fixtures.js';
 
 describe('/audit locale selection', () => {
@@ -76,5 +76,45 @@ describe('/score locale selection', () => {
     expect(english).toContain('Configuration score');
     expect(english).toContain('warnings');
     expect(english).not.toContain('Puntuación');
+  });
+});
+
+describe('audit finding truncation and coverage honesty', () => {
+  it('truncates at a word boundary while preserving the complete reason suffix', () => {
+    const reason = ' (unknown creator; missing Manage Webhooks; public posting)';
+    const value = '⚠ webhook-with-a-very-long-name-that-needs-to-be-shortened' + reason;
+    const truncated = truncateAuditItem(value, 32);
+
+    expect(truncated).toContain('…' + reason);
+    expect(truncated).not.toContain('unknown crea…');
+    expect(truncated.length).toBeGreaterThan(32);
+  });
+
+  it('keeps integration findings fully localized, including JSON export data', () => {
+    const snapshot = messyGuild();
+    snapshot.integrationNames = undefined;
+    const english = runAudit(snapshot, undefined, DEFAULT_AUDIT_MODULES, 'en');
+    const spanish = runAudit(snapshot, undefined, DEFAULT_AUDIT_MODULES, 'es');
+    const en = JSON.stringify(english.findings.find((finding) => finding.rule === 'integrations'));
+    const es = JSON.stringify(spanish.findings.find((finding) => finding.rule === 'integrations'));
+
+    expect(en).toContain('Not checked: integrations');
+    expect(en).not.toContain('No comprobado');
+    expect(en).not.toContain('Gestionar servidor');
+    expect(es).toContain('No comprobado: integraciones');
+    expect(es).not.toContain('Not checked');
+    expect(es).not.toContain('Manage Server');
+  });
+
+  it('does not claim permanent invites are absent when Hexguard lacks Manage Server', () => {
+    const snapshot = messyGuild();
+    snapshot.auditBotCanManageServer = false;
+    snapshot.inviteCount = 0;
+    snapshot.permanentInviteCount = 0;
+    const result = runAudit(snapshot, undefined, DEFAULT_AUDIT_MODULES, 'en');
+    const finding = result.findings.find((entry) => entry.rule === 'invite-hygiene');
+
+    expect(finding?.title).toBe('Not checked: invites');
+    expect(finding?.title).not.toContain('No permanent invites');
   });
 });
