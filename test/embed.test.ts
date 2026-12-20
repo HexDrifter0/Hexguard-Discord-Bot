@@ -44,4 +44,52 @@ describe('audit pagination', () => {
     expect(pages[1].data.title).toContain('Auditoría');
     expect(pages[1].data.fields?.[0]?.value).toContain('Arreglo:');
   });
+
+  it('orders category findings by severity and counts only hidden non-ok findings', () => {
+    const findings = [
+      'info', 'ok', 'warning', 'critical', 'warning', 'info', 'critical', 'ok', 'critical',
+    ].map((severity, index) => ({
+      rule: 'fixture-' + index,
+      severity: severity as 'critical' | 'warning' | 'info' | 'ok',
+      title: 'Finding ' + index,
+      detail: 'Evidence',
+      category: 'webhooks' as const,
+    }));
+    const pages = buildAuditPages('Severity ordering', { score: 50, findings });
+    const fields = pages.find((page) => page.data.title?.includes('Webhooks'))?.data.fields ?? [];
+    expect(fields.slice(0, 5).map((field) => field.name)).toEqual([
+      expect.stringContaining('CRITICAL'),
+      expect.stringContaining('CRITICAL'),
+      expect.stringContaining('CRITICAL'),
+      expect.stringContaining('WARNING'),
+      expect.stringContaining('WARNING'),
+    ]);
+    expect(fields.find((field) => field.name === 'Additional findings')?.value).toBe(
+      '+3 more (0 critical) — use /report export for the full list.',
+    );
+  });
+
+  it('preserves webhook reason suffixes when long names are truncated', () => {
+    const pages = buildAuditPages('Long webhook', {
+      score: 70,
+      findings: [{
+        rule: 'webhooks',
+        severity: 'warning',
+        title: 'Webhook review',
+        detail: 'Review the webhook.',
+        category: 'webhooks',
+        webhookItems: [{
+          name: 'Very long webhook name '.repeat(12),
+          channelName: 'general',
+          prefix: '⚠ ',
+          suffix: ' (member-made; @everyone can post here)',
+        }],
+      }],
+    });
+    const category = pages.find((page) => page.data.title?.includes('Webhooks'));
+    const value = category?.data.fields?.[0]?.value ?? '';
+    expect(value).toContain('(member-made; @everyone can post here)');
+    expect(value).toContain(' → #general');
+    expect(value.length).toBeLessThan(250);
+  });
 });
