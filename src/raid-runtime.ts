@@ -53,7 +53,7 @@ import {
 } from './raid-store.js';
 import { recordDashboardChange } from './dashboard-api.js';
 import { emoji } from './emojis.js';
-import { isSpanishLocale, replyOk, replyWarn } from './reply.js';
+import { isSpanishLocale, replyInfo, replyOk, replyWarn } from './reply.js';
 const LOCKDOWN_MS = 30 * 60 * 1000,
   NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
 const clusterTracker = new JoinClusterTracker(),
@@ -939,10 +939,12 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
   if (sub === 'off') {
     const wasActive = announceModeUntil(guild.id) !== null;
     setAnnounceMode(guild.id, 0);
-    await replyOk(i, {
+    const messages = {
       en: announcementModeOffMessage(wasActive, false),
       es: announcementModeOffMessage(wasActive, true),
-    });
+    };
+    if (wasActive) await replyOk(i, messages);
+    else await replyInfo(i, messages);
     return true;
   }
   const minutes = parseDurationMinutes(i.options.getString('duration', true));
