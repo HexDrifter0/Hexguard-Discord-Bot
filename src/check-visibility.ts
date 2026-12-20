@@ -72,7 +72,7 @@ export function humanizePermissionName(name: string, spanish: boolean): string {
           : word,
       )
       .join(' ');
-  return spanish ? spanishPermissionNames[name] ?? english : english;
+  return spanish ? (spanishPermissionNames[name] ?? english) : english;
 }
 
 export function channelVisibilityNotice(
@@ -83,7 +83,7 @@ export function channelVisibilityNotice(
 ): string | null {
   if (!botCanViewChannel) {
     return spanish
-      ? "⚠️ Hexguard no puede ver este canal; dale Ver canal para comprobarlo."
+      ? '⚠️ Hexguard no puede ver este canal; dale Ver canal para comprobarlo.'
       : "⚠️ Hexguard can't see this channel; give it View Channel to check it.";
   }
   const everyone = overwrites.find(
