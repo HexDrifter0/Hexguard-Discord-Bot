@@ -94,3 +94,12 @@ export function channelVisibilityNotice(
     ? '🔒 Canal privado: @everyone no puede verlo; solo los roles o miembros con acceso explícito pueden acceder.'
     : '🔒 Private channel: @everyone cannot view it; only roles or members with explicit access can see it.';
 }
+
+export function channelAccessFailureNotice(
+  channelFetchFailed: boolean,
+  botCanViewChannel: boolean,
+  spanish: boolean,
+): string | null {
+  if (!channelFetchFailed && botCanViewChannel) return null;
+  return channelVisibilityNotice([], '', false, spanish);
+}
