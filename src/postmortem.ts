@@ -164,13 +164,13 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     (es ? 'Informe del incidente' : 'Incident report') +
     (input.caseLabel ? ' · ' + input.caseLabel : '');
   const speed =
-    (es ? 'Tiempo hasta contener: ' : 'Time to contain: ') +
+    (es ? 'Tiempo hasta la contención: ' : 'Time to contain: ') +
     (input.containedAt ? seconds(firstAt, input.containedAt) : es ? 'no aplicado' : 'not applied') +
     (es ? ' · Total: ' : ' · Total: ') +
     seconds(firstAt, input.completedAt);
   const nextStep = input.drill
     ? es
-      ? 'Simulacro: ningún miembro real fue tocado y el canal de prueba se borra solo.'
+      ? 'Simulacro: ningún miembro real ha sido afectado y el canal de prueba se borra solo.'
       : 'Drill: no real member was touched and the test channel deletes itself.'
     : es
       ? 'Siguiente paso: confirma, rechaza o deshaz desde el DM del dueño.'
@@ -178,7 +178,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
   const summaryLines = ['**' + head + '**', ...steps.map((s) => dTime(s.at) + ' ' + s.text), speed];
   if (receipt.length) {
     summaryLines.push(
-      es ? '**IDs restaurados** (antiguo → nuevo)' : '**Restored IDs** (old → new)',
+      es ? '**Mapa de IDs** (antiguo → nuevo)' : '**ID mapping** (old → new)',
     );
     for (const row of receipt.slice(0, 8))
       summaryLines.push(
@@ -216,7 +216,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     speed,
   ];
   if (receipt.length) {
-    textLines.push('', es ? 'IDs restaurados (antiguo -> nuevo)' : 'Restored IDs (old -> new)');
+    textLines.push('', es ? 'Mapa de IDs (antiguo -> nuevo)' : 'ID mapping (old -> new)');
     for (const row of receipt)
       textLines.push(row.kind + '  ' + row.name + '  ' + row.oldId + ' -> ' + row.newId);
     textLines.push(
