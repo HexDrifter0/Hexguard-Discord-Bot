@@ -28,26 +28,25 @@ export function formatRaidStatus(
 ): string {
   const yes = spanish ? 'Activado' : 'On';
   const no = spanish ? 'Desactivado' : 'Off';
-  const actionLabels = {
-    timeout: spanish ? 'Aislar temporalmente' : 'Timeout',
-    alertOnly: spanish ? 'Solo alertas' : 'Alert only',
-  };
   const action =
-    settings.newAccountAction === 'timeout' ? actionLabels.timeout : actionLabels.alertOnly;
-  const logChannel = settings.logChannelId
-    ? '<#' + settings.logChannelId + '>'
-    : spanish
-      ? 'Sin configurar'
-      : 'Not set';
+    settings.newAccountAction === 'timeout'
+      ? spanish
+        ? 'Aislar temporalmente'
+        : 'Timeout'
+      : spanish
+        ? 'Solo alertas'
+        : 'Alert only';
+  let logChannel = spanish ? 'Sin configurar' : 'Not set';
+  if (settings.logChannelId) logChannel = '<#' + settings.logChannelId + '>';
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
-  const lockdown = Number.isFinite(until)
-    ? (spanish ? 'Activo hasta ' : 'Active until ') +
+  let lockdown = spanish ? 'Inactivo' : 'Inactive';
+  if (Number.isFinite(until)) {
+    lockdown =
+      (spanish ? 'Activo hasta ' : 'Active until ') +
       '<t:' +
       Math.floor(until / 1000) +
-      ':f>'
-    : spanish
-      ? 'Inactivo'
-      : 'Inactive';
+      ':f>';
+  }
   return [
     spanish ? '**Estado de Raid Mode**' : '**Raid Mode status**',
     (spanish ? 'Estado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
@@ -64,7 +63,7 @@ export function formatRaidStatus(
       (settings.autoLockdown ? yes : no),
     (spanish ? 'Canal de registro: ' : 'Log channel: ') + logChannel,
     (spanish ? 'Bloqueo: ' : 'Lockdown: ') + lockdown,
-  ].join('\n');
+  ].join('\\n');
 }
 
 export class RaidJoinWindow {
