@@ -283,6 +283,13 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       }
       break;
     }
+    case 'webhook-public-owner-note':
+      result.title = locale === 'es' ? 'Webhook del propietario en un canal público' : 'Owner webhook in a public channel';
+      result.detail =
+        locale === 'es'
+          ? 'Cualquier persona con Gestionar webhooks puede leer su URL.'
+          : 'Anyone with Manage Webhooks can read its URL.';
+      break;
     case 'moderator-2fa': {
       const summaryMatch =
         result.detail.match(/Roles con permisos sensibles: ([\s\S]*?)\. \/ /)?.[1] ??
