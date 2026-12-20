@@ -3547,6 +3547,9 @@ client.on(Events.InteractionCreate, async (i) => {
       }
       const channel = i.options.getChannel(i.options.get('channel') ? 'channel' : 'canal', true);
       const data = snap.channels.find((c) => c.id === channel.id);
+      const botMember = i.guild.members.me ?? (await i.guild.members.fetchMe());
+      const botCanViewChannel =
+        channel.permissionsFor(botMember)?.has(PermissionFlagsBits.ViewChannel) === true;
       if (!data) {
         await i.editReply(
           es ? 'No se pudo recuperar el canal.' : 'Could not retrieve the channel.',
@@ -3585,7 +3588,7 @@ client.on(Events.InteractionCreate, async (i) => {
           (es ? 'Permisos por sobrescritura: ' : 'Permission overwrites: ') +
           data.overwrites.length +
           '\n' +
-          (channelVisibilityNotice(data.overwrites, i.guildId ?? '', es) ?? '') +
+          (channelVisibilityNotice(data.overwrites, i.guildId ?? '', botCanViewChannel, es) ?? '') +
           '\n' +
           (es ? 'Riesgos:' : 'Risks:') +
           '\n' +
