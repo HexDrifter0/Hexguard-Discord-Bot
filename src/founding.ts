@@ -434,8 +434,12 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
     const text: Record<ClaimResult, string> = es
       ? {
           granted:
-            emoji('ok') + ' **' + i.guild!.name + ' ya es un Founding Server.** Gracias por ayudar a dar forma a Hexguard.\n' +
-            perks + '\nHexguard sigue siendo gratis y de código abierto.',
+            emoji('ok') +
+            ' **' +
+            i.guild!.name +
+            ' ya es un Founding Server.** Gracias por ayudar a dar forma a Hexguard.\n' +
+            perks +
+            '\nHexguard sigue siendo gratis y de código abierto.',
           already: emoji('info') + ' Este servidor ya es un Founding Server. Solo se reclama una vez.',
           full: emoji('warning') + ' Las ' + FOUNDING_TOTAL + ' plazas están ocupadas.',
           'not-owner': emoji('no') + ' Solo el dueño del servidor puede reclamar la plaza.',
@@ -443,8 +447,12 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
         }
       : {
           granted:
-            emoji('ok') + ' **' + i.guild!.name + ' is now a Founding Server.** Thanks for helping shape Hexguard.\n' +
-            perks + '\nHexguard stays free and open source.',
+            emoji('ok') +
+            ' **' +
+            i.guild!.name +
+            ' is now a Founding Server.** Thanks for helping shape Hexguard.\n' +
+            perks +
+            '\nHexguard stays free and open source.',
           already: emoji('info') + ' This server is already a Founding Server. It can claim only once.',
           full: emoji('warning') + ' All ' + FOUNDING_TOTAL + ' spots are taken.',
           'not-owner': emoji('no') + ' Only the server owner can claim a spot.',
