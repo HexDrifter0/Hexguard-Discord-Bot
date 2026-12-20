@@ -335,6 +335,7 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   timer.unref();
   unlockTimers.set(record.guildId, timer);
 }
+// prettier-ignore
 type LockdownSkipReason =
   | 'log-or-staff'
   | 'already-blocked'
@@ -344,19 +345,23 @@ type LockdownSkipReason =
   | 'missing-manage-roles'
   | 'missing-send-messages';
 
+// prettier-ignore
 type LockdownSkippedChannel = {
   channelId: string;
   reason: LockdownSkipReason;
 };
+// prettier-ignore
 type LockdownPlan = {
   snapshots: RaidOverwriteSnapshot[];
   skipped: LockdownSkippedChannel[];
 };
+// prettier-ignore
 type AppliedLockdown = RaidLockdownRecord & {
   skippedChannelIds: string[];
   skippedChannels: LockdownSkippedChannel[];
   invitePauseError: string | null;
 };
+// prettier-ignore
 type PendingLockdownPreview = {
   guildId: string;
   actorId: string;
@@ -364,9 +369,12 @@ type PendingLockdownPreview = {
   createdAt: number;
   plan: LockdownPlan;
 };
+// prettier-ignore
 const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
+// prettier-ignore
 const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
 
+// prettier-ignore
 const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'log-or-staff': ['Log/staff channel', 'Canal de logs/staff'],
   'already-blocked': ['Already blocked', 'Ya bloqueado'],
