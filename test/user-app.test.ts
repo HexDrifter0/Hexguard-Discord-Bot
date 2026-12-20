@@ -10,6 +10,7 @@ import {
   linkReport,
   parseInviteCode,
   shouldShowUserAppCta,
+  userAppBotCheckCta,
   useGuildBotCheck,
   HEXGUARD_INVITE,
 } from '../src/user-app.js';
