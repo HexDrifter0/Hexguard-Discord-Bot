@@ -30,8 +30,16 @@ export function formatSnapshotTooLargeError(error: SnapshotTooLargeError, locale
   const size = Math.ceil(error.byteSize / 1024);
   const limit = error.limit / 1024;
   return spanish
-    ? 'El snapshot ocupa ' + size + ' KiB; el límite por snapshot es ' + limit + ' KiB. No se ha guardado una captura parcial.'
-    : 'The snapshot is ' + size + ' KiB; the per-snapshot limit is ' + limit + ' KiB. No partial snapshot was saved.';
+    ? 'El snapshot ocupa ' +
+      size +
+      ' KiB; el límite por snapshot es ' +
+      limit +
+      ' KiB. No se ha guardado una captura parcial.'
+    : 'The snapshot is ' +
+      size +
+      ' KiB; the per-snapshot limit is ' +
+      limit +
+      ' KiB. No partial snapshot was saved.';
 }
 export const DAILY_SNAPSHOT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
