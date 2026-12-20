@@ -335,7 +335,6 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   timer.unref();
   unlockTimers.set(record.guildId, timer);
 }
-// prettier-ignore
 type LockdownSkipReason =
   | 'log-or-staff'
   | 'already-blocked'
@@ -345,23 +344,19 @@ type LockdownSkipReason =
   | 'missing-manage-roles'
   | 'missing-send-messages';
 
-// prettier-ignore
 type LockdownSkippedChannel = {
   channelId: string;
   reason: LockdownSkipReason;
 };
-// prettier-ignore
 type LockdownPlan = {
   snapshots: RaidOverwriteSnapshot[];
   skipped: LockdownSkippedChannel[];
 };
-// prettier-ignore
 type AppliedLockdown = RaidLockdownRecord & {
   skippedChannelIds: string[];
   skippedChannels: LockdownSkippedChannel[];
   invitePauseError: string | null;
 };
-// prettier-ignore
 type PendingLockdownPreview = {
   guildId: string;
   actorId: string;
@@ -369,12 +364,9 @@ type PendingLockdownPreview = {
   createdAt: number;
   plan: LockdownPlan;
 };
-// prettier-ignore
 const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
-// prettier-ignore
 const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
 
-// prettier-ignore
 const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'log-or-staff': ['Log/staff channel', 'Canal de logs/staff'],
   'already-blocked': ['Already blocked', 'Ya bloqueado'],
@@ -385,6 +377,7 @@ const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
 };
 
+// prettier-ignore
 function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
   const groups = new Map<LockdownSkipReason, string[]>();
   for (const item of skipped) {
@@ -403,10 +396,12 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   });
 }
 
+// prettier-ignore
 function skippedChannelCount(skipped: LockdownSkippedChannel[]): number {
   return new Set(skipped.map((item) => item.channelId)).size;
 }
 
+// prettier-ignore
 export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
   const lines = [
     spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
@@ -426,12 +421,14 @@ export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): str
   return lines.join('\n').slice(0, 1900);
 }
 
+// prettier-ignore
 export function formatLockdownExpired(spanish: boolean): string {
   return spanish
     ? 'La vista previa ha caducado; no se ha cambiado nada.'
     : 'Expired, nothing changed.';
 }
 
+// prettier-ignore
 export function formatLockdownCancelled(spanish: boolean): string {
   return spanish
     ? 'Bloqueo cancelado. No se ha cambiado nada.'
