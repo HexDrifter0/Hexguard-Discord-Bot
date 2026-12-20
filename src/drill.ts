@@ -224,7 +224,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
           .catch(() => undefined);
       }
     });
-      return true;
+    return true;
   } catch (error) {
     pendingDrills.delete(guild.id);
     throw error;
