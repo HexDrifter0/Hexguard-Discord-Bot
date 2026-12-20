@@ -126,7 +126,13 @@ describe('buildLockdownPlan', () => {
     permissionOverwrites: {
       cache: {
         get: () => options.deny
-          ? { allow: { bitfield: 0n }, deny: { bitfield: options.deny }, }
+          ? {
+              allow: { bitfield: 0n },
+              deny: {
+                bitfield: options.deny,
+                has: (permission: bigint) => (options.deny! & permission) !== 0n,
+              },
+            }
           : undefined,
       },
     },

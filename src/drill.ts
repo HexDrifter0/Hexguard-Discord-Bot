@@ -18,7 +18,6 @@ import { getAntiNukeSettings } from './dashboard-api.js';
 import { buildPostMortem } from './postmortem.js';
 import { raidLogChannelId } from './raid-runtime.js';
 import { replyError } from './reply.js';
-import { formatCommandCooldownMessage } from './raid.js';
 
 /**
  * /drill: a safe live fire-drill. Hexguard creates a hidden disposable channel, "nukes" it itself
@@ -37,17 +36,12 @@ const drillCooldownKey = (guildId: string, userId: string) => guildId + ':' + us
 const running = new Set<string>();
 const active = new Map<string, { channelId: string; timer: ReturnType<typeof setTimeout> }>();
 
-export function drillCooldownLeft(guildId: string, userId: string, now = Date.now()) {
+export function drillCooldownLeft(guildId: string, userId = guildId, now = Date.now()) {
   const last = lastDrill.get(drillCooldownKey(guildId, userId));
   return last === undefined ? 0 : Math.max(0, last + DRILL_COOLDOWN_MS - now);
 }
 
-function pruneDrillCooldowns(now = Date.now()) {
-  for (const [key, last] of lastDrill) if (now - last > 60 * 60 * 1000) lastDrill.delete(key);
-}
-
 export function markDrillCompleted(guildId: string, userId: string, now = Date.now()) {
-  pruneDrillCooldowns(now);
   lastDrill.set(drillCooldownKey(guildId, userId), now);
 }
 
@@ -101,7 +95,6 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
   if (i.commandName !== 'drill') return false;
   const guild = i.guild;
   const es = i.locale.toLowerCase().startsWith('es');
-  pruneDrillCooldowns();
   if (!guild) return true;
   if (i.user.id !== guild.ownerId) {
     await replyError(i, {
@@ -111,14 +104,16 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     return true;
   }
   const left = drillCooldownLeft(guild.id, i.user.id);
-  if (running.has(guild.id) || active.has(guild.id)) {
-    await replyError(i, { en: 'A drill is already running.', es: 'Ya hay un drill en curso.' });
-    return true;
-  }
-  if (left > 0) {
+  if (left > 0 || running.has(guild.id) || active.has(guild.id)) {
     await replyError(i, {
-      en: formatCommandCooldownMessage(Math.ceil((Date.now() + left) / 1000), false),
-      es: formatCommandCooldownMessage(Math.ceil((Date.now() + left) / 1000), true),
+      en:
+        'One drill every 10 minutes. Try again <t:' +
+        Math.ceil((Date.now() + left) / 1000) +
+        ':R>.',
+      es:
+        'Un simulacro cada 10 minutos. Prueba otra vez <t:' +
+        Math.ceil((Date.now() + left) / 1000) +
+        ':R>.',
     });
     return true;
   }
