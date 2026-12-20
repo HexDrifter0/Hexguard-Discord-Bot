@@ -9,6 +9,7 @@ import {
   isRoleOverwrite,
   snapshotByteSize,
   saveSnapshot,
+  SnapshotTooLargeError,
 } from '../src/snapshots.js';
 
 afterEach(() => {
@@ -128,9 +129,13 @@ describe('compressed large guild snapshots', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(saveSnapshot(snapshotGuild(payload))).rejects.toThrow(
-      'el límite por snapshot es 256 KiB',
-    );
+    const failure = await saveSnapshot(snapshotGuild(payload)).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(SnapshotTooLargeError);
+    if (!(failure instanceof SnapshotTooLargeError)) {
+      throw new Error('Expected SnapshotTooLargeError');
+    }
+    expect(failure.byteSize).toBeGreaterThan(MAX_SNAPSHOT_BYTES);
+    expect(failure.limit).toBe(256 * 1024);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
