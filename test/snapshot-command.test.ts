@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatInputCommandInteraction, Guild } from 'discord.js';
-import { formatSnapshotTooLargeError, handleSnapshotCommand, SnapshotTooLargeError } from '../src/snapshots.js';
+import {
+  formatSnapshotTooLargeError,
+  handleSnapshotCommand,
+  SnapshotTooLargeError,
+} from '../src/snapshots.js';
 
 const { setGuildSnapshotEnabled } = vi.hoisted(() => ({
   setGuildSnapshotEnabled: vi.fn(),
@@ -56,7 +60,9 @@ describe('snapshot command oversized error handling', () => {
     ['enable', 'es-ES'],
     ['now', 'en-US'],
     ['now', 'es-ES'],
-  ] as const)('replies with the localized size error for /snapshot %s in %s', async (subcommand, locale) => {
+  ] as const)(
+    'replies with the localized size error for /snapshot %s in %s',
+    async (subcommand, locale) => {
     const interaction = createInteraction(subcommand, locale);
     const expected = formatSnapshotTooLargeError(new SnapshotTooLargeError(30 * 1024, 24 * 1024), locale);
 
@@ -69,5 +75,6 @@ describe('snapshot command oversized error handling', () => {
     } else {
       expect(setGuildSnapshotEnabled).not.toHaveBeenCalled();
     }
-  });
+    },
+  );
 });
