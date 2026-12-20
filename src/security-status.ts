@@ -46,6 +46,7 @@ export type StatusInput = {
   manageServer: boolean;
   twoFactorRequired: boolean;
   administratorRoles: number;
+  spanish: boolean;
 };
 
 const REQUIRED: Array<[keyof typeof PermissionFlagsBits, string]> = [
@@ -76,9 +77,24 @@ export function buildSecurityStatus(s: StatusInput) {
     '**Ban-evasion auto-ban:** ' + (s.autoBan ? 'on' : 'off (alerts only)'),
     '**Trusted admins for restore:** ' + s.delegates,
     '**Log channel:** ' + (s.raid.logChannelId ? '<#' + s.raid.logChannelId + '>' : 'not set'),
-    '**Moderation 2FA:** ' + (s.twoFactorRequired ? 'required' : 'not required'),
-    '**Manage Server:** ' + (s.manageServer ? 'available' : 'not granted (optional)'),
-    '**Roles with Administrator:** ' + s.administratorRoles,
+    (s.spanish ? '**2FA para moderación:** ' : '**Moderation 2FA:** ') +
+      (s.twoFactorRequired
+        ? s.spanish
+          ? 'obligatoria'
+          : 'required'
+        : s.spanish
+          ? 'no obligatoria'
+          : 'not required'),
+    (s.spanish ? '**Gestionar servidor:** ' : '**Manage Server:** ') +
+      (s.manageServer
+        ? s.spanish
+          ? 'disponible'
+          : 'available'
+        : s.spanish
+          ? 'no concedido (opcional)'
+          : 'not granted (optional)'),
+    (s.spanish ? '**Roles con Administrator:** ' : '**Roles with Administrator:** ') +
+      s.administratorRoles,
   ];
   const todos: string[] = [];
   if (!s.antiNuke.enabled) todos.push('Turn on Anti-nuke: `/setup`');
@@ -86,7 +102,11 @@ export function buildSecurityStatus(s: StatusInput) {
     todos.push('Anti-nuke only alerts. Enable an automatic response in `/setup` or the dashboard.');
   if (!s.raid.enabled) todos.push('Turn on raid protection: `/setup`');
   else if (!s.raid.autoLockdown)
-    todos.push('Enable automatic raid lockdown in `/setup` or the dashboard.');
+    todos.push(
+      s.spanish
+        ? 'Activa el bloqueo automático de incursiones en `/setup` o en el panel.'
+        : 'Enable automatic raid lockdown in `/setup` or the dashboard.',
+    );
   if (!s.raid.logChannelId) todos.push('Set a private log channel: `/setup`');
   if (s.missingPermissions.length)
     todos.push('Hexguard is missing: ' + s.missingPermissions.join(', '));
@@ -98,20 +118,27 @@ export function buildSecurityStatus(s: StatusInput) {
     );
   if (!s.manageServer)
     todos.push(
-      'Manage Server is not granted to Hexguard. Optional integrations ' +
-        'and invite controls may be unavailable.',
+      s.spanish
+        ? 'Hexguard no tiene Gestionar servidor. Algunas integraciones y controles de invitaciones pueden no estar disponibles.'
+        : 'Manage Server is not granted to Hexguard. Optional integrations and invite controls may be unavailable.',
     );
   if (!s.twoFactorRequired)
-    todos.push('Require 2FA for moderator actions in Server Settings → Safety Setup.');
+    todos.push(
+      s.spanish
+        ? 'Exige 2FA para las acciones de moderación en Ajustes del servidor → Configuración de seguridad.'
+        : 'Require 2FA for moderator actions in Server Settings → Safety Setup.',
+    );
   if (s.administratorRoles > 0)
     todos.push(
-      s.administratorRoles + ' role(s) grant Administrator. Review and reduce this access.',
+      s.spanish
+        ? s.administratorRoles + ' rol(es) conceden Administrator. Revisa y reduce este acceso.'
+        : s.administratorRoles + ' role(s) grant Administrator. Review and reduce this access.',
     );
   const score = Math.max(0, 100 - todos.length * 10);
   return { lines, todos, score };
 }
 
-async function collect(guild: Guild): Promise<StatusInput> {
+async function collect(guild: Guild, spanish: boolean): Promise<StatusInput> {
   const [antiNuke, raid, lockdown, autoBan, delegates] = await Promise.all([
     getAntiNukeSettings(guild.id),
     getRaidSettings(guild.id),
@@ -147,6 +174,7 @@ async function collect(guild: Guild): Promise<StatusInput> {
     administratorRoles: roles.filter(
       (role) => role.id !== guild.id && role.permissions.has(PermissionFlagsBits.Administrator),
     ).size,
+    spanish,
   };
 }
 
@@ -154,7 +182,8 @@ export async function handleSecurityCommand(i: ChatInputCommandInteraction): Pro
   if (i.commandName !== 'security') return false;
   if (!i.guild) return true;
   try {
-    const status = buildSecurityStatus(await collect(i.guild));
+    const spanish = i.locale.toLowerCase().startsWith('es');
+    const status = buildSecurityStatus(await collect(i.guild, spanish));
     const embed = new EmbedBuilder()
       .setTitle(emoji('shieldOk') + ' Hexguard protection status · ' + status.score + '/100')
       .setDescription(status.lines.join('\n'))
