@@ -213,7 +213,12 @@ describe('channel-delete scenario', () => {
     await expect(mod.runNukeScenario('channel-delete', guild, [], log)).resolves.toBeUndefined();
     expect(deleted).toBe(2);
     expect(events).toContainEqual(
-      expect.objectContaining({ level: 'error', action: 'channel.create', name: 'sim-ch-3' }),
+      expect.objectContaining({
+        level: 'error',
+        action: 'channel.create',
+        name: 'sim-ch-3',
+        error: mod.GUILD_UNAVAILABLE,
+      }),
     );
     expect(mod.summarizeRun(events).exitCode).toBe(0);
   });
