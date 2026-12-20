@@ -199,7 +199,14 @@ export async function handleSecurityCommand(i: ChatInputCommandInteraction): Pro
     const spanish = isSpanishLocale(i.locale);
     const status = buildSecurityStatus(await collect(i.guild, spanish));
     const embed = new EmbedBuilder()
-      .setTitle(emoji('shieldOk') + ' Hexguard · ' + protectionSetupScoreLabel(spanish) + ' · ' + status.score + '/100')
+      .setTitle(
+        emoji('shieldOk') +
+          ' Hexguard · ' +
+          protectionSetupScoreLabel(spanish) +
+          ' · ' +
+          status.score +
+          '/100',
+      )
       .setDescription(status.lines.join('\n'))
       .setColor(status.score >= 85 ? 0x2ecc71 : status.score >= 55 ? 0xe67e22 : 0xe74c3c)
       .setFooter({ text: 'Hexguard ' + BUILD_INFO.version + ' · ' + BUILD_INFO.commit });
