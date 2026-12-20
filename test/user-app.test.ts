@@ -122,6 +122,10 @@ describe('user-app CTA and invite age wording', () => {
   it('shows the add-Hexguard CTA only outside guild interactions, in both locales', () => {
     expect(shouldShowUserAppCta(false)).toBe(true);
     expect(shouldShowUserAppCta(true)).toBe(false);
+    expect(userAppBotCheckCta(false, true)).toBeUndefined();
+    expect(userAppBotCheckCta(true, true)).toBeUndefined();
+    expect(userAppBotCheckCta(false, false)).toContain('Protect your server');
+    expect(userAppBotCheckCta(true, false)).toContain('Protege tu servidor');
     for (const [spanish, label] of [[false, 'Protect your server'], [true, 'Protege tu servidor']] as const) {
       expect(linkReport('https://example.com', spanish, true).toJSON().description).toContain(label);
       expect(linkReport('https://example.com', spanish, false).toJSON().description).not.toContain(label);
