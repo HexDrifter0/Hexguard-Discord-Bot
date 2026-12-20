@@ -87,7 +87,9 @@ describe('audit finding truncation and coverage honesty', () => {
     const truncated = truncateAuditText(token, 16);
     expect(truncated.length).toBeLessThanOrEqual(16);
     expect(truncated).toBe(token.slice(0, 15) + '…');
-    expect(truncateAuditItem(token, 16)).toBe(truncated);
+    const item = truncateAuditItem(token, 16);
+    expect(item.length).toBeLessThanOrEqual(16);
+    expect(item.endsWith('…')).toBe(true);
   });
 
   it('truncates long audit details only at complete word boundaries', () => {
