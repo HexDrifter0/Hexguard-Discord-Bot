@@ -382,7 +382,10 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   const lines: string[] = [];
   for (const [reason, ids] of groups) {
     const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
-    const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
+    const shown = ids
+      .slice(0, 8)
+      .map((id) => '<#' + id + '>')
+      .join(', ');
     let suffix = '';
     if (ids.length > 8) {
       const remaining = ids.length - 8;
@@ -449,11 +452,7 @@ export function formatLockdownApplied(
     );
   } else {
     lines.push(
-      'Lockdown enabled for ' +
-        minutes +
-        ' minutes. Blocked: ' +
-        blockedCount +
-        ' channel(s).',
+      'Lockdown enabled for ' + minutes + ' minutes. Blocked: ' + blockedCount + ' channel(s).',
       'Skipped: ' + skippedChannelCount(skipped) + ' channel(s).',
     );
   }
@@ -880,7 +879,6 @@ export async function applyPanicLockdown(
   });
   return record;
 }
-// prettier-ignore
 export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'raid' && i.commandName !== 'lockdown') return false;
   const guild = i.guild;
