@@ -24,6 +24,10 @@ import { fullInviteHint } from './invite-permissions.js';
 
 const WIZARD_TIMEOUT_MS = 120_000;
 
+export function buildSetupInviteHint(manageServer: boolean, spanish: boolean): string {
+  return manageServer ? '' : '\n\n' + fullInviteHint(spanish).trim();
+}
+
 export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise<void> {
   const guild = i.guild;
   if (!guild || !i.inGuild()) {
@@ -286,9 +290,10 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
         'No threshold will be changed automatically.';
   const presetLabel = preset === 'watch' ? 'Vigilar' : preset === 'protect' ? 'Proteger' : 'Búnker';
   const bot = guild.members.me ?? (await guild.members.fetchMe());
-  const inviteHint = bot.permissions.has(PermissionFlagsBits.ManageGuild)
-    ? ''
-    : '\n\n' + fullInviteHint(spanish).trim();
+  const inviteHint = buildSetupInviteHint(
+    bot.permissions.has(PermissionFlagsBits.ManageGuild),
+    spanish,
+  );
   const summary =
     (spanish
       ? '**Revisión final · Nada se ha aplicado todavía**\n'
