@@ -234,7 +234,7 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
     return;
   }
   if (subcommand === 'now') {
-    let saved;
+    let saved: Awaited<ReturnType<typeof saveSnapshot>>;
     try {
       saved = await saveSnapshot(guild);
     } catch (error) {
