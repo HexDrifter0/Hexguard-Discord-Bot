@@ -507,7 +507,10 @@ export async function runAttackSim({
   log = createLogger(),
 }) {
   if (!token) throw new Error('ATTACK_SIM_TOKEN is required.');
-  assertOnlyAllowedGuild([...client.guilds.cache.keys()], guildId);
+  // Use the REST guild list (source of truth) so a guild missing from the gateway cache
+  // cannot slip past the single-guild safety check.
+  const memberGuilds = await client.guilds.fetch();
+  assertOnlyAllowedGuild([...memberGuilds.keys()], guildId);
   const guild = await client.guilds.fetch(guildId);
   log.action('safety.guard.passed', { guildId: guild.id, scenario });
 
