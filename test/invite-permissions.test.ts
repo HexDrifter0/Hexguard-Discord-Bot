@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PermissionFlagsBits } from 'discord.js';
 import { INVITE_LINKS, INVITE_PERMISSION_BITS } from '../src/invite-permissions.js';
 import { optionalPermissionMessage } from '../src/commands/helpers.js';
+import { formatLockdownApplied } from '../src/raid-runtime.js';
 
 describe('invite permission tiers', () => {
   it('locks the exact permission bitfields', () => {
@@ -41,10 +42,44 @@ describe('invite permission tiers', () => {
       '[Full invite](' + INVITE_LINKS.full + ')',
     );
     expect(optionalPermissionMessage('Manage Server', true)).toContain(
-      '[Full invite](' + INVITE_LINKS.full + ')',
+      '[Invitación Full](' + INVITE_LINKS.full + ')',
     );
     expect(optionalPermissionMessage('Manage Webhooks', false)).not.toContain('Full invite');
     expect(optionalPermissionMessage('Manage Webhooks', true)).not.toContain('Full invite');
+  });
+
+  it('only offers the Full invite for a missing Manage Server permission during lockdown', () => {
+    const missingPermission = formatLockdownApplied(
+      1,
+      [],
+      60_000,
+      'Missing Manage Server permission',
+      false,
+      false,
+      true,
+    );
+    expect(missingPermission).toContain('[Full invite](' + INVITE_LINKS.full + ')');
+
+    const apiFailure = formatLockdownApplied(1, [], 60_000, 'HTTP 429', false, false, false);
+    expect(apiFailure).toContain('Invites could not be paused (HTTP 429)');
+    expect(apiFailure).not.toContain('Full invite');
+  });
+
+  it('uses the Spanish Full invite label only for missing Manage Server', () => {
+    const missingPermission = formatLockdownApplied(
+      1,
+      [],
+      60_000,
+      'Falta Gestionar servidor',
+      false,
+      true,
+      true,
+    );
+    expect(missingPermission).toContain('[Invitación Full](' + INVITE_LINKS.full + ')');
+
+    const apiFailure = formatLockdownApplied(1, [], 60_000, 'HTTP 429', false, true, false);
+    expect(apiFailure).toContain('No se pudieron pausar las invitaciones (HTTP 429)');
+    expect(apiFailure).not.toContain('Invitación Full');
   });
 
   it('uses Recommended as the website default invite', () => {
