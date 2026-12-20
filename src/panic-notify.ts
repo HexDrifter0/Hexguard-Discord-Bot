@@ -40,6 +40,7 @@ export function buildPanicReportText(
   event: PanicEvent,
   lockdown: { active: boolean; expiresAt?: string; channels?: number },
 ) {
+  const channelCount = lockdown.channels ?? 0;
   return [
     '**Level:** ' +
       policy.level +
@@ -50,7 +51,8 @@ export function buildPanicReportText(
     '**Containment:** ' + policy.containment.join('; '),
     '**Lockdown:** ' +
       (lockdown.active
-        ? 'active in ' + (lockdown.channels ?? 0) + ' channels until ' + (lockdown.expiresAt ?? '?')
+        ? 'active in ' + channelCount + (channelCount === 1 ? ' channel' : ' channels') +
+          ' until ' + (lockdown.expiresAt ?? '?')
         : 'not active'),
     '**Next steps:** review the incident report in this channel or the dashboard; apply a restore or undo if needed; use `/lockdown off` to lift the lockdown early.',
   ].join('\n');
