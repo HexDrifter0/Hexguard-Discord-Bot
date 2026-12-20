@@ -80,7 +80,14 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
       reasons.push('bot-lacks-manage-webhooks');
     if (w.everyoneCanSend === true) reasons.push('everyone-can-post');
     if (w.everyoneCanSend === undefined) reasons.push('channel-unknown');
-    return { name: w.name, channelName: w.channelName, trusted, ownerMade, creatorName: w.creatorName, reasons };
+    return {
+      name: w.name,
+      channelName: w.channelName,
+      trusted,
+      ownerMade,
+      creatorName: w.creatorName,
+      reasons,
+    };
   };
   const untrusted = list.filter((w) => !isTrustedWebhook(g, w));
   const trusted = list.filter((w) => isTrustedWebhook(g, w));
@@ -88,16 +95,22 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
     ...untrusted.map((w) => describe(w, false)),
     ...trusted.map((w) => describe(w, true)),
   ];
-  const ownerPublic = itemReasons.some((item) => item.ownerMade && item.reasons.includes('everyone-can-post'));
+  const ownerPublic = itemReasons.some(
+    (item) => item.ownerMade && item.reasons.includes('everyone-can-post'),
+  );
   const publicNote =
     'Owner webhook in a public channel: anyone with Manage Webhooks can read its URL.';
-  const detailBase = 'Webhook items show the reason in parentheses: member-made, unknown creator, unverified bot, missing Manage Webhooks, public posting, or unknown channel.';
+  const detailBase =
+    'Webhook items show the reason in parentheses: member-made, unknown creator, unverified bot, ' +
+    'missing Manage Webhooks, public posting, or unknown channel.';
   const detail = ownerPublic ? detailBase + '\n' + publicNote : detailBase;
   const base = {
     rule: 'webhooks',
     category: 'webhooks' as const,
     itemReasons,
-    items: itemReasons.map((item) => (item.trusted ? '✓ ' : '⚠ ') + item.name + ' → #' + (item.channelName ?? '?')),
+    items: itemReasons.map(
+      (item) => (item.trusted ? '✓ ' : '⚠ ') + item.name + ' → #' + (item.channelName ?? '?'),
+    ),
   };
   const findings: Finding[] = [];
   if (!untrusted.length)
@@ -105,7 +118,9 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
       ...base,
       severity: 'info',
       title: `${list.length} webhook(s) de confianza`,
-      detail: ownerPublic ? detail : 'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.',
+      detail: ownerPublic
+        ? detail
+        : 'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.',
     });
   const recentByMember = untrusted.some(
     (w) =>
