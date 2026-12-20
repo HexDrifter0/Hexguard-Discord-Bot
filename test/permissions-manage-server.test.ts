@@ -14,12 +14,11 @@ describe('optional Manage Server access', () => {
   it('keeps playbook lockdown independent from Manage Server and skips invite pause', () => {
     const playbooks = source('playbooks.ts');
     const setup = source('commands/setup.ts');
+    expect(playbooks).toContain('const invitePauseAvailable =');
     expect(playbooks).toContain(
-      'const invitePauseAvailable =',
+      'bot.permissions.has(PermissionFlagsBits.ManageGuild) && userCanPauseInvites',
     );
-    expect(playbooks).toContain('bot.permissions.has(PermissionFlagsBits.ManageGuild) && userCanPauseInvites');
     expect(playbooks).toContain('buildPlaybookPlan(key, invitePauseAvailable)');
-    );
     expect(playbooks).toContain('snapshot.invitePauseAvailable');
     expect(playbooks).toContain('Invite pausing skipped: Manage Server is missing (optional).');
     const command = setup.slice(
@@ -27,8 +26,10 @@ describe('optional Manage Server access', () => {
       setup.indexOf('export const joinGateCommand'),
     );
     expect(command).not.toContain('.setDefaultMemberPermissions(manage)');
-    expect(playbooks).toContain('const needsChannels = steps.includes(\'lockdown\')');
-    expect(playbooks).toContain('Manage Channels and Manage Roles are required to confirm this playbook.');
+    expect(playbooks).toContain("const needsChannels = steps.includes('lockdown')");
+    expect(playbooks).toContain(
+      'Manage Channels and Manage Roles are required to confirm this playbook.',
+    );
   });
 
   it('uses shared permission guidance and does not report unreadable webhooks as empty', () => {
