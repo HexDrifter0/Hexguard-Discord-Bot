@@ -41,10 +41,14 @@ const RECENT_WEBHOOK_MS = 7 * 24 * 60 * 60 * 1000;
  * Verified bots retain the stricter rule: @everyone must not be able to post there.
  */
 export function isTrustedWebhook(g: GuildSnapshot, w: WebhookSnap) {
-  const ownerOrHexguard =
-    (!!w.creatorId && (w.creatorId === g.ownerId || w.creatorId === g.auditBotId)) ||
-    w.applicationId === g.auditBotId;
-  if (ownerOrHexguard) return true;
+  const ownApplication = !!w.applicationId && w.applicationId === g.auditBotId;
+  const ownerMade =
+    !!w.creatorId &&
+    w.creatorId === g.ownerId &&
+    (!w.applicationId || ownApplication);
+  const hexguardMade =
+    (!!w.creatorId && !!g.auditBotId && w.creatorId === g.auditBotId) || ownApplication;
+  if (ownerMade || hexguardMade) return true;
   return (
     w.creatorIsBot === true &&
     w.creatorVerifiedBot === true &&
@@ -52,63 +56,71 @@ export function isTrustedWebhook(g: GuildSnapshot, w: WebhookSnap) {
     w.everyoneCanSend === false
   );
 }
-function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
+function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding[] {
   const list = g.webhooks ?? [];
   const describe = (w: WebhookSnap, trusted: boolean) => {
-    const ownerMade = w.creatorId === g.ownerId;
-    const reasons = [
-      w.creatorId && w.creatorId !== g.ownerId && w.creatorIsBot !== true
-        ? 'member-made'
-        : !w.creatorId || (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
-          ? 'unknown-creator'
-          : '',
-      w.everyoneCanSend === true ? 'everyone-can-post' : '',
-    ].filter(Boolean);
-    if (!reasons.length && !ownerMade && !trusted) reasons.push('unknown-creator');
-    const label = ownerMade
-      ? ' [created-by-owner]'
-      : !trusted
-        ? ' [' + reasons.join('; ') + ']'
-        : w.creatorName
-          ? ' (' + w.creatorName + ')'
-          : '';
-    return (trusted ? '✓ ' : '⚠ ') + w.name + ' → #' + (w.channelName ?? '?') + label;
+    const ownApplication = !!w.applicationId && w.applicationId === g.auditBotId;
+    const ownerMade =
+      !!w.creatorId &&
+      w.creatorId === g.ownerId &&
+      (!w.applicationId || ownApplication);
+    const reasons: NonNullable<Finding['itemReasons']>[number]['reasons'] = [];
+    if (!w.creatorId || (w.creatorId === g.ownerId && !!w.applicationId && !ownApplication))
+      reasons.push('unknown-creator');
+    else if (w.creatorIsBot === false && w.creatorId !== g.ownerId)
+      reasons.push('member-made');
+    else if (w.creatorIsBot === true && w.creatorVerifiedBot !== true)
+      reasons.push('unverified-bot');
+    else if (
+      w.creatorIsBot === true &&
+      w.creatorVerifiedBot === true &&
+      w.creatorCanManageWebhooks !== true
+    )
+      reasons.push('bot-lacks-manage-webhooks');
+    if (w.everyoneCanSend === true) reasons.push('everyone-can-post');
+    if (w.everyoneCanSend === undefined) reasons.push('channel-unknown');
+    return { name: w.name, channelName: w.channelName, trusted, ownerMade, creatorName: w.creatorName, reasons };
   };
   const untrusted = list.filter((w) => !isTrustedWebhook(g, w));
   const trusted = list.filter((w) => isTrustedWebhook(g, w));
-  const items = [
+  const itemReasons = [
     ...untrusted.map((w) => describe(w, false)),
     ...trusted.map((w) => describe(w, true)),
   ];
+  const ownerPublic = itemReasons.some((item) => item.ownerMade && item.reasons.includes('everyone-can-post'));
+  const publicNote =
+    'Owner webhook in a public channel: anyone with Manage Webhooks can read its URL.';
+  const detailBase = 'Webhook items show the reason in parentheses: member-made, unknown creator, unverified bot, missing Manage Webhooks, public posting, or unknown channel.';
+  const detail = ownerPublic ? detailBase + '\n' + publicNote : detailBase;
+  const base = {
+    rule: 'webhooks',
+    category: 'webhooks' as const,
+    itemReasons,
+    items: itemReasons.map((item) => (item.trusted ? '✓ ' : '⚠ ') + item.name + ' → #' + (item.channelName ?? '?')),
+  };
   if (!untrusted.length)
-    return {
-      rule: 'webhooks',
+    return [{
+      ...base,
       severity: 'info',
-      category: 'webhooks',
       title: `${list.length} webhook(s) de confianza`,
-      detail:
-        'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.',
-      items,
-    };
+      detail: ownerPublic ? detail : 'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.',
+    }];
   const recentByMember = untrusted.some(
     (w) =>
       !!w.creatorId &&
       w.creatorId !== g.ownerId &&
-      w.creatorIsBot !== true &&
+      w.creatorIsBot === false &&
       w.createdAt !== undefined &&
       now - w.createdAt < RECENT_WEBHOOK_MS,
   );
-  return {
-    rule: 'webhooks',
+  return [{
+    ...base,
     severity: untrusted.length >= 10 || recentByMember ? 'critical' : 'warning',
-    category: 'webhooks',
     weight: Math.min(4, untrusted.length),
     title: `${untrusted.length} webhook(s) sin verificar`,
-    detail:
-      'Cada elemento sin verificar indica entre corchetes el motivo: miembro, creador desconocido o @everyone puede publicar.',
+    detail,
     fixHint: 'Elimina webhooks desconocidos o que ya no se utilicen.',
-    items,
-  };
+  }];
 }
 export const configurationCoverage: Rule = {
   id: 'configuration-coverage',
