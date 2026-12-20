@@ -387,10 +387,14 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
     .setDescription(
       es
         ? '**¿Quieres reclamar una plaza para este servidor?**\n\n' +
-            foundingPerks(true).map((perk) => '• ' + perk).join('\n') +
+            foundingPerks(true)
+              .map((perk) => '• ' + perk)
+              .join('\n') +
             '\n\nSolo se guardará la plaza si pulsas **Confirmar**. Esta confirmación caduca en 60 segundos.'
         : '**Claim a Founding 100 spot for this server?**\n\n' +
-            foundingPerks(false).map((perk) => '• ' + perk).join('\n') +
+            foundingPerks(false)
+              .map((perk) => '• ' + perk)
+              .join('\n') +
             '\n\nThe spot is only claimed if you press **Confirm**. This confirmation expires in 60 seconds.',
     );
   const payload = { embeds: [embed], components: [row] };
