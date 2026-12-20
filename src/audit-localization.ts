@@ -99,15 +99,22 @@ function localizeRuleName(value: string, locale: AuditLocale) {
   return match ? match[locale] : chooseBilingual(value, locale);
 }
 
+export function truncateAuditText(value: string, maxLength: number): string {
+  if (value.length <= maxLength) return value;
+  const limit = Math.max(1, maxLength - 1);
+  const previousBoundary = value.lastIndexOf(' ', limit);
+  if (previousBoundary > 0) return value.slice(0, previousBoundary).trimEnd() + '…';
+  const nextBoundary = value.indexOf(' ', limit + 1);
+  return (nextBoundary > 0 ? value.slice(0, nextBoundary) : value) + '…';
+}
+
 export function truncateAuditItem(item: string, maxLength: number): string {
   if (item.length <= maxLength) return item;
   const reasonStart = item.indexOf(' (');
   const base = reasonStart >= 0 ? item.slice(0, reasonStart) : item;
   const reason = reasonStart >= 0 ? item.slice(reasonStart) : '';
   const available = Math.max(1, maxLength - reason.length - 1);
-  const boundary = base.indexOf(' ', available);
-  const shortened = (boundary > 0 ? base.slice(0, boundary) : base).trimEnd();
-  return shortened + '…' + reason;
+  return truncateAuditText(base, available) + reason;
 }
 
 function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
@@ -728,11 +735,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
     // Keep it short enough for a Discord embed field.
     result.detail +=
       '\n• ' +
-      result.items
-        .slice(0, 8)
-        .map((item) => truncateAuditItem(item, 90))
-        .join('\n• ') +
-      (result.items.length > 8 ? '\n• +' + (result.items.length - 8) : '');
+      result.items.slice(0, 8).join('\n• ') +
+      (result.items.length > 8 ? '\n• +' + (result.items.length - 8) + (locale === 'es' ? ' más' : ' more') : '');
   if (result.fixHint) result.fixHint = localizePermissionPairs(result.fixHint, locale);
   return result;
 }
