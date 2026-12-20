@@ -176,7 +176,9 @@ export function botCheckPartnerLine(id: string, spanish: boolean): string | null
   const partner = getPartnerBot(id);
   if (!partner) return null;
   return spanish
-    ? '🤝 **Partner de Hexguard: de confianza para el equipo de Hexguard desde ' + partner.since + '**'
+    ? '🤝 **Partner de Hexguard: de confianza para el equipo de Hexguard desde ' +
+        partner.since +
+        '**'
     : '🤝 **Hexguard partner: trusted by the Hexguard team since ' + partner.since + '**';
 }
 
