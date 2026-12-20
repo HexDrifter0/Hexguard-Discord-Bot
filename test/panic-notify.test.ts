@@ -20,7 +20,6 @@ describe('panic notifications', () => {
     expect(t).toContain('**Not restored automatically:** roles (restoration not yet tested) and bans made by other users or bots.');
     expect(t).toContain('60 min');
     expect(t).toContain('restoration not yet tested');
-    expect(t).toContain('run a restore or undo if needed');
     expect(t).toContain('newly added bots and webhooks');
     expect(t).toContain('only the server owner or a trusted admin can restore or undo');
   });
@@ -41,6 +40,7 @@ describe('panic notifications', () => {
     expect(singular).not.toContain('active in 1 channels');
     expect(plural).toContain('active in 2 channels until x');
     expect(plural).not.toContain('active in 2 channel until x');
+    expect(buildPanicReportText(policy, event, { active: true })).toContain('run a restore or undo if needed');
     expect(
       buildPanicReportText(panicPolicy('S3', 'raid'), event, { active: false }),
     ).toContain('not active');
