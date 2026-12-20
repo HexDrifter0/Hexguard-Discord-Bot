@@ -577,10 +577,7 @@ async function handleCase(i: ChatInputCommandInteraction, guild: Guild, es: bool
     const user = i.options.getUser('user', true);
     const cases = await listUserCases(guild.id, user.id, 10);
     if (!cases.length) {
-      await reply(
-        i,
-        emoji('info') + emptyCaseHistoryMessage(user.id, es),
-      );
+      await reply(i, emoji('info') + emptyCaseHistoryMessage(user.id, es));
       return;
     }
     const lines = cases.map(
