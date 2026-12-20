@@ -52,7 +52,6 @@ import {
   type RaidOverwriteSnapshot,
 } from './raid-store.js';
 import { recordDashboardChange } from './dashboard-api.js';
-import { emoji } from './emojis.js';
 import { isSpanishLocale, replyInfo, replyOk, replyWarn } from './reply.js';
 const LOCKDOWN_MS = 30 * 60 * 1000,
   NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
