@@ -131,7 +131,11 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
     return result;
   }
 
-  if (result.title.startsWith('No comprobado: ')) {
+  if (
+    result.title.startsWith('No comprobado: ') &&
+    result.rule !== 'invite-hygiene' &&
+    result.rule !== 'integrations'
+  ) {
     const name = localizeRuleName(result.title.slice('No comprobado: '.length), locale);
     result.title = locale === 'es' ? 'No comprobado: ' + name : 'Not checked: ' + name;
     result.detail =
