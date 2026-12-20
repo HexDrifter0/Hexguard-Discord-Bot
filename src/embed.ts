@@ -88,7 +88,9 @@ export function buildAuditPages(
   });
   const pages: EmbedBuilder[] = [summary];
   for (const category of CATEGORY_ORDER) {
-    const findings = result.findings.filter((f) => f.category === category).sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+    const findings = result.findings
+      .filter((f) => f.category === category)
+      .sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
     if (!findings.length) continue;
     let page = makeEmbed(
       (spanish ? 'Auditoría · ' : 'Audit · ') + categoryName(category, spanish),
@@ -123,7 +125,11 @@ export function buildAuditPages(
         ? (spanish ? 'Arreglo: ' : 'Fix: ') + finding.fixHint.replace(/\s+/g, ' ').slice(0, 150)
         : '';
       const itemLines = finding.webhookItems
-        ? finding.webhookItems.slice(0, 5).map((item) => item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix)
+        ? finding.webhookItems
+            .slice(0, 5)
+            .map(
+              (item) => item.prefix + item.name.slice(0, 64) + ' → #' + item.channelName + item.suffix,
+            )
         : (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
       if ((finding.items?.length ?? 0) > 5)
         itemLines.push('+' + (finding.items!.length - 5) + (spanish ? ' más' : ' more'));
