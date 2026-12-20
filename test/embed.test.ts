@@ -78,6 +78,26 @@ describe('audit pagination', () => {
     );
   });
 
+  it('hard-caps unbroken audit titles and field values to Discord limits', () => {
+    const pages = buildAuditPages('Long title fixture', {
+      score: 70,
+      findings: [{
+        rule: 'fixture',
+        severity: 'warning',
+        title: 'WebhookRoleNameWithoutAnySpaces'.repeat(20),
+        detail: 'https://example.com/' + 'x'.repeat(1500),
+        category: 'roles',
+      }],
+    });
+    const field = pages.find((page) => page.data.title?.includes('Roles'))?.data.fields?.[0];
+
+    expect(field).toBeDefined();
+    expect(field?.name.length).toBeLessThanOrEqual(256);
+    expect(field?.value.length).toBeLessThanOrEqual(1024);
+    expect(field?.name.endsWith('…')).toBe(true);
+    expect(field?.value.endsWith('…')).toBe(true);
+  });
+
   it('keeps long role and 2FA finding details on word boundaries in English and Spanish', () => {
     const details = [
       'Role Kaos has sensitive permissions. Permissions: Kick Members, Ban Members, Administrator, Manage Channels. Assigned members: 0. Its current reach is limited, so it is informational rather than a critical risk.',
