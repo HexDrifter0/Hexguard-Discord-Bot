@@ -250,9 +250,7 @@ function getDefinition(key: PlaybookKey, locale: 'es' | 'en') {
 }
 
 export function buildPlaybookPlan(key: PlaybookKey, canPauseServerInvites = true): Step[] {
-  return DEFINITIONS[key].steps.filter(
-    (step) => step !== 'pause-invites' || canPauseServerInvites,
-  );
+  return DEFINITIONS[key].steps.filter((step) => step !== 'pause-invites' || canPauseServerInvites);
 }
 
 export function getPlaybookTactic(key: PlaybookKey): SecurityTactic {
@@ -652,9 +650,9 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
     await i.editReply(
       isSpanish
         ? 'Este playbook necesita un miembro objetivo: Contener nuke requiere una persona; ' +
-          'Bot sospechoso requiere una cuenta de bot. Contener raid se aplica a todo el servidor.'
+            'Bot sospechoso requiere una cuenta de bot. Contener raid se aplica a todo el servidor.'
         : 'This playbook needs a target member: Contain nuke requires a human; ' +
-          'Suspicious bot requires a bot account. Contain raid applies to the whole server.',
+            'Suspicious bot requires a bot account. Contain raid applies to the whole server.',
     );
     return true;
   }
