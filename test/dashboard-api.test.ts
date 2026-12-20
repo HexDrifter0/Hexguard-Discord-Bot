@@ -745,12 +745,10 @@ describe('compressed snapshot reads', () => {
           snapshot: encodeSnapshot(snapshot),
           origin: null,
         };
-        return new Response(
-          JSON.stringify(url.includes('&select=id,created_at,byte_size,snapshot')
-            ? [{ ...row, snapshot: row.snapshot }]
-            : [{ id: row.id, created_at: row.created_at, byte_size: row.byte_size, origin: null }]),
-          { status: 200 },
-        );
+        const body = url.includes('&select=id,created_at,byte_size,snapshot')
+          ? [{ ...row, snapshot: row.snapshot }]
+          : [{ id: row.id, created_at: row.created_at, byte_size: row.byte_size, origin: null }];
+        return new Response(JSON.stringify(body), { status: 200 });
       }),
     );
 
