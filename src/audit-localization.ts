@@ -674,7 +674,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         .replaceAll(
           'everyone-can-post',
           locale === 'es' ? '@everyone puede publicar aquí' : '@everyone can post here',
-        ),
+        )
+        .replace(/\\[([^\\]]+)\\]$/, '($1)'),
     );
   }
   result.title = localizePermissionPairs(result.title, locale);
