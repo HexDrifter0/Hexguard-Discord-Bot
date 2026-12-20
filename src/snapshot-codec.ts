@@ -13,7 +13,14 @@ export function encodeSnapshot(snapshot: object): CompressedSnapshot {
 }
 
 export function decodeSnapshot(value: unknown): unknown {
-  if (!value || typeof value !== 'object' || !('encoding' in value) || !('data' in value)) return value;
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('encoding' in value) ||
+    !('data' in value)
+  ) {
+    return value;
+  }
   const encoded = value as Partial<CompressedSnapshot>;
   if (encoded.encoding !== GZIP_ENCODING || typeof encoded.data !== 'string') return value;
   return JSON.parse(gunzipSync(Buffer.from(encoded.data, 'base64')).toString('utf8')) as unknown;
