@@ -782,7 +782,7 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     if (i.commandName === 'botcheck') {
-      await handleBotCheck(i, null, ctaLine(spanish));
+      await handleBotCheck(i, null, showCta ? ctaLine(spanish) : undefined);
       return true;
     }
     if (i.commandName === 'check-link') {
