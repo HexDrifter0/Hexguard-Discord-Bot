@@ -596,6 +596,7 @@ function sameLockdownPlan(left: LockdownPlan, right: LockdownPlan): boolean {
   return signature(left) === signature(right);
 }
 
+// prettier-ignore
 async function applyLockdown(
   guild: Guild,
   actorId: string,
@@ -680,6 +681,7 @@ async function applyLockdown(
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
   return { ...record, skippedChannelIds, skippedChannels, invitePauseError };
 }
+// prettier-ignore
 async function finishManualLockdown(
   interaction: ChatInputCommandInteraction | ButtonInteraction,
   guild: Guild,
@@ -1121,7 +1123,6 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       await i.editReply(formatRaidStatus(current, active?.expiresAt ?? null, es));
       return true;
     }
-    // prettier-ignore
     if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
