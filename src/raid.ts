@@ -119,7 +119,7 @@ export function isLockdownExpired(expiresAt: string, now = Date.now()) {
   return !Number.isFinite(timestamp) || timestamp <= now;
 }
 
-/** Incident-response commands must never be slowed down by the command cooldown. */
+/** Commands with their own safety/cooldown flow bypass the generic guild command cooldown. */
 const COOLDOWN_EXEMPT_COMMANDS = new Set([
   'raid',
   'raidmode',
@@ -127,6 +127,7 @@ const COOLDOWN_EXEMPT_COMMANDS = new Set([
   'antinuke',
   'snapshot',
   'playbook',
+  'modroles',
 ]);
 
 export function isRaidCommandCooldownExempt(commandName: string) {
