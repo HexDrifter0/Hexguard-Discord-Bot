@@ -29,7 +29,7 @@ describe('/raid status wording', () => {
     expect(en).toContain('Automatic lockdown: Off');
     expect(en).not.toContain('true');
     expect(en).not.toContain('alert_only');
-    expect(es).toContain('Activado: Activado');
+    expect(es).toContain('Estado: Activado');
     expect(es).toContain('Acción para cuentas nuevas: Solo alertas');
     expect(es).toContain('Bloqueo automático: Desactivado');
     expect(es).not.toContain('true');
