@@ -15,7 +15,10 @@ describe('optional Manage Server access', () => {
     const playbooks = source('playbooks.ts');
     const setup = source('commands/setup.ts');
     expect(playbooks).toContain(
-      'buildPlaybookPlan(key, bot.permissions.has(PermissionFlagsBits.ManageGuild))',
+      'const invitePauseAvailable =',
+    );
+    expect(playbooks).toContain('bot.permissions.has(PermissionFlagsBits.ManageGuild) && userCanPauseInvites');
+    expect(playbooks).toContain('buildPlaybookPlan(key, invitePauseAvailable)');
     );
     expect(playbooks).toContain('snapshot.invitePauseAvailable');
     expect(playbooks).toContain('Invite pausing skipped: Manage Server is missing (optional).');
