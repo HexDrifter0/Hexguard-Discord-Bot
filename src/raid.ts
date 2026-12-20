@@ -28,11 +28,10 @@ export function formatRaidStatus(
 ): string {
   const yes = spanish ? 'Activado' : 'On';
   const no = spanish ? 'Desactivado' : 'Off';
-  const actionLabels = spanish
-    ? { timeout: 'Aislar temporalmente', alertOnly: 'Solo alertas' }
-    : { timeout: 'Timeout', alertOnly: 'Alert only' };
-  const action =
-    settings.newAccountAction === 'timeout' ? actionLabels.timeout : actionLabels.alertOnly;
+  let action = spanish ? 'Solo alertas' : 'Alert only';
+  if (settings.newAccountAction === 'timeout') {
+    action = spanish ? 'Aislar temporalmente' : 'Timeout';
+  }
   let logChannel = spanish ? 'Sin configurar' : 'Not set';
   if (settings.logChannelId) {
     logChannel = '<#' + settings.logChannelId + '>';
