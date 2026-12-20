@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { EventEmitter } from 'node:events';
+import { Events, PermissionFlagsBits, type Client, type Guild } from 'discord.js';
+import { describe, expect, it, vi } from 'vitest';
 import {
   HierarchyNotifier,
   checkRoleHierarchy,
@@ -6,6 +8,7 @@ import {
   hierarchyInputFromSnapshot,
   type HierarchyRole,
 } from '../src/role-hierarchy.js';
+import { registerHierarchyMonitor } from '../src/hierarchy-monitor.js';
 import { configurationCoverage } from '../src/rules/configurationCoverage.js';
 import { messyGuild } from './fixtures.js';
 
@@ -128,6 +131,72 @@ describe('Role hierarchy check', () => {
     const parsed = hierarchyInputFromSnapshot({ ...g, auditBotId: 'nobody' });
     expect(parsed?.botId).toBe('nobody');
     expect(hierarchyInputFromSnapshot({ ...g, auditBotId: undefined })).toBeNull();
+  });
+});
+
+describe('Hierarchy monitor join window', () => {
+  it('sends one warning after 60 seconds despite role and member updates during the window', async () => {
+    vi.useFakeTimers();
+    try {
+      const ownerSend = vi.fn().mockResolvedValue(undefined);
+      const hexRole = {
+        id: 'hex-role',
+        name: 'Hexguard',
+        position: 1,
+        managed: true,
+        permissions: { bitfield: PermissionFlagsBits.Administrator },
+        tags: { botId: BOT },
+      };
+      const adminRole = {
+        id: 'admin',
+        name: 'Admin',
+        position: 5,
+        managed: false,
+        permissions: { bitfield: PermissionFlagsBits.Administrator },
+        tags: {},
+      };
+      const guild = {
+        id: G,
+        name: 'Example',
+        preferredLocale: 'en',
+        ownerId: 'owner',
+        roles: { cache: new Map([[hexRole.id, hexRole], [adminRole.id, adminRole]]) },
+        members: {
+          me: { id: BOT, roles: { cache: new Map([[hexRole.id, hexRole]]) } },
+        },
+        channels: { cache: new Map() },
+        fetchOwner: vi.fn().mockResolvedValue({ send: ownerSend }),
+      } as unknown as Guild;
+      const client = new EventEmitter() as EventEmitter & {
+        user: { id: string };
+      };
+      client.user = { id: BOT };
+      registerHierarchyMonitor(client as unknown as Client, {
+        getLogChannelId: async () => null,
+        debounceMs: 5,
+        periodicMs: 3_600_000,
+      });
+
+      client.emit(Events.GuildCreate, guild);
+      for (let i = 0; i < 4; i += 1) {
+        client.emit(Events.GuildRoleCreate, { guild });
+        client.emit(Events.GuildMemberUpdate, { id: BOT, roles: { cache: new Map() } }, {
+          id: BOT,
+          guild,
+          roles: { cache: new Map([[hexRole.id, hexRole], ['extra-' + i, hexRole]]) },
+        });
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+
+      expect(ownerSend).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(56_000);
+      expect(ownerSend).toHaveBeenCalledTimes(1);
+      expect(ownerSend.mock.calls[0]?.[0].content).toContain('Example');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(ownerSend).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
