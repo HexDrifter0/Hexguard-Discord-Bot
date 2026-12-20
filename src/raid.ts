@@ -38,6 +38,7 @@ export function formatRaidStatus(
         lockdown: 'Bloqueo: ',
         notSet: 'Sin configurar',
         inactive: 'Inactivo',
+        active: 'Activo',
         activeUntil: 'Activo hasta ',
         days: ' días',
       }
@@ -52,6 +53,7 @@ export function formatRaidStatus(
         lockdown: 'Lockdown: ',
         notSet: 'Not set',
         inactive: 'Inactive',
+        active: 'Active',
         activeUntil: 'Active until ',
         days: ' days',
       };
@@ -67,7 +69,7 @@ export function formatRaidStatus(
         : 'Alert only';
   const logChannel = settings.logChannelId ? '<#' + settings.logChannelId + '>' : labels.notSet;
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
-  let lockdown = labels.inactive;
+  let lockdown = activeLockdownUntil ? labels.active : labels.inactive;
   if (Number.isFinite(until)) {
     lockdown = labels.activeUntil + '<t:' + Math.floor(until / 1000) + ':f>';
   }
