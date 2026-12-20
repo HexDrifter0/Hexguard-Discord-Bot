@@ -722,8 +722,8 @@ describe('Ghost Ping settings persistence', () => {
   });
 });
 
-describe('compressed snapshot listing', () => {
-  it('decodes compressed rows returned by listGuildSnapshots', async () => {
+describe('compressed snapshot reads', () => {
+  it('lists metadata without selecting the snapshot body and decodes individual reads', async () => {
     const snapshot = {
       schema_version: 1,
       roles: [{ id: 'role-1', name: 'Moderator' }],
@@ -732,29 +732,44 @@ describe('compressed snapshot listing', () => {
     };
     vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
+    const requests: string[] = [];
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () =>
-        new Response(
-          JSON.stringify([
-            {
-              id: '11111111-1111-4111-8111-111111111111',
-              created_at: '2026-12-19T12:00:00.000Z',
-              byte_size: 123,
-              snapshot: encodeSnapshot(snapshot),
-              origin: null,
-            },
-          ]),
+      vi.fn(async (input: string | URL | Request) => {
+        const url = String(input);
+        requests.push(url);
+        const row = {
+          id: '11111111-1111-4111-8111-111111111111',
+          created_at: '2026-12-19T12:00:00.000Z',
+          byte_size: 123,
+          snapshot: encodeSnapshot(snapshot),
+          origin: null,
+        };
+        return new Response(
+          JSON.stringify(url.includes('&select=id,created_at,byte_size,snapshot')
+            ? [{ ...row, snapshot: row.snapshot }]
+            : [{ id: row.id, created_at: row.created_at, byte_size: row.byte_size, origin: null }]),
           { status: 200 },
-        ),
-      ),
+        );
+      }),
     );
 
     const rows = await listGuildSnapshots('123');
-    expect(rows).toHaveLength(1);
-    expect(rows[0]?.snapshot).toEqual(snapshot);
+    expect(rows).toEqual([
+      {
+        id: '11111111-1111-4111-8111-111111111111',
+        created_at: '2026-12-19T12:00:00.000Z',
+        byte_size: 123,
+        origin: null,
+      },
+    ]);
+    expect(requests[0]).toContain(
+      '&select=id,created_at,byte_size,origin:snapshot->>origin&order=created_at.desc&limit=100',
+    );
+    expect(requests[0]).not.toContain('&select=id,created_at,byte_size,snapshot');
 
     const record = await getGuildSnapshot('123', '11111111-1111-4111-8111-111111111111');
     expect(record?.snapshot).toEqual(snapshot);
+    expect(requests[1]).toContain('&select=id,created_at,byte_size,snapshot&limit=1');
   });
 });
