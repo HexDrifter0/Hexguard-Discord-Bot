@@ -177,7 +177,9 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
       : 'Next step: confirm, deny or undo from the owner DM.';
   const summaryLines = ['**' + head + '**', ...steps.map((s) => dTime(s.at) + ' ' + s.text), speed];
   if (receipt.length) {
-    summaryLines.push(es ? '**IDs restaurados** (antiguo → nuevo)' : '**Restored IDs** (old → new)');
+    summaryLines.push(
+      es ? '**IDs restaurados** (antiguo → nuevo)' : '**Restored IDs** (old → new)',
+    );
     for (const row of receipt.slice(0, 8))
       summaryLines.push(
         (row.kind === 'channel' ? '#' : '@') +
