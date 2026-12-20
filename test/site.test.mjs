@@ -93,6 +93,10 @@ describe("website client JavaScript", () => {
     expect(telemetryJs).toContain("disable_session_recording: true");
     expect(telemetryJs).toContain("respect_dnt: true");
     expect(telemetryJs).toContain("beforeSend: (event) => scrub(event)");
+    expect(telemetryJs).toContain("bundle.tracing.min.js");
+    expect(telemetryJs).toContain("browserTracingIntegration()");
+    expect(telemetryJs).toContain("tracesSampleRate: 0.1");
+    expect(telemetryJs).not.toContain("replayIntegration");
   });
 
   it("keeps one proof on the homepage and moves the drill to the speed page", async () => {
