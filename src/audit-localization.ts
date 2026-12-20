@@ -260,8 +260,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
           locale === 'es' ? n + ' webhook(s) sin verificar' : n + ' unverified webhook(s)';
         result.detail =
           locale === 'es'
-            ? 'Motivo entre corchetes en cada elemento: miembro, creador desconocido o @everyone puede publicar.'
-            : 'The bracketed label on each item gives the exact reason: member-made, unknown creator, or @everyone can post here.';
+            ? 'El motivo de cada elemento aparece entre paréntesis.'
+            : 'The reason for each item appears in parentheses.';
         result.fixHint =
           locale === 'es'
             ? 'Elimina los webhooks desconocidos o que ya no se utilicen.'
@@ -662,20 +662,28 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       break;
   }
 
-  if (result.items?.length) {
-    result.items = result.items.map((item) =>
-      item
-        .replace(
-          '[created-by-owner]',
-          locale === 'es' ? '(creado por el propietario)' : '(created by owner)',
-        )
-        .replaceAll('member-made', locale === 'es' ? 'creado por un miembro' : 'member-made')
-        .replaceAll('unknown-creator', locale === 'es' ? 'creador desconocido' : 'unknown creator')
-        .replaceAll(
-          'everyone-can-post',
-          locale === 'es' ? '@everyone puede publicar aquí' : '@everyone can post here',
-        )
-        .replace(/\[(.*)\]$/, '($1)'),
+  if (result.itemReasons?.length) {
+    const reasonLabels: Record<string, { es: string; en: string }> = {
+      'member-made': { es: 'creado por un miembro', en: 'member-made' },
+      'unknown-creator': { es: 'creador desconocido', en: 'unknown creator' },
+      'unverified-bot': { es: 'bot no verificado', en: 'unverified bot' },
+      'bot-lacks-manage-webhooks': { es: 'el bot no tiene Gestionar webhooks', en: 'bot lacks Manage Webhooks' },
+      'everyone-can-post': { es: '@everyone puede publicar aquí', en: '@everyone can post here' },
+      'channel-unknown': { es: 'canal desconocido', en: 'channel unknown' },
+    };
+    result.webhookItems = result.itemReasons.map((item) => {
+      const labels = item.reasons.map((reason) => reasonLabels[reason][locale]);
+      if (item.ownerMade) labels.unshift(locale === 'es' ? 'creado por el propietario' : 'created by owner');
+      const suffix = labels.length ? ' (' + labels.join('; ') + ')' : '';
+      return {
+        name: item.name,
+        channelName: item.channelName ?? '?',
+        prefix: item.trusted ? '✓ ' : '⚠ ',
+        suffix,
+      };
+    });
+    result.items = result.webhookItems.map(
+      (item) => item.prefix + item.name + ' → #' + item.channelName + item.suffix,
     );
   }
   result.title = localizePermissionPairs(result.title, locale);
