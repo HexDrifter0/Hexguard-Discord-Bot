@@ -28,6 +28,7 @@ import {
   shouldRemoveBetaTesterRole,
 } from './community-roles.js';
 import { INVITE_LINKS, fullInviteHint } from './invite-permissions.js';
+import { channelVisibilityNotice, humanizePermissionName } from './check-visibility.js';
 import 'dotenv/config';
 import { flushTelemetry, initializeSentry } from './telemetry.js';
 import {
@@ -3501,7 +3502,8 @@ client.on(Events.InteractionCreate, async (i) => {
         SendPolls: ['Create Polls', 'Crear encuestas'],
         UseExternalApps: ['Use External Apps', 'Usar aplicaciones externas'],
       };
-      const permissionName = (name: string) => labels[name]?.[es ? 1 : 0] ?? name;
+      const permissionName = (name: string) =>
+        labels[name]?.[es ? 1 : 0] ?? humanizePermissionName(name, es);
       if (sub === 'role') {
         const role = i.options.getRole(i.options.get('role') ? 'role' : 'rol', true);
         const data = snap.roles.find((r) => r.id === role.id);
@@ -3573,7 +3575,9 @@ client.on(Events.InteractionCreate, async (i) => {
           '**\n' +
           (es ? 'Permisos por sobrescritura: ' : 'Permission overwrites: ') +
           data.overwrites.length +
-          '\n\n' +
+          '\n' +
+          (channelVisibilityNotice(data.overwrites, i.guildId ?? '', es) ?? '') +
+          '\n' +
           (es ? 'Riesgos:' : 'Risks:') +
           '\n' +
           riskText +
