@@ -583,7 +583,10 @@ export async function handleHardening2Command(i: ChatInputCommandInteraction): P
         : false;
     const es = isSpanishLocale(i.locale);
     const bot = i.guild?.members.me;
-    const channelPermissions = channel && bot ? channel.permissionsFor(bot) : null;
+    const channelPermissions =
+      channel && bot && 'permissionsFor' in channel && typeof channel.permissionsFor === 'function'
+        ? channel.permissionsFor(bot)
+        : null;
     const missing = [
       ...(channelPermissions?.has(PermissionFlagsBits.SendMessages) === false
         ? [es ? 'Enviar mensajes' : 'Send Messages']
