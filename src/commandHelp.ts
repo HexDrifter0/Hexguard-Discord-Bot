@@ -1,5 +1,6 @@
 import { ActionRowBuilder, EmbedBuilder, StringSelectMenuBuilder } from 'discord.js';
 import { buttonEmoji, emoji, type EmojiKey } from './emojis.js';
+import { fullInviteHint } from './invite-permissions.js';
 
 type CommandLike = { toJSON: () => any };
 
