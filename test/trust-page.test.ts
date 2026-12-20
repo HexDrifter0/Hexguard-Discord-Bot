@@ -13,6 +13,8 @@ describe('Trust & Safety page', () => {
   it('exists and documents the live Recommended permission integer', () => {
     expect(existsSync(trustPagePath)).toBe(true);
     expect(trustPage).toContain('1495454051478');
+    expect(trustPage).toContain('permissions=1495454051510');
+    expect(trustPage).toContain('The default invite is enough for core anti-nuke and anti-raid protection.');
     expect(trustPage).toContain('MessageContent');
     expect(trustPage).toContain('GuildMembers');
     expect(trustPage.match(/<tr><td data-label="Permission"/g)).toHaveLength(17);
