@@ -33,3 +33,18 @@ export function auditReportExportMessage(locale: string): string {
     ? 'Informe de auditoría exportado. Solo contiene datos de configuración.'
     : 'Audit report exported. It contains configuration data only.';
 }
+
+/** Clarifies that /case history and /history show different event sets. */
+export function emptyCaseHistoryMessage(userId: string, spanish: boolean): string {
+  const mention = '<@' + userId + '> ';
+  const messages = spanish
+    ? {
+        noCases: 'no tiene casos de moderación.',
+        historyNote: '/history también muestra eventos que no son casos, como los bloqueos.',
+      }
+    : {
+        noCases: 'has no moderation cases.',
+        historyNote: '/history also shows non-case events like lockdowns.',
+      };
+  return mention + messages.noCases + ' ' + messages.historyNote;
+}
