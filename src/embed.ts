@@ -115,8 +115,8 @@ export function buildAuditPages(
     const visibleFindings = findings.slice(0, 5);
     for (const finding of visibleFindings) {
       const evidence = (finding.detail ?? '')
-        .split('\\n• ')[0]
-        .replace(/\\s+/g, ' ')
+        .split('\n• ')[0]
+        .replace(/\s+/g, ' ')
         .trim()
         .slice(0, 180);
       const fix = finding.fixHint
