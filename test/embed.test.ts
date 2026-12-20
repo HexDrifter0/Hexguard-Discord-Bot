@@ -78,6 +78,61 @@ describe('audit pagination', () => {
     );
   });
 
+  it('keeps long role and 2FA finding details on word boundaries in English and Spanish', () => {
+    const details = [
+      'Role Kaos has sensitive permissions. Permissions: Kick Members, Ban Members, Administrator, Manage Channels. Assigned members: 0. Its current reach is limited, so it is informational rather than a critical risk.',
+      '2FA is not required for moderation. The server does not require two-factor authentication for administrative actions. Roles that should be protected: Kaos (Kick Members, Ban Members, Administrator, Manage Channels, Manage Messages).',
+      'El rol Kaos tiene permisos sensibles. Permisos: Expulsar miembros, Banear miembros, Administrador, Gestionar canales. Miembros asignados: 0. Su alcance actual es reducido; por eso se muestra como información y no como riesgo crítico.',
+      '2FA no es obligatorio para moderación. El servidor no exige autenticación en dos factores para acciones administrativas. Roles que deberían estar protegidos: Kaos (Expulsar miembros, Banear miembros, Administrador, Gestionar canales, Gestionar mensajes).',
+    ];
+
+    for (const detail of details) {
+      const pages = buildAuditPages('Finding detail', {
+        score: 70,
+        findings: [{
+          rule: 'fixture',
+          severity: 'warning',
+          title: 'Finding detail',
+          detail,
+          category: 'roles',
+        }],
+      });
+      const value = pages.find((page) => page.data.title?.includes('Roles'))?.data.fields?.[0]?.value ?? '';
+      expect(value.endsWith('…')).toBe(true);
+      const lastWord = value.slice(0, -1).split(' ').at(-1) ?? '';
+      const boundary = detail.lastIndexOf(lastWord) + lastWord.length;
+      expect(lastWord.length).toBeGreaterThan(0);
+      expect(detail[boundary]).toBe(' ');
+    }
+  });
+
+  it('keeps displayed list entries whole and reports omitted entries', () => {
+    const items = [
+      'Role alpha with a complete long descriptive name and permissions',
+      'Role beta with another complete long descriptive name and permissions',
+      'Role gamma with a third complete long descriptive name and permissions',
+      'Role delta with a fourth complete long descriptive name and permissions',
+      'Role epsilon with a fifth complete long descriptive name and permissions',
+      'Role zeta with a sixth complete long descriptive name and permissions',
+    ];
+    const pages = buildAuditPages('Whole list', {
+      score: 70,
+      findings: [{
+        rule: 'fixture',
+        severity: 'warning',
+        title: 'List',
+        detail: 'Review these roles.',
+        category: 'roles',
+        items,
+      }],
+    });
+    const value = pages.find((page) => page.data.title?.includes('Roles'))?.data.fields?.[0]?.value ?? '';
+    expect(value).toContain(items[0]);
+    expect(value).toContain(items[4]);
+    expect(value).toContain('+1 more');
+    expect(value).not.toContain('Role zeta with a sixth complete long descriptive name and permissions');
+  });
+
   it('preserves webhook reason suffixes when long names are truncated', () => {
     const pages = buildAuditPages('Long webhook', {
       score: 70,
