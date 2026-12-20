@@ -56,6 +56,9 @@ export function initializeSentry(env: NodeJS.ProcessEnv = process.env): boolean 
   Sentry.init({
     dsn,
     environment: env.NODE_ENV,
+    release: env.RENDER_GIT_COMMIT || env.GIT_COMMIT
+      ? `hexguard-bot@${env.RENDER_GIT_COMMIT || env.GIT_COMMIT}`
+      : undefined,
     tracesSampleRate: 0.1,
     sendDefaultPii: false,
     beforeSend: (event) => scrubTelemetryData(event, discordToken),
