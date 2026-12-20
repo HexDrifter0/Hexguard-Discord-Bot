@@ -747,7 +747,7 @@ describe('compressed snapshot reads', () => {
         };
         const body = url.includes('&select=id,created_at,byte_size,snapshot')
           ? [{ ...row, snapshot: row.snapshot }]
-          : [{ id: row.id, created_at: row.created_at, byte_size: row.byte_size, origin: null }];
+          : [{ id: row.id, created_at: row.created_at, byte_size: row.byte_size, origin: row.origin }];
         return new Response(JSON.stringify(body), { status: 200 });
       }),
     );
