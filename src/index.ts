@@ -3539,8 +3539,9 @@ client.on(Events.InteractionCreate, async (i) => {
                 data.position +
                 '\n' +
                 (es ? 'Permisos: ' : 'Permissions: ') +
-                (dedupePermissionNamesByBit(data.permissions, (name) =>
-                  PermissionFlagsBits[name as keyof typeof PermissionFlagsBits],
+                (dedupePermissionNamesByBit(
+                  data.permissions,
+                  (name) => PermissionFlagsBits[name as keyof typeof PermissionFlagsBits],
                 )
                   .map(permissionName)
                   .join(', ') || (es ? 'ninguno' : 'none')) +
