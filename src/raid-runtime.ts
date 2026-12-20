@@ -383,7 +383,9 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
     const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
     const more =
       ids.length > 8
-        ? (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more')
+        ? (spanish ? ' y ' : ' and ') +
+          (ids.length - 8) +
+          (spanish ? ' más' : ' more')
         : '';
     return '• ' + label + ' (' + ids.length + '): ' + shown + more;
   });
@@ -454,7 +456,11 @@ export function formatLockdownApplied(
         ' minutos. Bloqueados: ' +
         blockedCount +
         ' canal(es).'
-      : 'Lockdown enabled for ' + minutes + ' minutes. Blocked: ' + blockedCount + ' channel(s).',
+      : 'Lockdown enabled for ' +
+        minutes +
+        ' minutes. Blocked: ' +
+        blockedCount +
+        ' channel(s).',
     spanish
       ? 'Omitidos: ' + skippedCount + ' canal(es).'
       : 'Skipped: ' + skippedCount + ' channel(s).',
@@ -495,13 +501,17 @@ export function formatLockdownPreviewStale(spanish: boolean): string {
 }
 
 export function formatLockdownUndoFailure(error: unknown, spanish: boolean): string {
-  return (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
-    describeDiscordError(error);
+  return (
+    (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
+    describeDiscordError(error)
+  );
 }
 
 export function formatLockdownApplyFailure(error: unknown, spanish: boolean): string {
-  return (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
-    describeDiscordError(error);
+  return (
+    (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
+    describeDiscordError(error)
+  );
 }
 
 export function lockdownButtonLabels(spanish: boolean) {
@@ -740,15 +750,16 @@ export async function handleLockdownButton(i: ButtonInteraction) {
           guild,
           await getRaidSettings(guild.id),
           'Hexguard · Raid lockdown lifted',
-          'A moderator (<@' + i.user.id + '>) lifted the lockdown. Previous channel permissions and invite state were restored.',
+          'A moderator (<@' +
+            i.user.id +
+            '>) lifted the lockdown. Previous channel permissions and invite state were restored.',
           0x2ecc71,
         );
       }
       await i.editReply({ content: formatLockdownUndo(restored, spanish), components: [] });
     } catch (error) {
       await i.editReply({
-        content:
-          formatLockdownUndoFailure(error, spanish),
+        content: formatLockdownUndoFailure(error, spanish),
         components: [],
       });
     }
@@ -1107,9 +1118,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
     if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
-        await i.editReply(
-          formatLockdownAlreadyActive(es),
-        );
+        await i.editReply(formatLockdownAlreadyActive(es));
         return true;
       }
       const levelOption = i.options.getString('level');
