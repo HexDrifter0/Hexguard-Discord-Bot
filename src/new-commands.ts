@@ -55,15 +55,19 @@ export const WHOCAN_PERMISSIONS = {
 } as const;
 export type WhoCanPermission = keyof typeof WHOCAN_PERMISSIONS;
 
-/** Deduplicates members exposed by cached roles that grant the selected permission. */
-export function collectRoleMemberIds(roleMemberIds: Iterable<Iterable<string>>): Set<string> {
-  return new Set([...roleMemberIds].flatMap((ids) => [...ids]));
-}
-
 /** True when the bitfield grants the permission directly or through Administrator. */
 export function grants(bits: bigint, permission: WhoCanPermission): boolean {
   const flag = PermissionFlagsBits[permission];
   return (bits & PermissionFlagsBits.Administrator) !== 0n || (bits & flag) === flag;
+}
+
+
+/** Explains when a member listing is incomplete after a best-effort fetch. */
+export function memberCacheNotice(memberCount: number, cachedCount: number, spanish: boolean): string | null {
+  if (memberCount <= cachedCount) return null;
+  return spanish
+    ? 'Recuento incompleto: faltan miembros en caché.'
+    : 'Incomplete count: some members are not cached.';
 }
 
 async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
@@ -74,7 +78,10 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
     return;
   }
   const label = WHOCAN_PERMISSIONS[permission];
-  const [roles, members] = await Promise.all([guild.roles.fetch(), guild.members.fetch()]);
+  const [roles, members] = await Promise.all([
+    guild.roles.fetch().catch(() => guild.roles.cache),
+    guild.members.fetch().catch(() => guild.members.cache),
+  ]);
   const roleLines = [...roles.values()]
     .filter((role) => role.id !== guild.id && grants(role.permissions.bitfield, permission))
     .sort((a, b) => b.position - a.position)
@@ -91,16 +98,9 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
           : ''),
     );
   const everyone = roles.get(guild.id);
-  const cachedRoleMemberIds = collectRoleMemberIds(
-    [...roles.values()]
-      .filter((role) => role.id !== guild.id && grants(role.permissions.bitfield, permission))
-      .map((role) => role.members.keys()),
-  );
   const holders = [...members.values()].filter(
     (member) =>
-      member.id === guild.ownerId ||
-      grants(member.permissions.bitfield, permission) ||
-      cachedRoleMemberIds.has(member.id),
+      member.id === guild.ownerId || grants(member.permissions.bitfield, permission),
   );
   const describe = (member: GuildMember) =>
     '<@' +
@@ -109,24 +109,10 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
     (member.id === guild.ownerId ? (spanish ? ' · propietario' : ' · owner') : '');
   const humans = holders.filter((member) => !member.user.bot).map(describe);
   const bots = holders.filter((member) => member.user.bot).map(describe);
-  const cachedMembers = new Set(members.keys());
-  const uncachedRoleMembers = [...cachedRoleMemberIds].filter(
-    (id) => !cachedMembers.has(id),
-  ).length;
-  const memberCacheIncomplete = guild.memberCount > members.size;
-  const uncachedField =
-    uncachedRoleMembers || memberCacheIncomplete
-      ? [
-          {
-            name: spanish ? 'Miembros no almacenados en caché' : 'Members not cached',
-            value: uncachedRoleMembers
-              ? String(uncachedRoleMembers)
-              : spanish
-                ? 'Recuento incompleto: faltan miembros en la caché.'
-                : 'Incomplete count: some members are not cached.',
-          },
-        ]
-      : [];
+  const uncachedNotice = memberCacheNotice(guild.memberCount, members.size, spanish);
+  const uncachedField = uncachedNotice
+    ? [{ name: spanish ? 'Miembros no en caché' : 'Members not cached', value: uncachedNotice }]
+    : [];
   const embed = new EmbedBuilder()
     .setColor(COLOR)
     .setTitle(
