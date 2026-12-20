@@ -303,8 +303,7 @@ export async function handleModerationCommand(i: ChatInputCommandInteraction): P
   if (!guild) return true;
   const es = i.locale.toLowerCase().startsWith('es');
   const modRolesKey = commandCooldownKey(guild.id, i.user.id, i.commandName);
-  const modRolesMutation = i.commandName === 'modroles' && ['add', 'remove'].includes(i.options.getSubcommand());
-  if (modRolesMutation) {
+  if (i.commandName === 'modroles') {
     modRolesCooldowns.prune();
     const left = modRolesCooldowns.remaining(modRolesKey, MODROLES_COOLDOWN_MS);
     if (left > 0) {
@@ -321,7 +320,7 @@ export async function handleModerationCommand(i: ChatInputCommandInteraction): P
   try {
     if (i.commandName === 'modroles') {
       const succeeded = await handleModRoles(i, guild, es);
-      if (modRolesMutation && succeeded) modRolesCooldowns.claim(modRolesKey, MODROLES_COOLDOWN_MS);
+      if (succeeded) modRolesCooldowns.claim(modRolesKey, MODROLES_COOLDOWN_MS);
     } else if (i.commandName === 'case') await handleCase(i, guild, es);
     else await handleAction(i, guild, es);
   } catch (error) {

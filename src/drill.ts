@@ -101,6 +101,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
   if (i.commandName !== 'drill') return false;
   const guild = i.guild;
   const es = i.locale.toLowerCase().startsWith('es');
+  pruneDrillCooldowns();
   if (!guild) return true;
   if (i.user.id !== guild.ownerId) {
     await replyError(i, {

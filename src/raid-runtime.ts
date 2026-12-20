@@ -548,7 +548,7 @@ export function formatLockdownUndo(restored: boolean, spanish: boolean): string 
   return spanish ? 'No hay ningún lockdown activo.' : 'There is no active lockdown.';
 }
 
-async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
+export async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
   const channels = await guild.channels.fetch();
   const settings = await getRaidSettings(guild.id);
   const keepOpenId = settings.logChannelId ?? guild.systemChannelId;

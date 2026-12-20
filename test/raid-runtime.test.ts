@@ -1,7 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { ChannelType, PermissionFlagsBits } from 'discord.js';
+
+vi.mock('../src/raid-store.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/raid-store.js')>();
+  return { ...actual, getRaidSettings: vi.fn(async () => ({ logChannelId: 'log' })) };
+});
 import {
   formatLockdownAlreadyActive,
   LockdownStaleError,
+  buildLockdownPlan,
   formatLockdownActorOnly,
   formatLockdownApplyFailure,
   formatLockdownApplied,
@@ -104,5 +111,62 @@ describe('lockdown stale-preview classification', () => {
     expect(new LockdownStaleError()).toBeInstanceOf(Error);
     expect(new LockdownStaleError().name).toBe('LockdownStaleError');
     expect(new LockdownStaleError('stale').message).toBe('stale');
+  });
+});
+
+
+describe('buildLockdownPlan', () => {
+  const makeChannel = (id: string, options: {
+    type?: number;
+    deny?: bigint;
+    allowed?: boolean;
+  } = {}) => ({
+    id,
+    type: options.type ?? ChannelType.GuildText,
+    permissionOverwrites: {
+      cache: {
+        get: () => options.deny
+          ? { allow: { bitfield: 0n }, deny: { bitfield: options.deny }, }
+          : undefined,
+      },
+    },
+    permissionsFor: () => ({
+      has: (permission: bigint) => options.allowed !== false,
+    }),
+  });
+
+  const guild = (channels: unknown[]) => ({
+    id: 'guild',
+    systemChannelId: 'system',
+    roles: { everyone: { id: 'everyone' } },
+    channels: { fetch: vi.fn(async () => new Map(channels.map((channel: any) => [channel.id, channel]))) },
+  });
+
+  it('keeps only the configured log channel open and does not skip channels hidden from @everyone', async () => {
+    const log = makeChannel('log');
+    const system = makeChannel('system');
+    const hidden = makeChannel('hidden', { deny: PermissionFlagsBits.ViewChannel });
+    const plan = await buildLockdownPlan(guild([log, system, hidden]) as never, {} as never);
+    expect(plan.skipped).toEqual([{ channelId: 'log', reason: 'log-or-staff' }]);
+    expect(plan.snapshots.map((snapshot) => snapshot.channelId)).toEqual(['system', 'hidden']);
+  });
+
+  it('reports already-blocked channels and skips unsupported channel types without inflating omissions', async () => {
+    const blocked = makeChannel('blocked', { deny: PermissionFlagsBits.SendMessages });
+    const voice = makeChannel('voice', { type: ChannelType.GuildVoice });
+    const plan = await buildLockdownPlan(guild([blocked, voice]) as never, {} as never);
+    expect(plan.skipped).toEqual([{ channelId: 'blocked', reason: 'already-blocked' }]);
+  });
+
+  it('reports missing permissions in a stable reason when the bot cannot manage a channel', async () => {
+    const denied = makeChannel('denied', { allowed: false });
+    const plan = await buildLockdownPlan(guild([denied]) as never, {} as never);
+    expect(plan.snapshots).toHaveLength(0);
+    expect(plan.skipped).toEqual([
+      { channelId: 'denied', reason: 'missing-view' },
+      { channelId: 'denied', reason: 'missing-manage-channels' },
+      { channelId: 'denied', reason: 'missing-manage-roles' },
+      { channelId: 'denied', reason: 'missing-send-messages' },
+    ]);
   });
 });
