@@ -152,6 +152,7 @@ import {
   handleRaidModeCommand,
   registerRaidProtection,
   handleRaidUnlockButton,
+  handleLockdownButton,
 } from './raid-runtime.js';
 import { getRaidSettings } from './raid-store.js';
 import { panicPolicy } from './panic-tiers.js';
@@ -2408,6 +2409,10 @@ client.on(Events.InteractionCreate, async (i) => {
   }
   if (i.isButton() && i.customId.startsWith('drill:')) {
     await handleDrillButton(i);
+    return;
+  }
+  if (i.isButton() && i.customId.startsWith('lockdown:')) {
+    await handleLockdownButton(i);
     return;
   }
   if (i.isButton() && i.customId.startsWith('raid:unlock:')) {
