@@ -60,7 +60,12 @@ export function isDrillChannel(channel: { name: string; topic?: string | null })
   );
 }
 
-export function drillConfirmationButtons(guildId: string, interactionId: string, es: boolean, disabled = false) {
+export function drillConfirmationButtons(
+  guildId: string,
+  interactionId: string,
+  es: boolean,
+  disabled = false,
+) {
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
       .setCustomId('drill-confirm:' + guildId + ':' + interactionId + ':confirm')
@@ -148,7 +153,10 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     return true;
   }
   if (pendingDrills.has(guild.id)) {
-    await replyError(i, { en: 'A drill confirmation is already pending.', es: 'Ya hay una confirmación de simulacro pendiente.' });
+    await replyError(i, {
+      en: 'A drill confirmation is already pending.',
+      es: 'Ya hay una confirmación de simulacro pendiente.',
+    });
     return true;
   }
   pendingDrills.add(guild.id);
@@ -162,7 +170,9 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
   collector.on('collect', async (button) => {
     if (button.user.id !== guild!.ownerId) {
       await button.reply({
-        content: es ? 'Solo el dueño puede confirmar el simulacro.' : 'Only the server owner can confirm the drill.',
+        content: es
+          ? 'Solo el dueño puede confirmar el simulacro.'
+          : 'Only the server owner can confirm the drill.',
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -170,7 +180,9 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     if (button.customId.endsWith(':cancel')) {
       pendingDrills.delete(guild!.id);
       await button.update({
-        content: es ? '[DRILL] Simulacro cancelado. No se ha creado ni modificado ningún canal.' : '[DRILL] Drill cancelled. No channel was created or changed.',
+        content: es
+          ? '[DRILL] Simulacro cancelado. No se ha creado ni modificado ningún canal.'
+          : '[DRILL] Drill cancelled. No channel was created or changed.',
         components: [],
       });
       collector.stop('cancelled');
@@ -181,9 +193,14 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     const remaining = drillCooldownLeft(guild!.id, i.user.id);
     if (running.has(guild!.id) || active.has(guild!.id) || remaining > 0) {
       await button.update({
-        content: remaining > 0
-          ? (es ? 'El tiempo de espera del simulacro sigue activo.' : 'The drill cooldown is still active.')
-          : (es ? 'Ya hay un simulacro en curso.' : 'A drill is already running.'),
+        content:
+          remaining > 0
+            ? es
+              ? 'El tiempo de espera del simulacro sigue activo.'
+              : 'The drill cooldown is still active.'
+            : es
+              ? 'Ya hay un simulacro en curso.'
+              : 'A drill is already running.',
         components: [],
       });
       collector.stop('unavailable');
@@ -196,10 +213,14 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
   collector.on('end', (_collected, reason) => {
     pendingDrills.delete(guild!.id);
     if (reason === 'time') {
-      void message.edit({
-        content: es ? '[DRILL] La confirmación ha caducado. No se ha modificado ningún canal.' : '[DRILL] Confirmation expired. No channel was changed.',
-        components: [drillConfirmationButtons(guild!.id, i.id, es, true)],
-      }).catch(() => undefined);
+      void message
+        .edit({
+          content: es
+            ? '[DRILL] La confirmación ha caducado. No se ha modificado ningún canal.'
+            : '[DRILL] Confirmation expired. No channel was changed.',
+          components: [drillConfirmationButtons(guild!.id, i.id, es, true)],
+        })
+        .catch(() => undefined);
     }
   });
   return true;
@@ -253,7 +274,6 @@ export function registerDrillCleanup(client: Client) {
     }
   });
 }
-
 
 async function executeDrill(
   i: ChatInputCommandInteraction,
@@ -425,5 +445,4 @@ async function executeDrill(
   } finally {
     running.delete(guild.id);
   }
-
 }
