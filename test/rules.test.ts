@@ -605,6 +605,7 @@ describe('invites, webhooks and 2FA list (community report 2)', () => {
         channelName: 'general',
         creatorName: 'member',
         creatorId: '2',
+        creatorIsBot: false,
         everyoneCanSend: true,
         createdAt: 0,
       },
