@@ -136,16 +136,16 @@ async function notifyOwner(
             ? 'Partner oficial de Hexguard: no se aplicó cuarentena.'
             : 'Known Hexguard partner, not quarantined.'
           : ignoredOwner
-          ? spanish
-            ? 'Añadido por el dueño: se omitió cualquier acción automática.'
-            : 'Added by the owner: automatic action was skipped.'
-          : quarantined
             ? spanish
-              ? 'Cuarentena aplicada: se retiraron los roles gestionables.'
-              : 'Quarantine applied: manageable roles were removed.'
-            : spanish
-              ? 'Modo alerta: no se modificó ningún rol.'
-              : 'Alert-only mode: no roles were changed.'),
+              ? 'Añadido por el dueño: se omitió cualquier acción automática.'
+              : 'Added by the owner: automatic action was skipped.'
+            : quarantined
+              ? spanish
+                ? 'Cuarentena aplicada: se retiraron los roles gestionables.'
+                : 'Quarantine applied: manageable roles were removed.'
+              : spanish
+                ? 'Modo alerta: no se modificó ningún rol.'
+                : 'Alert-only mode: no roles were changed.'),
     )
     .setTimestamp();
   const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
