@@ -435,6 +435,7 @@ export function formatLockdownCancelled(spanish: boolean): string {
     : 'Lockdown cancelled. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownApplied(
   blockedCount: number,
   skipped: LockdownSkippedChannel[],
@@ -489,12 +490,14 @@ export function formatLockdownApplied(
   return lines.join('\n').slice(0, 1900);
 }
 
+// prettier-ignore
 export function formatLockdownAlreadyActive(spanish: boolean): string {
   return spanish
     ? 'Ya hay un lockdown activo en este servidor.'
     : 'A lockdown is already active in this server.';
 }
 
+// prettier-ignore
 export function formatLockdownActorOnly(spanish: boolean): string {
   return spanish
     ? 'Solo quien activó este lockdown puede deshacerlo.'
