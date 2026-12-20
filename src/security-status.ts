@@ -85,7 +85,8 @@ export function buildSecurityStatus(s: StatusInput) {
   else if (s.antiNuke.dryRun || !s.antiNuke.actionsEnabled)
     todos.push('Anti-nuke only alerts. Enable an automatic response in `/setup` or the dashboard.');
   if (!s.raid.enabled) todos.push('Turn on raid protection: `/setup`');
-  else if (!s.raid.autoLockdown) todos.push('Enable automatic raid lockdown in `/setup` or the dashboard.');
+  else if (!s.raid.autoLockdown)
+    todos.push('Enable automatic raid lockdown in `/setup` or the dashboard.');
   if (!s.raid.logChannelId) todos.push('Set a private log channel: `/setup`');
   if (s.missingPermissions.length)
     todos.push('Hexguard is missing: ' + s.missingPermissions.join(', '));
@@ -97,12 +98,15 @@ export function buildSecurityStatus(s: StatusInput) {
     );
   if (!s.manageServer)
     todos.push(
-      'Manage Server is not granted to Hexguard. Optional integrations and invite controls may be unavailable.',
+      'Manage Server is not granted to Hexguard. Optional integrations ' +
+        'and invite controls may be unavailable.',
     );
   if (!s.twoFactorRequired)
     todos.push('Require 2FA for moderator actions in Server Settings → Safety Setup.');
   if (s.administratorRoles > 0)
-    todos.push(s.administratorRoles + ' role(s) grant Administrator. Review and reduce this access.');
+    todos.push(
+      s.administratorRoles + ' role(s) grant Administrator. Review and reduce this access.',
+    );
   const score = Math.max(0, 100 - todos.length * 10);
   return { lines, todos, score };
 }
