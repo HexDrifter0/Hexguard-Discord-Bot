@@ -1,5 +1,5 @@
 import { postRaidLog, raidLogChannelId } from './raid-runtime.js';
-import { INVITE_LINKS } from './invite-permissions.js';
+import { fullInviteHint } from './invite-permissions.js';
 import { BUILD_INFO } from './build-info.js';
 import { isInvitePaused, pauseInvites, resumeInvites } from './invite-pause.js';
 import { randomUUID } from 'node:crypto';
@@ -691,9 +691,11 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       .join('\n');
     const skippedInviteNotice =
       !snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
-        ? isSpanish
-          ? 'Pausa de invitaciones omitida: Hexguard no tiene Gestionar servidor (opcional). ¿Lo quieres? Vuelve a invitar con el enlace Full (solo añade Gestionar servidor): [Full invite](' + INVITE_LINKS.full + ')'
-          : 'Invite pausing skipped: Hexguard does not have Manage Server (optional). Want this? Re-invite with the Full link (adds only Manage Server): [Full invite](' + INVITE_LINKS.full + ')'
+        ? (isSpanish
+            ? 'Pausa de invitaciones omitida: Hexguard no tiene Gestionar servidor (opcional).' +
+              fullInviteHint(true)
+            : 'Invite pausing skipped: Hexguard does not have Manage Server (optional).' +
+              fullInviteHint(false))
         : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
