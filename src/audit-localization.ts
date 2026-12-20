@@ -252,8 +252,8 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
         result.title = locale === 'es' ? n + ' webhook(s) de confianza' : n + ' trusted webhook(s)';
         result.detail =
           locale === 'es'
-            ? 'Creados por el propietario, Hexguard o una integración, y publican en canales donde @everyone no puede escribir.'
-            : 'Created by the owner, Hexguard or an integration, and posting into channels where @everyone cannot write.';
+            ? 'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.'
+            : 'Owner- and Hexguard-created webhooks are trusted; verified bots require a channel where @everyone cannot post.';
       } else if (/^\d+ webhook\(s\) sin verificar$/.test(result.title)) {
         const n = result.title.split(' ')[0];
         result.title =
