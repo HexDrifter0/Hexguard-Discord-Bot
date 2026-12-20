@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';\nimport { decodeSnapshot, encodeSnapshot, storedSnapshotByteSize } from '../src/snapshot-codec.js';
+import { describe, expect, it } from 'vitest';
+import { decodeSnapshot, encodeSnapshot, storedSnapshotByteSize } from '../src/snapshot-codec.js';
 import {
   DAILY_SNAPSHOT_INTERVAL_MS,
   MAX_SNAPSHOT_BYTES,
@@ -26,7 +27,7 @@ describe('daily structure snapshots', () => {
     expect(MAX_SNAPSHOT_BYTES).toBe(256 * 1024);
     expect(SNAPSHOT_RETENTION_COUNT).toBe(7);
     expect(snapshotByteSize({ roles: [], channels: [], settings: {} })).toBe(
-      Buffer.byteLength(JSON.stringify({ roles: [], channels: [], settings: {} }), 'utf8'),
+      storedSnapshotByteSize({ roles: [], channels: [], settings: {} }),
     );
   });
 });
