@@ -20,7 +20,7 @@ export class SnapshotTooLargeError extends Error {
     readonly byteSize: number,
     readonly limit: number,
   ) {
-    super("Snapshot exceeds the configured size limit.");
+    super('Snapshot exceeds the configured size limit.');
     this.name = 'SnapshotTooLargeError';
   }
 }
