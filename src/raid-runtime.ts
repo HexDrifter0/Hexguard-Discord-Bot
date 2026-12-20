@@ -29,7 +29,7 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from 'discord.js';
-import { INVITE_LINKS } from './invite-permissions.js';
+import { fullInviteHint } from './invite-permissions.js';
 import {
   accountAgeDays,
   isBelowMinimumAccountAge,
@@ -351,6 +351,7 @@ type AppliedLockdown = RaidLockdownRecord & {
   skippedChannelIds: string[];
   skippedChannels: LockdownSkippedChannel[];
   invitePauseError: string | null;
+  invitePauseManageServerMissing: boolean;
 };
 type PendingLockdownPreview = {
   guildId: string;
@@ -457,6 +458,7 @@ export function formatLockdownApplied(
   invitePauseError: string | null,
   invitesWereDisabled: boolean,
   spanish: boolean,
+  invitePauseManageServerMissing = false,
 ): string {
   const minutes = Math.round(durationMs / 60_000);
   const lines: string[] = [];
@@ -479,16 +481,14 @@ export function formatLockdownApplied(
   if (invitePauseError) {
     lines.push(
       spanish
-        ? '\nNo se pudieron pausar las invitaciones (' +
+        ? '\\nNo se pudieron pausar las invitaciones (' +
             invitePauseError +
-            '); el bloqueo de canales sí está activo. ¿Lo quieres? Vuelve a invitar con el enlace Full (solo añade Gestionar servidor): [Full invite](' +
-            INVITE_LINKS.full +
-            ')'
-        : '\nInvites could not be paused (' +
+            '); el bloqueo de canales sí está activo.' +
+            (invitePauseManageServerMissing ? fullInviteHint(true) : '')
+        : '\\nInvites could not be paused (' +
             invitePauseError +
-            '); the channel lockdown is active. Want this? Re-invite with the Full link (adds only Manage Server): [Full invite](' +
-            INVITE_LINKS.full +
-            ')',
+            '); the channel lockdown is active.' +
+            (invitePauseManageServerMissing ? fullInviteHint(false) : ''),
     );
   } else if (invitesWereDisabled) {
     lines.push(
@@ -628,7 +628,7 @@ async function applyLockdown(
       throw new LockdownStaleError(
         'A lockdown became active after the preview. Preview the lockdown again.',
       );
-    return { ...existing, skippedChannelIds: [], skippedChannels: [], invitePauseError: null };
+    return {\n      ...existing,\n      skippedChannelIds: [],\n      skippedChannels: [],\n      invitePauseError: null,\n      invitePauseManageServerMissing: false,\n    };
   }
   if (existing) await restoreLockdown(guild, 'expired-before-relock');
   const bot = guild.members.me ?? (await guild.members.fetchMe());
@@ -644,7 +644,7 @@ async function applyLockdown(
   const skippedChannels = plan.skipped;
   const skippedChannelIds = [...new Set(skippedChannels.map((item) => item.channelId))];
   const invitesWereDisabled = await isInvitePaused(guild);
-  let invitePauseError: string | null = null;
+  let invitePauseError: string | null = null;\n  let invitePauseManageServerMissing = !bot.permissions.has(PermissionFlagsBits.ManageGuild);
   const record: RaidLockdownRecord = {
     guildId: guild.id,
     expiresAt: new Date(Date.now() + durationMs).toISOString(),
@@ -664,10 +664,23 @@ async function applyLockdown(
             'Hexguard: temporary ' + Math.round(durationMs / 60000) + '-minute lockdown',
           );
           if (!invitesWereDisabled) {
-            try {
-              await pauseInvites(guild, new Date(Date.now() + durationMs));
-            } catch (error) {
-              invitePauseError = describeDiscordError(error);
+            if (invitePauseManageServerMissing) {
+              invitePauseError = 'Missing Manage Server permission';
+            } else {
+              try {
+                await pauseInvites(guild, new Date(Date.now() + durationMs));
+              } catch (error) {
+                invitePauseError = describeDiscordError(error);
+                const errorCode =
+                  error && typeof error === 'object' && 'code' in error
+                    ? Number(error.code)
+                    : error && typeof error === 'object' && 'rawError' in error
+                      ? Number((error.rawError as { code?: unknown }).code)
+                      : undefined;
+                invitePauseManageServerMissing = errorCode === 50013;
+              }
+            }
+            if (invitePauseError) {
               record.invitesWereDisabled = true;
               console.warn(
                 'Raid lockdown: invite pause failed for ' + guild.id + ': ' + invitePauseError,
@@ -700,7 +713,7 @@ async function applyLockdown(
     actorId,
   );
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
-  return { ...record, skippedChannelIds, skippedChannels, invitePauseError };
+  return {\n    ...record,\n    skippedChannelIds,\n    skippedChannels,\n    invitePauseError,\n    invitePauseManageServerMissing,\n  };
 }
 async function finishManualLockdown(
   interaction: ChatInputCommandInteraction | ButtonInteraction,
