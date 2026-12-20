@@ -6,7 +6,10 @@ const GZIP_ENCODING = 'gzip-base64' as const;
 type CompressedSnapshot = { encoding: typeof GZIP_ENCODING; data: string };
 
 export function encodeSnapshot(snapshot: object): CompressedSnapshot {
-  return { encoding: GZIP_ENCODING, data: gzipSync(Buffer.from(JSON.stringify(snapshot))).toString('base64') };
+  return {
+    encoding: GZIP_ENCODING,
+    data: gzipSync(Buffer.from(JSON.stringify(snapshot))).toString('base64'),
+  };
 }
 
 export function decodeSnapshot(value: unknown): unknown {
