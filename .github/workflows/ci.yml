@@ -20,11 +20,6 @@ jobs:
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
       - run: npm run format:check
-      - name: Temporary security status formatting diagnostic
-        if: always()
-        run: |
-          npx prettier --write src/security-status.ts
-          git --no-pager diff -- src/security-status.ts
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
           if ! npx prettier --check tools/attack-sim/attack.mjs tools/attack-sim/README.md .github/workflows/attack-sim.yml; then
