@@ -175,7 +175,7 @@ describe('post-mortem card', () => {
   it('marks drills and speaks Spanish', () => {
     const { summary, text } = buildPostMortem({ ...input, locale: 'es', drill: true });
     expect(summary.startsWith('**[DRILL] Informe del incidente')).toBe(true);
-    expect(summary).toContain('Tiempo hasta contener: 2.5 s');
+    expect(summary).toContain('Tiempo hasta la contención: 2.5 s');
     expect(summary).toContain('Contención: ');
     expect(summary).toContain('Tiempo hasta la contención: 2.5 s');
     expect(text).toContain('Mapa de IDs (antiguo -> nuevo)');
