@@ -74,6 +74,7 @@ describe('snapshot command oversized error handling', () => {
         return String.fromCharCode(32 + (seed % 95));
       }).join('');
       const byteSize = snapshotByteSize(await captureGuildStructure(guild));
+      expect(byteSize).toBeGreaterThan(MAX_SNAPSHOT_BYTES);
       const expected = formatSnapshotTooLargeError(
         new SnapshotTooLargeError(byteSize, MAX_SNAPSHOT_BYTES),
         locale,
