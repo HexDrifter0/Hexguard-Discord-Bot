@@ -304,6 +304,7 @@ export async function handleModerationCommand(i: ChatInputCommandInteraction): P
   const es = i.locale.toLowerCase().startsWith('es');
   const modRolesKey = commandCooldownKey(guild.id, i.user.id, i.commandName);
   if (i.commandName === 'modroles') {
+    modRolesCooldowns.prune();
     const left = modRolesCooldowns.remaining(modRolesKey, MODROLES_COOLDOWN_MS);
     if (left > 0) {
       await reply(
