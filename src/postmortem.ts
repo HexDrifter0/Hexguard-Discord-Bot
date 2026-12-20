@@ -124,7 +124,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
   if (input.containedAt)
     steps.push({
       at: input.containedAt,
-      text: (es ? 'Contenido: ' : 'Contained: ') + input.containSummary,
+      text: (es ? 'Contención: ' : 'Containment: ') + input.containSummary,
     });
   if (input.rollbackStartedAt)
     steps.push({
@@ -164,7 +164,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     (es ? 'Informe del incidente' : 'Incident report') +
     (input.caseLabel ? ' · ' + input.caseLabel : '');
   const speed =
-    (es ? 'Del primer daño a contenido: ' : 'First damage to contained: ') +
+    (es ? 'Tiempo hasta contener: ' : 'Time to contain: ') +
     (input.containedAt ? seconds(firstAt, input.containedAt) : es ? 'no aplicado' : 'not applied') +
     (es ? ' · Total: ' : ' · Total: ') +
     seconds(firstAt, input.completedAt);
@@ -177,7 +177,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
       : 'Next step: confirm, deny or undo from the owner DM.';
   const summaryLines = ['**' + head + '**', ...steps.map((s) => dTime(s.at) + ' ' + s.text), speed];
   if (receipt.length) {
-    summaryLines.push(es ? '**Recibo de IDs** (antiguo → nuevo)' : '**ID receipt** (old → new)');
+    summaryLines.push(es ? '**IDs restaurados** (antiguo → nuevo)' : '**Restored IDs** (old → new)');
     for (const row of receipt.slice(0, 8))
       summaryLines.push(
         (row.kind === 'channel' ? '#' : '@') +
@@ -214,7 +214,7 @@ export function buildPostMortem(input: PostMortemInput): { summary: string; text
     speed,
   ];
   if (receipt.length) {
-    textLines.push('', es ? 'Recibo de IDs (antiguo -> nuevo)' : 'ID receipt (old -> new)');
+    textLines.push('', es ? 'IDs restaurados (antiguo -> nuevo)' : 'Restored IDs (old -> new)');
     for (const row of receipt)
       textLines.push(row.kind + '  ' + row.name + '  ' + row.oldId + ' -> ' + row.newId);
     textLines.push(
