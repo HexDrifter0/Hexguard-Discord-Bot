@@ -921,6 +921,7 @@ export async function applyPanicLockdown(
   });
   return record;
 }
+// prettier-ignore
 export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'raid' && i.commandName !== 'lockdown') return false;
   const guild = i.guild;
