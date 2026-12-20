@@ -851,7 +851,7 @@ async function handleHistory(i: ChatInputCommandInteraction, guild: Guild) {
   }
   const items = historyLines(data, user.id, spanish);
   const lines = items.map(
-    (item) => '<t:' + Math.floor(new Date(item.at).getTime() / 1000) + ':d> ' + item.text,
+    (item) => '<t:' + Math.floor(new Date(item.at).getTime() / 1000) + ':f> ' + item.text,
   );
   const embed = new EmbedBuilder()
     .setColor(COLOR)
