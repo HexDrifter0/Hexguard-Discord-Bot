@@ -53,10 +53,13 @@ describe('AutoMod access and preview diagnostics', () => {
       source.indexOf("if (sub === 'preview')"),
       source.indexOf("if (sub === 'remove')"),
     );
-    const status = source.slice(source.indexOf('const currentRules ='));
+    const status = source.slice(source.lastIndexOf('const bot = i.guild.members.me'));
     expect(preview.indexOf('PermissionFlagsBits.ManageGuild')).toBeLessThan(
       preview.indexOf('autoModerationRules.fetch()'),
     );
     expect(status).toContain('autoModAccessFailure(spanish)');
+    expect(status.indexOf('PermissionFlagsBits.ManageGuild')).toBeLessThan(
+      status.indexOf('autoModerationRules.fetch()'),
+    );
   });
 });
