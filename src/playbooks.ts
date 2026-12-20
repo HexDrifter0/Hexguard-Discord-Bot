@@ -651,8 +651,10 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
   if (DEFINITIONS[key].needsTarget && !targetOption) {
     await i.editReply(
       isSpanish
-        ? 'Este playbook necesita un miembro objetivo: Contener nuke requiere una persona; Bot sospechoso requiere una cuenta de bot. Contener raid se aplica a todo el servidor.'
-        : 'This playbook needs a target member: Contain nuke requires a human; Suspicious bot requires a bot account. Contain raid applies to the whole server.',
+        ? 'Este playbook necesita un miembro objetivo: Contener nuke requiere una persona; ' +
+          'Bot sospechoso requiere una cuenta de bot. Contener raid se aplica a todo el servidor.'
+        : 'This playbook needs a target member: Contain nuke requires a human; ' +
+          'Suspicious bot requires a bot account. Contain raid applies to the whole server.',
     );
     return true;
   }
@@ -683,8 +685,10 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       'pause-invites': isSpanish ? 'Pausar invitaciones del servidor' : 'Pause server invitations',
     };
     const description = isSpanish
-      ? 'Vista previa. Nada se ha modificado. La confirmación volverá a validar los permisos y el estado actual.'
-      : 'Preview only. Nothing has changed. Confirmation will revalidate permissions and current state.';
+      ? 'Vista previa. Nada se ha modificado. La confirmación volverá a validar los permisos ' +
+        'y el estado actual.'
+      : 'Preview only. Nothing has changed. Confirmation will revalidate permissions ' +
+        'and current state.';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
       .setTitle('Hexguard · ' + item.label)
