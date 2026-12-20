@@ -320,7 +320,8 @@ export async function handleModerationCommand(i: ChatInputCommandInteraction): P
   try {
     if (i.commandName === 'modroles') {
       const succeeded = await handleModRoles(i, guild, es);
-      if (succeeded) modRolesCooldowns.claim(modRolesKey, MODROLES_COOLDOWN_MS);
+      if (succeeded && ['add', 'remove'].includes(i.options.getSubcommand()))
+        modRolesCooldowns.claim(modRolesKey, MODROLES_COOLDOWN_MS);
     } else if (i.commandName === 'case') await handleCase(i, guild, es);
     else await handleAction(i, guild, es);
   } catch (error) {
