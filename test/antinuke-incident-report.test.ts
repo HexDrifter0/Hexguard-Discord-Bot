@@ -138,5 +138,11 @@ describe('real containment incident report', () => {
     expect(index).not.toContain("'. They were warned by DM.'");
     expect(runner).toContain("actorLabel: options.actorLabel ?? '<@' + executorId + '>'");
     expect(runner).toContain("'Rollback step failed: '");
+    // Crash and timeout fallbacks are mutually exclusive (no duplicate report).
+    expect(handler).toContain('fallbackPosted = true;');
+    expect(handler).toContain('!fallbackPosted &&');
+    // No case / rollback off still post a report on a real containment.
+    expect(handler).toContain('Case storage was unavailable, so automatic rollback was skipped.');
+    expect(handler).toContain('Automatic rollback is off for this server; nothing was cleaned up.');
   });
 });
