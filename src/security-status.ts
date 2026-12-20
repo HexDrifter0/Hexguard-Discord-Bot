@@ -85,6 +85,9 @@ export function buildSecurityStatus(s: StatusInput) {
       ? emoji('warning') + ' alert only (no automatic response)'
       : emoji('ok') + ' on, responds automatically';
   const lines = [
+    s.spanish
+      ? 'La puntuación de configuración de protección mide cuánto de la protección de Hexguard está configurado; es distinta de la puntuación de auditoría de seguridad del servidor de `/audit`.'
+      : "Protection setup score measures how much of Hexguard's protection is configured; it differs from the server security audit score in `/audit`.",
     '**Anti-nuke:** ' + anti,
     '**Rollback:** ' + s.antiNuke.rollbackMode.replace(/_/g, ' '),
     '**Raid protection:** ' + on(s.raid.enabled) + ' · auto-lockdown ' + on(s.raid.autoLockdown),
