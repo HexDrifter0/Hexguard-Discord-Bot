@@ -25,7 +25,8 @@ jobs:
       - name: Resolve browser release from telemetry cache version
         id: release
         run: |
-          VERSION="$(node -e "const fs=require('node:fs');const html=fs.readFileSync('docs/index.html','utf8');const match=html.match(/telemetry[.]js[?]v=([^&'"]+)/);if(!match)process.exit(1);process.stdout.write(match[1]);")"
+          VERSION="$(grep -oE 'telemetry[.]js[?]v=[^"]+' docs/index.html | head -n 1 | cut -d= -f2)"
+          test -n "$VERSION"
           echo "name=hexguard-site@$VERSION" >> "$GITHUB_OUTPUT"
       - name: Create Sentry release
         if: env.SENTRY_AUTH_TOKEN != ''
