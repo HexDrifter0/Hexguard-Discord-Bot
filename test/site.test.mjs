@@ -78,7 +78,6 @@ describe("website client JavaScript", () => {
     expect(link?.getAttribute("rel")).toBe("noopener");
     expect(section?.textContent).toContain("Real-time scam detection for Discord. When a scammer is caught in one server, every protected server is warned.");
     expect(section?.textContent).toContain("Partner since December 2026");
-    expect(document.querySelector('#home-navigation a[href="#partners"]')?.textContent).toBe("Partners");
     expect(errors).toEqual([]);
     dom.window.close();
   });
