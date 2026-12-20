@@ -18,7 +18,7 @@ describe('audit pagination', () => {
     expect(pages[1].data.fields?.filter((field) => field.name.includes('Finding '))).toHaveLength(5);
     expect(pages[1].data.fields?.some((field) => field.name === 'Additional findings')).toBe(true);
     expect(pages[1].data.fields?.find((field) => field.name === 'Additional findings')?.value).toBe(
-      '+65 more in this category.',
+      '+65 more (30 critical) — use /report export for the full list.',
     );
   });
 
