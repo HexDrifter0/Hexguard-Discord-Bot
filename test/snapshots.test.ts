@@ -65,6 +65,24 @@ describe('compressed large guild snapshots', () => {
     expect(planRestore(snapshot, 'guild', [], [])).toEqual(planRestore(restored, 'guild', [], []));
   });
 
+  it('stores a roughly 28 KiB raw snapshot successfully', () => {
+    const snapshot = { payload: 'x'.repeat(28 * 1024) };
+    const encoded = encodeSnapshot(snapshot);
+    expect(Buffer.byteLength(JSON.stringify(snapshot), 'utf8')).toBeGreaterThan(28 * 1024);
+    expect(storedSnapshotByteSize(snapshot)).toBeLessThan(MAX_SNAPSHOT_BYTES);
+    expect(decodeSnapshot(encoded)).toEqual(snapshot);
+  });
+
+  it('rejects a snapshot whose compressed representation exceeds 256 KiB', () => {
+    let seed = 0x12345678;
+    const payload = Array.from({ length: 300 * 1024 }, () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return String.fromCharCode(32 + (seed % 95));
+    }).join('');
+    const snapshot = { payload };
+    expect(storedSnapshotByteSize(snapshot)).toBeGreaterThan(MAX_SNAPSHOT_BYTES);
+  });
+
   it('keeps legacy uncompressed snapshot rows readable', () => {
     const legacy = { schema_version: 1, roles: [], channels: [], settings: {} };
     expect(decodeSnapshot(legacy)).toEqual(legacy);
