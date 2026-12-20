@@ -1,3 +1,4 @@
+// prettier-ignore
 import {
   ANNOUNCE_MODE_MULTIPLIER,
   DEFAULT_CLUSTER_OPTIONS,
@@ -9,9 +10,13 @@ import {
   announceModeUntil,
   announcementModeOffMessage,
 } from './join-clusters.js';
+// prettier-ignore
 import { isPanicLevel, panicPolicy, type PanicPolicy } from './panic-tiers.js';
+// prettier-ignore
 import { isInvitePaused, pauseInvites, resumeInvites } from './invite-pause.js';
+// prettier-ignore
 import { formatSecurityTactic, type SecurityTactic } from './tactics.js';
+// prettier-ignore
 import {
   ChannelType,
   EmbedBuilder,
@@ -29,6 +34,7 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from 'discord.js';
+// prettier-ignore
 import {
   accountAgeDays,
   isBelowMinimumAccountAge,
@@ -41,6 +47,7 @@ import {
   persistSnapshotsBeforeMutation,
   formatRaidStatus,
 } from './raid.js';
+// prettier-ignore
 import {
   getActiveRaidLockdown,
   getRaidSettings,
@@ -51,12 +58,17 @@ import {
   type RaidLockdownRecord,
   type RaidOverwriteSnapshot,
 } from './raid-store.js';
+// prettier-ignore
 import { recordDashboardChange } from './dashboard-api.js';
+// prettier-ignore
 import { isSpanishLocale, replyInfo, replyOk, replyWarn } from './reply.js';
+// prettier-ignore
 const LOCKDOWN_MS = 30 * 60 * 1000,
   NEW_ACCOUNT_TIMEOUT_MS = 10 * 60 * 1000;
+// prettier-ignore
 const clusterTracker = new JoinClusterTracker(),
   clusterAlerted = new Map<string, number>();
+// prettier-ignore
 const joinWindow = new RaidJoinWindow(),
   alertCooldowns = new Map<string, number>(),
   unlockTimers = new Map<string, ReturnType<typeof setTimeout>>(),
@@ -64,6 +76,7 @@ const joinWindow = new RaidJoinWindow(),
     string,
     { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
   >();
+// prettier-ignore
 const LOCKDOWN_CHANNEL_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.ManageChannels,
@@ -72,12 +85,14 @@ const LOCKDOWN_CHANNEL_PERMISSIONS = [
 ];
 
 /** Hexguard can only change an overwrite in channels it can see and manage (else Discord says Missing Access). */
+// prettier-ignore
 export function canLockChannel(
   permissions: { has(permission: bigint): boolean } | null | undefined,
 ): boolean {
   return Boolean(permissions && LOCKDOWN_CHANNEL_PERMISSIONS.every((p) => permissions.has(p)));
 }
 
+// prettier-ignore
 export function describeDiscordError(error: unknown): string {
   const e = error as { code?: number | string; status?: number; message?: string };
   return (
@@ -87,6 +102,7 @@ export function describeDiscordError(error: unknown): string {
   );
 }
 
+// prettier-ignore
 function writable(channel: GuildBasedChannel) {
   return (
     channel.type === ChannelType.GuildText ||
@@ -95,10 +111,12 @@ function writable(channel: GuildBasedChannel) {
   );
 }
 /** The channel raid/lockdown logs go to (kept writable during lockdowns). */
+// prettier-ignore
 export async function raidLogChannelId(guild: Guild) {
   return (await getRaidSettings(guild.id)).logChannelId ?? guild.systemChannelId ?? null;
 }
 
+// prettier-ignore
 export async function postRaidLog(
   guild: Guild,
   title: string,
@@ -110,6 +128,7 @@ export async function postRaidLog(
   );
 }
 
+// prettier-ignore
 async function sendLog(
   guild: Guild,
   settings: RaidSettings,
@@ -153,6 +172,7 @@ async function sendLog(
   }
   return true;
 }
+// prettier-ignore
 function previousOverwriteOptions(
   snapshot: RaidOverwriteSnapshot,
 ): Partial<Record<keyof typeof PermissionFlagsBits, boolean | null>> {
@@ -165,6 +185,7 @@ function previousOverwriteOptions(
     options[permission] = false;
   return options;
 }
+// prettier-ignore
 async function safeRecordRaidEvent(
   guildId: string,
   eventType: string,
@@ -180,6 +201,7 @@ async function safeRecordRaidEvent(
     );
   }
 }
+// prettier-ignore
 async function restoreSnapshots(
   guild: Guild,
   snapshots: RaidOverwriteSnapshot[],
@@ -230,6 +252,7 @@ async function restoreSnapshots(
   return failures;
 }
 
+// prettier-ignore
 export async function applyChannelLockdownSnapshots(
   guild: Guild,
   snapshots: RaidOverwriteSnapshot[],
@@ -272,6 +295,7 @@ export async function applyChannelLockdownSnapshots(
   }
 }
 
+// prettier-ignore
 export async function restoreChannelLockdownSnapshots(
   guild: Guild,
   snapshots: RaidOverwriteSnapshot[],
@@ -281,6 +305,7 @@ export async function restoreChannelLockdownSnapshots(
   if (failures.length) throw new Error('Lockdown restoration incomplete: ' + failures.join('; '));
 }
 
+// prettier-ignore
 async function restoreLockdown(guild: Guild, actor: string) {
   const record = await getActiveRaidLockdown(guild.id);
   if (!record) return false;
@@ -303,6 +328,7 @@ async function restoreLockdown(guild: Guild, actor: string) {
   });
   return true;
 }
+// prettier-ignore
 function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   const old = unlockTimers.get(record.guildId);
   if (old) clearTimeout(old);
@@ -335,6 +361,7 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   timer.unref();
   unlockTimers.set(record.guildId, timer);
 }
+// prettier-ignore
 type LockdownSkipReason =
   | 'log-or-staff'
   | 'already-blocked'
@@ -344,13 +371,17 @@ type LockdownSkipReason =
   | 'missing-manage-roles'
   | 'missing-send-messages';
 
+// prettier-ignore
 type LockdownSkippedChannel = { channelId: string; reason: LockdownSkipReason };
+// prettier-ignore
 type LockdownPlan = { snapshots: RaidOverwriteSnapshot[]; skipped: LockdownSkippedChannel[] };
+// prettier-ignore
 type AppliedLockdown = RaidLockdownRecord & {
   skippedChannelIds: string[];
   skippedChannels: LockdownSkippedChannel[];
   invitePauseError: string | null;
 };
+// prettier-ignore
 type PendingLockdownPreview = {
   guildId: string;
   actorId: string;
@@ -358,9 +389,12 @@ type PendingLockdownPreview = {
   createdAt: number;
   plan: LockdownPlan;
 };
+// prettier-ignore
 const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
+// prettier-ignore
 const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
 
+// prettier-ignore
 const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'log-or-staff': ['Log/staff channel', 'Canal de logs/staff'],
   'already-blocked': ['Already blocked', 'Ya bloqueado'],
@@ -371,6 +405,7 @@ const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
 };
 
+// prettier-ignore
 function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
   const groups = new Map<LockdownSkipReason, string[]>();
   for (const item of skipped) {
@@ -389,10 +424,12 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   });
 }
 
+// prettier-ignore
 function skippedChannelCount(skipped: LockdownSkippedChannel[]): number {
   return new Set(skipped.map((item) => item.channelId)).size;
 }
 
+// prettier-ignore
 export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
   const lines = [
     spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
@@ -412,18 +449,21 @@ export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): str
   return lines.join('\n').slice(0, 1900);
 }
 
+// prettier-ignore
 export function formatLockdownExpired(spanish: boolean): string {
   return spanish
     ? 'La vista previa ha caducado; no se ha cambiado nada.'
     : 'Expired, nothing changed.';
 }
 
+// prettier-ignore
 export function formatLockdownCancelled(spanish: boolean): string {
   return spanish
     ? 'Bloqueo cancelado. No se ha cambiado nada.'
     : 'Lockdown cancelled. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownApplied(
   blockedCount: number,
   skipped: LockdownSkippedChannel[],
@@ -478,30 +518,35 @@ export function formatLockdownApplied(
   return lines.join('\n').slice(0, 1900);
 }
 
+// prettier-ignore
 export function formatLockdownAlreadyActive(spanish: boolean): string {
   return spanish
     ? 'Ya hay un lockdown activo en este servidor.'
     : 'A lockdown is already active in this server.';
 }
 
+// prettier-ignore
 export function formatLockdownActorOnly(spanish: boolean): string {
   return spanish
     ? 'Solo quien activó este lockdown puede deshacerlo.'
     : 'Only the moderator who enabled this lockdown can undo it.';
 }
 
+// prettier-ignore
 export function formatLockdownWrongActor(spanish: boolean): string {
   return spanish
     ? 'Esta vista previa pertenece a otro moderador.'
     : 'This preview belongs to another moderator.';
 }
 
+// prettier-ignore
 export function formatLockdownPermissionDenied(spanish: boolean): string {
   return spanish
     ? 'Necesitas Gestionar servidor para confirmar el bloqueo. No se ha cambiado nada.'
     : 'Manage Server is required to confirm the lockdown. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownPreviewStale(spanish: boolean): string {
   if (spanish) {
     return (
@@ -512,21 +557,25 @@ export function formatLockdownPreviewStale(spanish: boolean): string {
   return 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownUndoFailure(error: unknown, spanish: boolean): string {
   const prefix = spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ';
   return prefix + describeDiscordError(error);
 }
 
+// prettier-ignore
 export function formatLockdownApplyFailure(error: unknown, spanish: boolean): string {
   const prefix = spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ';
   return prefix + describeDiscordError(error);
 }
 
+// prettier-ignore
 export function lockdownButtonLabels(spanish: boolean) {
   if (spanish) return { confirm: 'Confirmar bloqueo', cancel: 'Cancelar', undo: 'Deshacer' };
   return { confirm: 'Confirm lockdown', cancel: 'Cancel', undo: 'Undo' };
 }
 
+// prettier-ignore
 export function formatLockdownUndo(restored: boolean, spanish: boolean): string {
   if (restored) {
     return spanish
@@ -536,6 +585,7 @@ export function formatLockdownUndo(restored: boolean, spanish: boolean): string 
   return spanish ? 'No hay ningún lockdown activo.' : 'There is no active lockdown.';
 }
 
+// prettier-ignore
 async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
   const channels = await guild.channels.fetch();
   const settings = await getRaidSettings(guild.id);
@@ -585,6 +635,7 @@ async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<Lockdo
   return { snapshots, skipped };
 }
 
+// prettier-ignore
 function sameLockdownPlan(left: LockdownPlan, right: LockdownPlan): boolean {
   const signature = (plan: LockdownPlan) =>
     JSON.stringify({
@@ -596,6 +647,7 @@ function sameLockdownPlan(left: LockdownPlan, right: LockdownPlan): boolean {
   return signature(left) === signature(right);
 }
 
+// prettier-ignore
 async function applyLockdown(
   guild: Guild,
   actorId: string,
@@ -680,6 +732,7 @@ async function applyLockdown(
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
   return { ...record, skippedChannelIds, skippedChannels, invitePauseError };
 }
+// prettier-ignore
 async function finishManualLockdown(
   interaction: ChatInputCommandInteraction | ButtonInteraction,
   guild: Guild,
@@ -721,6 +774,7 @@ async function finishManualLockdown(
   await interaction.editReply({ content, components: [undo] });
 }
 
+// prettier-ignore
 export async function handleLockdownButton(i: ButtonInteraction) {
   const [, action, id, actorIdFromId] = i.customId.split(':');
   const spanish = isSpanishLocale(i.locale);
@@ -834,6 +888,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
   }
 }
 
+// prettier-ignore
 function restoreOnStartup(client: Client, guild: Guild) {
   void getActiveRaidLockdown(guild.id)
     .then(async (record) => {
@@ -852,6 +907,7 @@ function restoreOnStartup(client: Client, guild: Guild) {
     })
     .catch((error) => console.error('Raid startup recovery failed for ' + guild.id, error));
 }
+// prettier-ignore
 function bounded(value: number | null, fallback: number, min: number, max: number) {
   return value === null ? fallback : Math.min(max, Math.max(min, Math.trunc(value)));
 }
@@ -860,6 +916,7 @@ function bounded(value: number | null, fallback: number, min: number, max: numbe
  * Tiered panic lockdown: applies the reversible lockdown with the level's auto-revert time.
  * Previous @everyone overwrites are snapshotted and restored exactly on expiry or /lockdown off.
  */
+// prettier-ignore
 export async function applyPanicLockdown(
   client: Client,
   guild: Guild,
@@ -876,6 +933,7 @@ export async function applyPanicLockdown(
   });
   return record;
 }
+// prettier-ignore
 export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'raid' && i.commandName !== 'lockdown') return false;
   const guild = i.guild;
@@ -1121,7 +1179,8 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       await i.editReply(formatRaidStatus(current, active?.expiresAt ?? null, es));
       return true;
     }
-                if (i.options.getSubcommand() === 'on') {
+                // prettier-ignore
+    if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
         await i.editReply(formatLockdownAlreadyActive(es));
@@ -1203,6 +1262,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
   }
 }
 
+// prettier-ignore
 function queueNewAccountAlert(guild: Guild, settings: RaidSettings, memberId: string) {
   const entry = newAccountAlertBatches.get(guild.id);
   if (!entry) {
@@ -1234,6 +1294,7 @@ function queueNewAccountAlert(guild: Guild, settings: RaidSettings, memberId: st
   entry.batch.add(memberId);
 }
 
+// prettier-ignore
 async function handleJoinClusters(member: GuildMember, settings: RaidSettings, now: number) {
   const samples = clusterTracker.record(
     member.guild.id,
@@ -1295,6 +1356,7 @@ async function handleJoinClusters(member: GuildMember, settings: RaidSettings, n
   }
 }
 
+// prettier-ignore
 export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Promise<boolean> {
   if (i.commandName !== 'raidmode') return false;
   const guild = i.guild;
@@ -1330,6 +1392,7 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
   return true;
 }
 
+// prettier-ignore
 export function raidUnlockButton(guildId: string, es: boolean) {
   return new ActionRowBuilder<ButtonBuilder>().addComponents(
     new ButtonBuilder()
@@ -1340,6 +1403,7 @@ export function raidUnlockButton(guildId: string, es: boolean) {
 }
 
 /** Undo for the join-surge lockdown: Manage Server required, restores exact overwrites. */
+// prettier-ignore
 export async function handleRaidUnlockButton(i: ButtonInteraction) {
   const guildId = i.customId.split(':')[2];
   const es = i.locale.toLowerCase().startsWith('es');
@@ -1383,6 +1447,7 @@ export async function handleRaidUnlockButton(i: ButtonInteraction) {
   }
 }
 
+// prettier-ignore
 export function registerRaidProtection(client: Client) {
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (member.id === member.client.user?.id) return;
