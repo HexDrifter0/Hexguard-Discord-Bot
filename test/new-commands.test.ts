@@ -6,11 +6,11 @@ import {
   accountAgeDays,
   botCheckPartnerLine,
   classifyInvite,
-  collectRoleMemberIds,
   dangerousInviteBits,
   fitLines,
   grants,
   historyLines,
+  memberCacheNotice,
   isStaffBits,
   parseBotInvite,
   structureOnly,
@@ -31,10 +31,14 @@ describe('/whocan', () => {
     expect(grants(PermissionFlagsBits.BanMembers, 'BanMembers')).toBe(true);
     expect(grants(PermissionFlagsBits.KickMembers, 'BanMembers')).toBe(false);
   });
-  it('deduplicates members found through multiple Administrator roles', () => {
-    expect(collectRoleMemberIds([['member-a', 'member-b'], ['member-b', 'member-c']])).toEqual(
-      new Set(['member-a', 'member-b', 'member-c']),
+  it('reports incomplete member counts in English and Spanish', () => {
+    expect(memberCacheNotice(120, 85, false)).toBe(
+      'Incomplete count: some members are not cached.',
     );
+    expect(memberCacheNotice(120, 85, true)).toBe(
+      'Recuento incompleto: faltan miembros en caché.',
+    );
+    expect(memberCacheNotice(85, 85, false)).toBeNull();
   });
   it('never cuts a line and says how many are left', () => {
     const lines = Array.from(
