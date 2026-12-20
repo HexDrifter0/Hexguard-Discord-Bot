@@ -446,7 +446,14 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
     case 'invite-hygiene': {
       const count = result.title.match(/^(\d+) invitación\(es\) sin caducidad o límite$/)?.[1];
       if (result.title.startsWith('No comprobado')) {
-        result.title = locale === 'es' ? 'No comprobado: invitaciones' : 'Not checked: invites';
+        const needsManageServer = /Gestionar servidor|Manage Server/i.test(result.detail);
+        result.title = needsManageServer
+          ? locale === 'es'
+            ? 'No comprobado: invitaciones (requiere Gestionar servidor)'
+            : 'Not checked: invites (needs Manage Server)'
+          : locale === 'es'
+            ? 'No comprobado: invitaciones'
+            : 'Not checked: invites';
         result.detail =
           locale === 'es'
             ? 'Se necesita Gestionar servidor para confirmar que no hay invitaciones permanentes. Invita a Hexguard con Revisión completa para inspeccionarlas.'
