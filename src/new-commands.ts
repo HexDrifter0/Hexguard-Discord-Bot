@@ -63,7 +63,11 @@ export function grants(bits: bigint, permission: WhoCanPermission): boolean {
 
 
 /** Explains when a member listing is incomplete after a best-effort fetch. */
-export function memberCacheNotice(memberCount: number, cachedCount: number, spanish: boolean): string | null {
+export function memberCacheNotice(
+  memberCount: number,
+  cachedCount: number,
+  spanish: boolean,
+): string | null {
   if (memberCount <= cachedCount) return null;
   return spanish
     ? 'Recuento incompleto: faltan miembros en caché.'
