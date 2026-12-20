@@ -25,7 +25,9 @@ describe('Trust & Safety page', () => {
     expect(trustPage.indexOf('class="invite-perms-link"')).toBeLessThan(
       trustPage.indexOf('<div class="data-table-wrap">'),
     );
-    expect(trustPage.slice(0, trustPage.indexOf('<main')).match(/class="invite-perms-link"/g)).toBeNull();
+    expect(
+      trustPage.slice(0, trustPage.indexOf('<main')).match(/class="invite-perms-link"/g),
+    ).toBeNull();
     expect(trustPage).toContain('MessageContent');
     expect(trustPage).toContain('GuildMembers');
     expect(trustPage.match(/<tr><td data-label="Permission"/g)).toHaveLength(17);
