@@ -3,12 +3,15 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 export const MAX_STORED_SNAPSHOT_BYTES = 256 * 1024;
 const GZIP_ENCODING = 'gzip-base64' as const;
 
-type CompressedSnapshot = { encoding: typeof GZIP_ENCODING; data: string };
+type CompressedSnapshot = { encoding: typeof GZIP_ENCODING; data: string; origin?: string };
 
 export function encodeSnapshot(snapshot: object): CompressedSnapshot {
   return {
     encoding: GZIP_ENCODING,
     data: gzipSync(Buffer.from(JSON.stringify(snapshot))).toString('base64'),
+    ...('origin' in snapshot && typeof snapshot.origin === 'string'
+      ? { origin: snapshot.origin }
+      : {}),
   };
 }
 
