@@ -65,4 +65,22 @@ describe('everyoneCanSend', () => {
     expect(everyoneCanSend(both)).toBe(true);
     expect(everyoneCanSend(null)).toBeUndefined();
   });
+
+  it('uses thread permissions for forum and media channels', () => {
+    const viewAndThreads = new PermissionsBitField([
+      PermissionsBitField.Flags.ViewChannel,
+      PermissionsBitField.Flags.SendMessagesInThreads,
+    ]);
+    const viewAndCreate = new PermissionsBitField([
+      PermissionsBitField.Flags.ViewChannel,
+      PermissionsBitField.Flags.CreatePublicThreads,
+    ]);
+    const noView = new PermissionsBitField([
+      PermissionsBitField.Flags.SendMessagesInThreads,
+      PermissionsBitField.Flags.CreatePublicThreads,
+    ]);
+    expect(everyoneCanSend(viewAndThreads, 15)).toBe(true);
+    expect(everyoneCanSend(viewAndCreate, 16)).toBe(true);
+    expect(everyoneCanSend(noView, 15)).toBe(false);
+  });
 });
