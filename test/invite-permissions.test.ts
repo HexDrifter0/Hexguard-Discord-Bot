@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PermissionFlagsBits } from 'discord.js';
 import { INVITE_LINKS, INVITE_PERMISSION_BITS } from '../src/invite-permissions.js';
 import { optionalPermissionMessage } from '../src/commands/helpers.js';
-import { formatLockdownApplied } from '../src/raid-runtime.js';
+import { formatAppliedLockdown, formatLockdownApplied } from '../src/raid-runtime.js';
 
 describe('invite permission tiers', () => {
   it('locks the exact permission bitfields', () => {
@@ -63,6 +63,24 @@ describe('invite permission tiers', () => {
     const apiFailure = formatLockdownApplied(1, [], 60_000, 'HTTP 429', false, false, false);
     expect(apiFailure).toContain('Invites could not be paused (HTTP 429)');
     expect(apiFailure).not.toContain('Full invite');
+  });
+
+  it('passes the applied lockdown permission state into the real log formatter', () => {
+    const record = {
+      overwrites: [{}],
+      skippedChannels: [],
+      invitePauseError: 'Missing Manage Server permission',
+      invitesWereDisabled: false,
+      invitePauseManageServerMissing: true,
+    };
+    const english = formatAppliedLockdown(record, 60_000, false);
+    expect(english).toContain('Invites could not be paused (Missing Manage Server permission)');
+    expect(english).toContain('[Full invite](' + INVITE_LINKS.full + ')');
+
+    const spanish = formatAppliedLockdown(record, 60_000, true);
+    expect(spanish).toContain('No se pudieron pausar las invitaciones (Falta el permiso Gestionar servidor)');
+    expect(spanish).toContain('[Invitación Full](' + INVITE_LINKS.full + ')');
+    expect(spanish).not.toContain('Missing Manage Server permission');
   });
 
   it('uses the Spanish Full invite label only for missing Manage Server', () => {
