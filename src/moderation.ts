@@ -590,7 +590,7 @@ async function handleCase(i: ChatInputCommandInteraction, guild: Guild, es: bool
         kindLabel[c.kind][es ? 1 : 0] +
         ' · <t:' +
         Math.floor(Date.parse(c.createdAt) / 1000) +
-        ':d> · ' +
+        ':f> · ' +
         (c.reason ?? (es ? 'sin motivo' : 'no reason')).slice(0, 80),
     );
     await reply(i, '', [
@@ -749,7 +749,7 @@ async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: 
   );
 }
 
-/** Clarifies that /case history lists moderation cases, unlike /history's broader event timeline. */
+/** Explains that /case history and /history show different event sets. */
 export function emptyCaseHistoryMessage(userId: string, spanish: boolean): string {
   return spanish
     ? '<@' + userId + '> no tiene casos de moderación. /history también muestra eventos que no son casos, como los bloqueos.'
