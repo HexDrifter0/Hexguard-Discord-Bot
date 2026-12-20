@@ -61,7 +61,6 @@ export function grants(bits: bigint, permission: WhoCanPermission): boolean {
   return (bits & PermissionFlagsBits.Administrator) !== 0n || (bits & flag) === flag;
 }
 
-
 /** Explains when a member listing is incomplete after a best-effort fetch. */
 export function memberCacheNotice(
   memberCount: number,
