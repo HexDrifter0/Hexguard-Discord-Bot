@@ -32,12 +32,17 @@ export const DRILL_CLEANUP_MS = 5 * 60_000;
 export const DRILL_SYNTHETIC_ACTOR = 'Drill attacker (synthetic, not a real member)';
 
 const lastDrill = new Map<string, number>();
+const drillCooldownKey = (guildId: string, userId: string) => guildId + ':' + userId;
 const running = new Set<string>();
 const active = new Map<string, { channelId: string; timer: ReturnType<typeof setTimeout> }>();
 
-export function drillCooldownLeft(guildId: string, now = Date.now()) {
-  const last = lastDrill.get(guildId);
+export function drillCooldownLeft(guildId: string, userId = guildId, now = Date.now()) {
+  const last = lastDrill.get(drillCooldownKey(guildId, userId));
   return last === undefined ? 0 : Math.max(0, last + DRILL_COOLDOWN_MS - now);
+}
+
+export function markDrillCompleted(guildId: string, userId: string, now = Date.now()) {
+  lastDrill.set(drillCooldownKey(guildId, userId), now);
 }
 
 export function isDrillChannel(channel: { name: string; topic?: string | null }) {
@@ -98,7 +103,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     });
     return true;
   }
-  const left = drillCooldownLeft(guild.id);
+  const left = drillCooldownLeft(guild.id, i.user.id);
   if (left > 0 || running.has(guild.id) || active.has(guild.id)) {
     await replyError(i, {
       en:
@@ -121,7 +126,6 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
     return true;
   }
   running.add(guild.id);
-  lastDrill.set(guild.id, Date.now());
   const drillId = Date.now().toString(36);
   try {
     // 1) Disposable channel, hidden from members.
@@ -275,6 +279,7 @@ export async function handleDrillCommand(i: ChatInputCommandInteraction): Promis
           ? '• Ningún miembro real fue tocado. El canal se borra solo en 5 minutos.'
           : '• No real member was touched. The channel deletes itself in 5 minutes.'),
     );
+    markDrillCompleted(guild.id, i.user.id);
   } catch (error) {
     await cleanup(guild).catch(() => undefined);
     await replyError(i, {
