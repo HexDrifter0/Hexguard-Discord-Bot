@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   autoModAccessFailure,
   autoModPreviewFailure,
@@ -7,6 +7,10 @@ import {
   getHexguardManagedRulesToRemove,
   handleAutoModPhishingCommand,
 } from '../src/automod-phishing.js';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('AutoMod phishing managed-rule safety', () => {
   it('selects only existing rule IDs registered by Hexguard', () => {
@@ -71,6 +75,8 @@ describe('AutoMod access and preview diagnostics', () => {
   });
 
   it('returns the real localized status reply and does not fetch without bot Manage Server', async () => {
+    vi.stubEnv('SUPABASE_URL', '');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
     for (const [locale, expected] of [
       ['en-US', "Can't check AutoMod rules without Manage Server."],
       ['es-ES', 'Hexguard no puede consultar las reglas de AutoMod sin Gestionar servidor.'],
@@ -97,6 +103,8 @@ describe('AutoMod access and preview diagnostics', () => {
   });
 
   it('fetches AutoMod rules before returning a successful live status', async () => {
+    vi.stubEnv('SUPABASE_URL', '');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
     const fetchRules = vi.fn(async () => new Map());
     const i = {
       commandName: 'automod-phishing',
