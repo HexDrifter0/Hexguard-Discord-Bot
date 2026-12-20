@@ -387,16 +387,21 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   });
 }
 
+function skippedChannelCount(skipped: LockdownSkippedChannel[]): number {
+  return new Set(skipped.map((item) => item.channelId)).size;
+}
+
 export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
   const groups = groupedSkippedChannels(plan.skipped, spanish);
+  const skippedCount = skippedChannelCount(plan.skipped);
   return [
     spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
     spanish
       ? 'Se bloquearán: ' + plan.snapshots.length + ' canal(es).'
       : 'Will block: ' + plan.snapshots.length + ' channel(s).',
     spanish
-      ? 'Se omitirán: ' + plan.skipped.length + ' canal(es).'
-      : 'Will skip: ' + plan.skipped.length + ' channel(s).',
+      ? 'Se omitirán: ' + skippedCount + ' canal(es).'
+      : 'Will skip: ' + skippedCount + ' channel(s).',
     ...groups,
     spanish
       ? 'Confirma en un máximo de 60 segundos. Todavía no se ha cambiado nada.'
@@ -426,6 +431,7 @@ export function formatLockdownApplied(
 ): string {
   const minutes = Math.round(durationMs / 60_000);
   const groups = groupedSkippedChannels(skipped, spanish);
+  const skippedCount = skippedChannelCount(skipped);
   const inviteNote = invitePauseError
     ? spanish
       ? '\nNo se pudieron pausar las invitaciones (' + invitePauseError + '); el bloqueo de canales sí está activo.'
@@ -442,11 +448,51 @@ export function formatLockdownApplied(
       ? 'Lockdown activado durante ' + minutes + ' minutos. Bloqueados: ' + blockedCount + ' canal(es).'
       : 'Lockdown enabled for ' + minutes + ' minutes. Blocked: ' + blockedCount + ' channel(s).',
     spanish
-      ? 'Omitidos: ' + skipped.length + ' canal(es).'
-      : 'Skipped: ' + skipped.length + ' channel(s).',
+      ? 'Omitidos: ' + skippedCount + ' canal(es).'
+      : 'Skipped: ' + skippedCount + ' channel(s).',
     ...groups,
     inviteNote,
   ].join('\n').slice(0, 1900);
+}
+
+export function formatLockdownAlreadyActive(spanish: boolean): string {
+  return spanish
+    ? 'Ya hay un lockdown activo en este servidor.'
+    : 'A lockdown is already active in this server.';
+}
+
+export function formatLockdownActorOnly(spanish: boolean): string {
+  return spanish
+    ? 'Solo quien activó este lockdown puede deshacerlo.'
+    : 'Only the moderator who enabled this lockdown can undo it.';
+}
+
+export function formatLockdownWrongActor(spanish: boolean): string {
+  return spanish
+    ? 'Esta vista previa pertenece a otro moderador.'
+    : 'This preview belongs to another moderator.';
+}
+
+export function formatLockdownPermissionDenied(spanish: boolean): string {
+  return spanish
+    ? 'Necesitas Gestionar servidor para confirmar el bloqueo. No se ha cambiado nada.'
+    : 'Manage Server is required to confirm the lockdown. Nothing was changed.';
+}
+
+export function formatLockdownPreviewStale(spanish: boolean): string {
+  return spanish
+    ? 'Los permisos de los canales han cambiado desde la vista previa. Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
+    : 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.';
+}
+
+export function formatLockdownUndoFailure(error: unknown, spanish: boolean): string {
+  return (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
+    describeDiscordError(error);
+}
+
+export function formatLockdownApplyFailure(error: unknown, spanish: boolean): string {
+  return (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
+    describeDiscordError(error);
 }
 
 export function formatLockdownUndo(restored: boolean, spanish: boolean): string {
@@ -650,9 +696,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     const guild = i.guild;
     if (!guild || guild.id !== id || i.user.id !== actorIdFromId) {
       await i.reply({
-        content: spanish
-          ? 'Solo quien activó este lockdown puede deshacerlo.'
-          : 'Only the moderator who enabled this lockdown can undo it.',
+        content: formatLockdownActorOnly(spanish),
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -688,8 +732,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     } catch (error) {
       await i.editReply({
         content:
-          (spanish ? 'No se pudo deshacer el bloqueo: ' : 'Could not undo the lockdown: ') +
-          describeDiscordError(error),
+          formatLockdownUndoFailure(error, spanish),
         components: [],
       });
     }
@@ -710,9 +753,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
   }
   if (pending.actorId !== i.user.id) {
     await i.reply({
-      content: spanish
-        ? 'Esta vista previa pertenece a otro moderador.'
-        : 'This preview belongs to another moderator.',
+      content: formatLockdownWrongActor(spanish),
       flags: MessageFlags.Ephemeral,
     });
     return;
@@ -729,9 +770,7 @@ export async function handleLockdownButton(i: ButtonInteraction) {
   if (i.user.id !== guild.ownerId && !actor?.permissions.has(PermissionFlagsBits.ManageGuild)) {
     pendingLockdownPreviews.delete(token!);
     await i.update({
-      content: spanish
-        ? 'Necesitas Gestionar servidor para confirmar el bloqueo. No se ha cambiado nada.'
-        : 'Manage Server is required to confirm the lockdown. Nothing was changed.',
+      content: formatLockdownPermissionDenied(spanish),
       components: [],
     });
     return;
@@ -755,11 +794,8 @@ export async function handleLockdownButton(i: ButtonInteraction) {
     const stale = error instanceof Error && error.message.includes('changed after the preview');
     await i.editReply({
       content: stale
-        ? spanish
-          ? 'Los permisos de los canales han cambiado desde la vista previa. Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
-          : 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.'
-        : (spanish ? 'No se pudo aplicar el bloqueo: ' : 'Could not apply the lockdown: ') +
-          describeDiscordError(error),
+        ? formatLockdownPreviewStale(spanish)
+        : formatLockdownApplyFailure(error, spanish),
       components: [],
     });
   }
@@ -1056,7 +1092,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
         await i.editReply(
-          es ? 'Ya hay un lockdown activo en este servidor.' : 'A lockdown is already active in this server.',
+          formatLockdownAlreadyActive(es),
         );
         return true;
       }
