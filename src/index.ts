@@ -162,7 +162,12 @@ import { handleRaidAutoModCommand } from './raid-automod.js';
 import { handlePlaybookButton, handlePlaybookCommand } from './playbooks.js';
 import { findMatchingDeleteExecutor, GhostPingMonitor } from './ghost-pings.js';
 import { formatSecurityTactic, getAntiNukeTactic } from './tactics.js';
-import { CommandCooldowns, commandCooldownKey, isRaidCommandCooldownExempt } from './raid.js';
+import {
+  CommandCooldowns,
+  commandCooldownKey,
+  formatCommandCooldownMessage,
+  isRaidCommandCooldownExempt,
+} from './raid.js';
 import {
   deleteExpiredCounterBaselineSamples,
   recordCounterBaselineEvent,
@@ -2919,9 +2924,7 @@ client.on(Events.InteractionCreate, async (i) => {
   if (cooldownLeft > 0) {
     const retryAt = Math.ceil((now + cooldownLeft) / 1000);
     await i.reply({
-      content: i.locale.toLowerCase().startsWith('es')
-        ? 'Este comando estará disponible <t:' + retryAt + ':R>.'
-        : 'This command will be available <t:' + retryAt + ':R>.',
+      content: formatCommandCooldownMessage(retryAt, i.locale.toLowerCase().startsWith('es')),
       flags: MessageFlags.Ephemeral,
     });
     return;
