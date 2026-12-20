@@ -382,7 +382,10 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   return [...groups.entries()].map(([reason, ids]) => {
     const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
     const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
-    const more = ids.length > 8 ? (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more') : '';
+    const more =
+      ids.length > 8
+        ? (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more')
+        : '';
     return '• ' + label + ' (' + ids.length + '): ' + shown + more;
   });
 }
@@ -434,7 +437,9 @@ export function formatLockdownApplied(
   const skippedCount = skippedChannelCount(skipped);
   const inviteNote = invitePauseError
     ? spanish
-      ? '\nNo se pudieron pausar las invitaciones (' + invitePauseError + '); el bloqueo de canales sí está activo.'
+      ? '\nNo se pudieron pausar las invitaciones (' +
+        invitePauseError +
+        '); el bloqueo de canales sí está activo.'
       : '\nInvites could not be paused (' + invitePauseError + '); the channel lockdown is active.'
     : invitesWereDisabled
       ? spanish
@@ -445,7 +450,11 @@ export function formatLockdownApplied(
         : '\nInvites are paused until the lockdown ends.';
   return [
     spanish
-      ? 'Lockdown activado durante ' + minutes + ' minutos. Bloqueados: ' + blockedCount + ' canal(es).'
+      ? 'Lockdown activado durante ' +
+        minutes +
+        ' minutos. Bloqueados: ' +
+        blockedCount +
+        ' canal(es).'
       : 'Lockdown enabled for ' + minutes + ' minutes. Blocked: ' + blockedCount + ' channel(s).',
     spanish
       ? 'Omitidos: ' + skippedCount + ' canal(es).'
@@ -481,7 +490,8 @@ export function formatLockdownPermissionDenied(spanish: boolean): string {
 
 export function formatLockdownPreviewStale(spanish: boolean): string {
   return spanish
-    ? 'Los permisos de los canales han cambiado desde la vista previa. Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
+    ? 'Los permisos de los canales han cambiado desde la vista previa. ' +
+      'Vuelve a ejecutar /lockdown on. No se ha cambiado nada.'
     : 'Channel permissions changed after the preview. Run /lockdown on again. Nothing was changed.';
 }
 
