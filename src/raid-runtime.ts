@@ -727,7 +727,7 @@ async function finishManualLockdown(
       guild,
       await getRaidSettings(guild.id),
       'Hexguard · Raid lockdown enabled',
-      'A moderator (<@' + actorId + '>) enabled a temporary lockdown.\\n' + content,
+      'A moderator (<@' + actorId + '>) enabled a temporary lockdown.\n' + content,
     );
   } catch (error) {
     console.warn('Lockdown log could not be sent:', error);
