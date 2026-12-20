@@ -72,7 +72,7 @@ describe('webhook trust', () => {
     const finding = configurationCoverage.run(guild).find((item) => item.rule === 'webhooks');
     expect(finding?.severity).toBe('info');
     expect(localizeAuditFindings(finding ? [finding] : [], 'en')[0]?.items?.[0]).toContain(
-      '(created by owner)',
+      '(created by owner; @everyone can post here)',
     );
   });
 
