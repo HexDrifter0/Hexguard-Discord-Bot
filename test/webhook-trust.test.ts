@@ -39,6 +39,26 @@ describe('webhook trust', () => {
     ).toBe(false);
   });
 
+  it('labels unknown creators and channels where @everyone can post', () => {
+    const guild = messyGuild();
+    guild.webhookCount = 2;
+    guild.webhooks = [
+      { name: 'Unknown webhook', everyoneCanSend: false },
+      {
+        name: 'Public member webhook',
+        creatorId: '2',
+        creatorName: 'member',
+        creatorIsBot: false,
+        everyoneCanSend: true,
+      },
+    ];
+
+    const finding = configurationCoverage.run(guild).find((item) => item.rule === 'webhooks');
+    const items = localizeAuditFindings(finding ? [finding] : [], 'en')[0]?.items ?? [];
+    expect(items[0]).toContain('(unknown creator)');
+    expect(items[1]).toContain('(member-made; @everyone can post here)');
+  });
+
   it('does not count owner-created webhooks toward the untrusted critical threshold', () => {
     const guild = messyGuild();
     guild.webhookCount = 10;
