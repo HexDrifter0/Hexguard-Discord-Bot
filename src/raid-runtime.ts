@@ -504,18 +504,21 @@ export function formatLockdownActorOnly(spanish: boolean): string {
     : 'Only the moderator who enabled this lockdown can undo it.';
 }
 
+// prettier-ignore
 export function formatLockdownWrongActor(spanish: boolean): string {
   return spanish
     ? 'Esta vista previa pertenece a otro moderador.'
     : 'This preview belongs to another moderator.';
 }
 
+// prettier-ignore
 export function formatLockdownPermissionDenied(spanish: boolean): string {
   return spanish
     ? 'Necesitas Gestionar servidor para confirmar el bloqueo. No se ha cambiado nada.'
     : 'Manage Server is required to confirm the lockdown. Nothing was changed.';
 }
 
+// prettier-ignore
 export function formatLockdownPreviewStale(spanish: boolean): string {
   if (spanish) {
     return (
