@@ -50,41 +50,43 @@ export function buildAuditPages(
 ): EmbedBuilder[] {
   const counts = { critical: 0, warning: 0, info: 0, ok: 0 };
   for (const finding of result.findings) counts[finding.severity]++;
+  const severityRank: Record<Finding['severity'], number> = {
+    critical: 0,
+    warning: 1,
+    info: 2,
+    ok: 3,
+  };
+  const priority = result.findings
+    .filter((finding) => finding.severity !== 'ok')
+    .sort((a, b) => severityRank[a.severity] - severityRank[b.severity]);
+  const topIssues = priority.slice(0, 5).map((finding) => {
+    const fix = finding.fixHint ? ' — ' + finding.fixHint.replace(/\s+/g, ' ').slice(0, 105) : '';
+    return severityEmoji(finding.severity) + ' ' + finding.title.slice(0, 105) + fix;
+  });
+  const summaryDescription =
+    scoreEmoji(result.score) +
+    (spanish ? ' **Nota: ' : ' **Score: ') +
+    result.score +
+    '/100**\n' +
+    (spanish ? 'Solo lectura: no se ha cambiado nada.' : 'Read-only: no changes have been made.') +
+    '\n\n' +
+    (spanish ? '**Prioridades**' : '**Top issues**') +
+    (topIssues.length
+      ? '\n' + topIssues.join('\n')
+      : '\n' + (spanish ? 'Sin problemas detectados.' : 'No issues detected.'));
   const summary = makeEmbed(
     emoji('audit') + (spanish ? ' Auditoría: ' : ' Audit: ') + name,
-    scoreEmoji(result.score) +
-      (spanish ? ' **Nota: ' : ' **Score: ') +
-      result.score +
-      '/100**\n' +
-      (spanish ? 'Solo lectura: no se ha cambiado nada.' : 'Read-only: no changes have been made.'),
+    summaryDescription.slice(0, 4000),
     result.score >= 80 ? 0x2ecc71 : result.score >= 50 ? 0xf1c40f : 0xe74c3c,
   );
-  summary.addFields(
-    {
-      name: spanish ? 'Críticos' : 'Critical',
-      value: emoji('critical') + ' ' + counts.critical,
-      inline: true,
-    },
-    {
-      name: spanish ? 'Avisos' : 'Warnings',
-      value: emoji('warning') + ' ' + counts.warning,
-      inline: true,
-    },
-    {
-      name: spanish ? 'Información' : 'Info',
-      value: emoji('info') + ' ' + counts.info,
-      inline: true,
-    },
-    { name: spanish ? 'Correctos' : 'OK', value: emoji('ok') + ' ' + counts.ok, inline: true },
-  );
-  for (const category of CATEGORY_ORDER) {
-    const count = result.findings.filter((f) => f.category === category).length;
-    summary.addFields({
-      name: categoryName(category, spanish),
-      value: String(count),
-      inline: true,
-    });
-  }
+  summary.addFields({
+    name: spanish ? 'Resumen' : 'Summary',
+    value:
+      emoji('critical') + ' ' + counts.critical + ' · ' +
+      emoji('warning') + ' ' + counts.warning + ' · ' +
+      emoji('info') + ' ' + counts.info + ' · ' +
+      emoji('ok') + ' ' + counts.ok,
+  });
   const pages: EmbedBuilder[] = [summary];
   for (const category of CATEGORY_ORDER) {
     const findings = result.findings.filter((f) => f.category === category);
@@ -111,22 +113,32 @@ export function buildAuditPages(
       fields = 0;
       chars = 0;
     };
-    for (const finding of findings) {
-      const value = detail(finding);
-      const chunks = value.match(/[\s\S]{1,1000}/g) ?? ['—'];
-      for (let index = 0; index < chunks.length; index++) {
-        const label =
-          severityEmoji(finding.severity) +
-          ' [' +
-          severityName(finding.severity, spanish) +
-          '] ' +
-          finding.title +
-          (index ? ' · ' + (spanish ? 'continuación' : 'continued') : '');
-        if (fields >= 25 || chars + label.length + chunks[index].length > 5700) pushPage();
-        page.addFields({ name: label.slice(0, 256), value: chunks[index] || '—' });
-        fields++;
-        chars += label.length + chunks[index].length;
-      }
+    const visibleFindings = findings.slice(0, 5);
+    for (const finding of visibleFindings) {
+      const evidence = (finding.detail ?? '').replace(/\s+/g, ' ').trim().slice(0, 180);
+      const fix = finding.fixHint
+        ? (spanish ? 'Arreglo: ' : 'Fix: ') + finding.fixHint.replace(/\s+/g, ' ').slice(0, 150)
+        : '';
+      const itemLines = (finding.items ?? []).slice(0, 5).map((item) => item.slice(0, 110));
+      if ((finding.items?.length ?? 0) > 5)
+        itemLines.push('+' + (finding.items!.length - 5) + (spanish ? ' más' : ' more'));
+      const value = [evidence, fix, ...itemLines].filter(Boolean).join('\n').slice(0, 900) || '—';
+      const label =
+        severityEmoji(finding.severity) +
+        ' [' +
+        severityName(finding.severity, spanish) +
+        '] ' +
+        finding.title.slice(0, 190);
+      if (fields >= 25 || chars + label.length + value.length > 5700) pushPage();
+      page.addFields({ name: label.slice(0, 256), value });
+      fields++;
+      chars += label.length + value.length;
+    }
+    if (findings.length > 5) {
+      page.addFields({
+        name: spanish ? 'Hallazgos adicionales' : 'Additional findings',
+        value: '+' + (findings.length - 5) + (spanish ? ' más en esta categoría.' : ' more in this category.'),
+      });
     }
     pages.push(page);
   }
