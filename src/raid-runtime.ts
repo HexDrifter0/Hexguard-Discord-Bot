@@ -462,7 +462,7 @@ async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<Lockdo
   const channels = await guild.channels.fetch();
   const settings = await getRaidSettings(guild.id);
   const keepOpen = new Set(
-    [settings.logChannelId ?? guild.systemChannelId].filter((id): id is string => Boolean(id)),
+    [settings.logChannelId, guild.systemChannelId].filter((id): id is string => Boolean(id)),
   );
   const snapshots: RaidOverwriteSnapshot[] = [];
   const skipped: LockdownSkippedChannel[] = [];
@@ -493,7 +493,7 @@ async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<Lockdo
       [PermissionFlagsBits.SendMessages, 'missing-send-messages'],
     ];
     const missing = required.filter(([permission]) => !permissions?.has(permission));
-    if (missing.length) {
+    if (missing.length || !canLockChannel(permissions)) {
       for (const [, reason] of missing)
         skipped.push({ channelId: channel.id, reason });
       continue;
@@ -526,8 +526,11 @@ async function applyLockdown(
   expectedPlan?: LockdownPlan,
 ): Promise<AppliedLockdown> {
   const existing = await getActiveRaidLockdown(guild.id);
-  if (existing && !isLockdownExpired(existing.expiresAt))
+  if (existing && !isLockdownExpired(existing.expiresAt)) {
+    if (expectedPlan)
+      throw new Error('A lockdown became active after the preview. Preview the lockdown again.');
     return { ...existing, skippedChannelIds: [], skippedChannels: [], invitePauseError: null };
+  }
   if (existing) await restoreLockdown(guild, 'expired-before-relock');
   const bot = guild.members.me ?? (await guild.members.fetchMe());
   // Manage Server is optional: without it the channel lockdown still applies and the
