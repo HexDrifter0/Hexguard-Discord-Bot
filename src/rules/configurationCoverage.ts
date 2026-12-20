@@ -64,6 +64,7 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
           : '',
       w.everyoneCanSend === true ? 'everyone-can-post' : '',
     ].filter(Boolean);
+    if (!reasons.length && !ownerMade && !trusted) reasons.push('unknown-creator');
     const label = ownerMade
       ? ' [created-by-owner]'
       : !trusted
