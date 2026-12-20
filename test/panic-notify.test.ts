@@ -18,8 +18,9 @@ describe('panic notifications', () => {
     expect(t).toContain('**Restorable:**');
     expect(t).toContain('**Not restored automatically:**');
     expect(t).toContain('60 min');
-    expect(t).toMatch(/roles \(not live-tested/);
-    expect(t).toMatch(/owner or a trusted admin/);
+    expect(t).toContain('restoration not yet tested');
+    expect(t).toContain('newly added bots and webhooks');
+    expect(t).toContain('only the server owner or a trusted admin can restore or undo');
   });
   it('report text reflects lockdown state', () => {
     const r = buildPanicReportText(
@@ -28,6 +29,7 @@ describe('panic notifications', () => {
       { active: true, channels: 4, expiresAt: 'x' },
     );
     expect(r).toContain('active in 4 channels');
+    expect(r).toContain('use `/lockdown off` to lift the lockdown early');
     expect(
       buildPanicReportText(
         panicPolicy('S3', 'raid'),
