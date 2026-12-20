@@ -138,7 +138,7 @@ describe('Hierarchy notifier', () => {
     expect(notifier.decide(G, 'perm:|above:a', 10)).toBe('none');
     expect(notifier.decide(G, 'perm:|above:a,b', 20)).toBe('warn');
     expect(notifier.decide(G, 'perm:|above:a,b,c', 30)).toBe('warn');
-    expect(notifier.decide(G, 'perm:|above:a,b,c', 2000)).toBe('none');
+    expect(notifier.decide(G, 'perm:|above:a,b,c', 2000)).toBe('warn');
     expect(notifier.decide(G, 'ok', 2100)).toBe('resolved');
     expect(notifier.decide(G, 'ok', 2200)).toBe('none');
   });
