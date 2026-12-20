@@ -87,7 +87,7 @@ function classifyWebhooks(g: GuildSnapshot, now = Date.now()): Finding {
       category: 'webhooks',
       title: `${list.length} webhook(s) de confianza`,
       detail:
-        'Creados por el propietario, Hexguard o una integración, y publican en canales donde @everyone no puede escribir.',
+        'Los webhooks del propietario y Hexguard son de confianza; los bots verificados requieren un canal donde @everyone no pueda publicar.',
       items,
     };
   const recentByMember = untrusted.some(
