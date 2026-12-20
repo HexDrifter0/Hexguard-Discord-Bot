@@ -1,5 +1,6 @@
 import { AuditLogEvent } from 'discord.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { emptyCaseHistoryMessage } from '../src/reply.js';
 import {
   attributeBotAction,
   checkModeration,
