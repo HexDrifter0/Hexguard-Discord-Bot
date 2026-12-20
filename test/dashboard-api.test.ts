@@ -722,7 +722,6 @@ describe('Ghost Ping settings persistence', () => {
   });
 });
 
-
 describe('compressed snapshot listing', () => {
   it('decodes compressed rows returned by listGuildSnapshots', async () => {
     const snapshot = {
