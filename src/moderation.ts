@@ -749,5 +749,3 @@ async function handleModRoles(i: ChatInputCommandInteraction, guild: Guild, es: 
           (es ? '> no era un rol de mod.' : "> wasn't a mod role."),
   );
 }
-
-
