@@ -837,7 +837,7 @@ export async function handlePlaybookButton(i: ButtonInteraction) {
       });
       return;
     }
-    const requiredSteps = buildPlaybookPlan(entry.key, entry.snapshot.invitePauseAvailable);
+    const requiredSteps = buildPlaybookPlan(entry.key);
     if (
       (requiredSteps.includes('lockdown') &&
         (!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels) ||
