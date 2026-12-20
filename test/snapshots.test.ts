@@ -157,7 +157,8 @@ describe('snapshot size errors', () => {
 
   it('formats oversized snapshots in Spanish', () => {
     expect(formatSnapshotTooLargeError(error, 'es-ES')).toBe(
-      'El snapshot ocupa 30 KiB; el límite por snapshot es 256 KiB. No se ha guardado una captura parcial.',
+      'El snapshot ocupa 30 KiB; el límite por snapshot es ' +
+        '256 KiB. No se ha guardado una captura parcial.',
     );
   });
 });
