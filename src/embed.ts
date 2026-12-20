@@ -2,6 +2,7 @@ import { EmbedBuilder } from 'discord.js';
 import type { AuditResult } from './audit.js';
 import type { AuditCategory, Finding } from './types.js';
 import { emoji } from './emojis.js';
+import { truncateAuditText } from './audit-localization.js';
 const CATEGORY_ORDER: AuditCategory[] = ['roles', 'channels', 'settings', 'bots', 'webhooks'];
 const categoryName = (category: AuditCategory, es: boolean) =>
   ({
@@ -78,7 +79,7 @@ export function buildAuditPages(
       : '\n' + (spanish ? 'Sin problemas detectados.' : 'No issues detected.'));
   const summary = makeEmbed(
     emoji('audit') + (spanish ? ' Auditoría: ' : ' Audit: ') + name,
-    summaryDescription.slice(0, 4000),
+    truncateAuditText(summaryDescription, 4000),
     result.score >= 80 ? 0x2ecc71 : result.score >= 50 ? 0xf1c40f : 0xe74c3c,
   );
   summary.addFields({
