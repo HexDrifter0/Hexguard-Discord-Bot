@@ -28,16 +28,15 @@ export function formatRaidStatus(
 ): string {
   const yes = spanish ? 'Activado' : 'On';
   const no = spanish ? 'Desactivado' : 'Off';
+  const actionLabels = spanish
+    ? { timeout: 'Aislar temporalmente', alertOnly: 'Solo alertas' }
+    : { timeout: 'Timeout', alertOnly: 'Alert only' };
   const action =
-    settings.newAccountAction === 'timeout'
-      ? spanish
-        ? 'Aislar temporalmente'
-        : 'Timeout'
-      : spanish
-        ? 'Solo alertas'
-        : 'Alert only';
+    settings.newAccountAction === 'timeout' ? actionLabels.timeout : actionLabels.alertOnly;
   let logChannel = spanish ? 'Sin configurar' : 'Not set';
-  if (settings.logChannelId) logChannel = '<#' + settings.logChannelId + '>';
+  if (settings.logChannelId) {
+    logChannel = '<#' + settings.logChannelId + '>';
+  }
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
   let lockdown = spanish ? 'Inactivo' : 'Inactive';
   if (Number.isFinite(until)) {
