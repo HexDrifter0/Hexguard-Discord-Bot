@@ -107,7 +107,9 @@ export function truncateAuditItem(item: string, maxLength: number): string {
   const available = Math.max(1, maxLength - reason.length - 1);
   const candidate = base.slice(0, available + 1);
   const boundary = candidate.lastIndexOf(' ');
-  const shortened = (boundary > 0 ? candidate.slice(0, boundary) : base.slice(0, available)).trimEnd();
+  const shortened = (
+    boundary > 0 ? candidate.slice(0, boundary) : base.slice(0, available)
+  ).trimEnd();
   return shortened + '…' + reason;
 }
 
