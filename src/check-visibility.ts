@@ -55,7 +55,9 @@ const spanishPermissionNames: Record<string, string> = {
 };
 
 const englishOverrides: Record<string, string> = {
+  ManageGuildExpressions: 'Manage Expressions',
   ManageEmojisAndStickers: 'Manage Emojis and Stickers',
+  CreateGuildExpressions: 'Create Expressions',
 };
 
 export function humanizePermissionName(name: string, spanish: boolean): string {
