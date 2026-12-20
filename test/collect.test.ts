@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Collection, PermissionsBitField, type Guild } from 'discord.js';
+import { ChannelType, Collection, PermissionsBitField, type Guild } from 'discord.js';
 import { collect, everyoneCanSend } from '../src/collect.js';
 function mockGuild(id: string, failMembers = false) {
   const empty = () => new Collection<string, never>();
@@ -79,8 +79,8 @@ describe('everyoneCanSend', () => {
       PermissionsBitField.Flags.SendMessagesInThreads,
       PermissionsBitField.Flags.CreatePublicThreads,
     ]);
-    expect(everyoneCanSend(viewAndThreads, 15)).toBe(true);
-    expect(everyoneCanSend(viewAndCreate, 16)).toBe(true);
-    expect(everyoneCanSend(noView, 15)).toBe(false);
+    expect(everyoneCanSend(viewAndThreads, ChannelType.GuildForum)).toBe(true);
+    expect(everyoneCanSend(viewAndCreate, ChannelType.GuildMedia)).toBe(true);
+    expect(everyoneCanSend(noView, ChannelType.GuildForum)).toBe(false);
   });
 });
