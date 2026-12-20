@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { drillConfirmationButtons, handleDrillCommand } from '../src/drill.js';
+import { drillConfirmationButtons, handleDrillCommand, markDrillCompleted } from '../src/drill.js';
 
 describe('/drill confirmation', () => {
   it('provides localized confirm and cancel controls scoped to the interaction', () => {
@@ -112,6 +112,45 @@ describe('/drill confirmation', () => {
     expect(timeoutMessage.edit).toHaveBeenCalledWith(
       expect.objectContaining({ content: '[DRILL] Confirmation expired. No channel was changed.' }),
     );
+  });
+
+  it('rechecks cooldown when the owner confirms a pending drill', async () => {
+    const handlers: Record<string, (...args: any[]) => unknown> = {};
+    const collector = {
+      on: vi.fn((event: string, handler: (...args: any[]) => unknown) => {
+        handlers[event] = handler;
+      }),
+      stop: vi.fn(),
+    };
+    const message = { createMessageComponentCollector: vi.fn(() => collector) };
+    const guildId = 'guild-cooldown-recheck';
+    const i = {
+      commandName: 'drill',
+      id: 'interaction-cooldown',
+      guild: {
+        id: guildId,
+        ownerId: 'owner-1',
+        members: { me: { permissions: { has: () => true } } },
+      },
+      user: { id: 'owner-1' },
+      locale: 'en-US',
+      editReply: vi.fn(async () => message),
+    };
+
+    await expect(handleDrillCommand(i as never)).resolves.toBe(true);
+    markDrillCompleted(guildId, 'owner-1');
+    const confirm = {
+      user: { id: 'owner-1' },
+      customId: 'drill-confirm:' + guildId + ':interaction-cooldown:confirm',
+      update: vi.fn(),
+      deferUpdate: vi.fn(),
+    };
+    await handlers.collect(confirm);
+    expect(confirm.update).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'The drill cooldown is still active.' }),
+    );
+    expect(confirm.deferUpdate).not.toHaveBeenCalled();
+    expect(collector.stop).toHaveBeenCalledWith('unavailable');
   });
 
   it('disables both controls after the confirmation expires', () => {
