@@ -12,6 +12,8 @@ describe('audit pagination', () => {
     const pages = buildAuditPages('Pagination fixture', { score: 62, findings });
     expect(pages.length).toBeGreaterThan(2);
     expect(pages[0].data.title).toContain('Pagination fixture');
+    expect(pages[0].data.description).toContain('Top issues');
+    expect(pages[1].data.fields?.some((field) => field.name === 'Additional findings')).toBe(true);
     expect(pages[0].data.fields?.some((field) => field.name === 'Critical')).toBe(true);
     const titles = pages
       .slice(1)
