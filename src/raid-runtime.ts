@@ -565,8 +565,7 @@ async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<Lockdo
     ];
     const missing = required.filter(([permission]) => !permissions?.has(permission));
     if (missing.length || !canLockChannel(permissions)) {
-      for (const [, reason] of missing)
-        skipped.push({ channelId: channel.id, reason });
+      for (const [, reason] of missing) skipped.push({ channelId: channel.id, reason });
       continue;
     }
     snapshots.push({
