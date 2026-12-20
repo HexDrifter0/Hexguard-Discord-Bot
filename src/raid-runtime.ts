@@ -29,6 +29,7 @@ import {
   MessageFlags,
   type ButtonInteraction,
 } from 'discord.js';
+import { INVITE_LINKS } from './invite-permissions.js';
 import {
   accountAgeDays,
   isBelowMinimumAccountAge,
@@ -480,10 +481,14 @@ export function formatLockdownApplied(
       spanish
         ? '\nNo se pudieron pausar las invitaciones (' +
             invitePauseError +
-            '); el bloqueo de canales sí está activo.'
+            '); el bloqueo de canales sí está activo. ¿Lo quieres? Vuelve a invitar con el enlace Full (solo añade Gestionar servidor): [Full invite](' +
+            INVITE_LINKS.full +
+            ')'
         : '\nInvites could not be paused (' +
             invitePauseError +
-            '); the channel lockdown is active.',
+            '); the channel lockdown is active. Want this? Re-invite with the Full link (adds only Manage Server): [Full invite](' +
+            INVITE_LINKS.full +
+            ')',
     );
   } else if (invitesWereDisabled) {
     lines.push(
