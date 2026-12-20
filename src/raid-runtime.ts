@@ -405,26 +405,36 @@ const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
 };
 
-// prettier-ignore
 function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
   const groups = new Map<LockdownSkipReason, string[]>();
+// prettier-ignore
   for (const item of skipped) {
+// prettier-ignore
     const ids = groups.get(item.reason) ?? [];
     ids.push(item.channelId);
     groups.set(item.reason, ids);
   }
 
+// prettier-ignore
   const lines: string[] = [];
+// prettier-ignore
   for (const [reason, ids] of groups) {
+// prettier-ignore
     const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
+// prettier-ignore
     const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
+// prettier-ignore
     let suffix = '';
+// prettier-ignore
     if (ids.length > 8) {
+// prettier-ignore
       const remaining = ids.length - 8;
+// prettier-ignore
       suffix = (spanish ? ' y ' : ' and ') + remaining + (spanish ? ' más' : ' more');
     }
     lines.push('• ' + label + ' (' + ids.length + '): ' + shown + suffix);
   }
+// prettier-ignore
   return lines;
 }
 
