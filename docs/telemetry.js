@@ -31,7 +31,7 @@
 
   loadScript('https://browser.sentry-cdn.com/8.55.0/bundle.tracing.min.js', () => {
     if (!window.Sentry) return;
-    const telemetryScript = document.currentScript;
+    const telemetryScript = document.querySelector('script[src*="telemetry.js"]');
     const releaseVersion = telemetryScript
       ? new URL(telemetryScript.src, window.location.href).searchParams.get('v')
       : null;
