@@ -18,7 +18,7 @@ export function buildPanicActivationText(policy: PanicPolicy, event: PanicEvent)
   const lines = [
     '**Level:** ' + policy.level + ' · ' + event.threat,
     '**What happened:** ' + event.summary,
-    '**Already done (automatic):** ' + policy.containment.join('; '),
+    '**Automatic containment:** ' + policy.containment.join('; '),
     '**Lockdown:** ' +
       (policy.lockdown === 'none'
         ? 'none'
@@ -28,7 +28,7 @@ export function buildPanicActivationText(policy: PanicPolicy, event: PanicEvent)
           ' min (exact previous permissions)'),
     '**Check now:** audit log, roles with dangerous permissions, new bots and webhooks.',
     '**Detailed report:** in about ' + policy.analysisMinutes + ' min.',
-    '**Can be restored:** deleted channels (with their overrides). **Not automatic:** roles (not live-tested yet), deleted messages, bans made by others.',
+    '**Restorable:** deleted channels (with their permission overrides). **Not restored automatically:** roles (not live-tested yet), deleted messages, or bans made by others.',
     '**Restore/undo:** server owner or a trusted admin only.',
   ];
   if (event.caseNumber) lines.unshift('**Case:** #' + event.caseNumber);
@@ -47,12 +47,12 @@ export function buildPanicReportText(
       event.threat +
       (event.caseNumber ? ' · case #' + event.caseNumber : ''),
     '**Summary:** ' + event.summary,
-    '**Containment applied:** ' + policy.containment.join('; '),
+    '**Containment:** ' + policy.containment.join('; '),
     '**Lockdown:** ' +
       (lockdown.active
-        ? 'active on ' +
+        ? 'active in ' +
           (lockdown.channels ?? 0) +
-          ' channel(s) until ' +
+          ' channels until ' +
           (lockdown.expiresAt ?? '?')
         : 'not active'),
     '**Next steps:** review the incident report in this channel or the dashboard; apply restore or undo if needed; `/lockdown off` to lift early.',
