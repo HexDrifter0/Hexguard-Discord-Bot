@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatLockdownAlreadyActive,
+  formatLockdownActorOnly,
+  formatLockdownApplyFailure,
   formatLockdownApplied,
   formatLockdownCancelled,
+  formatLockdownPermissionDenied,
+  formatLockdownPreviewStale,
   formatLockdownExpired,
   formatLockdownPreview,
   formatLockdownUndo,
+  formatLockdownUndoFailure,
+  formatLockdownWrongActor,
+  lockdownButtonLabels,
 } from '../src/raid-runtime.js';
 
 const plan = {
@@ -15,6 +23,7 @@ const plan = {
   skipped: [
     { channelId: '200', reason: 'already-blocked' as const },
     { channelId: '201', reason: 'missing-manage-roles' as const },
+    { channelId: '201', reason: 'missing-manage-channels' as const },
     { channelId: '202', reason: 'unsupported-type' as const },
   ],
 };
@@ -27,12 +36,14 @@ describe('manual lockdown preview wording', () => {
     expect(en).toContain('Will skip: 3 channel(s).');
     expect(en).toContain('Already blocked (1): <#200>');
     expect(en).toContain('Missing Manage Roles (1): <#201>');
+    expect(en).toContain('Missing Manage Channels (1): <#201>');
     expect(en).toContain('Unsupported channel type (1): <#202>');
     expect(en).toContain('Confirm within 60 seconds. Nothing has been changed yet.');
     expect(es).toContain('Se bloquearán: 2 canal(es).');
     expect(es).toContain('Se omitirán: 3 canal(es).');
     expect(es).toContain('Ya bloqueado (1): <#200>');
     expect(es).toContain('Falta Gestionar roles (1): <#201>');
+    expect(es).toContain('Falta Gestionar canales (1): <#201>');
     expect(es).toContain('Tipo de canal no compatible (1): <#202>');
     expect(es).toContain('Confirma en un máximo de 60 segundos. Todavía no se ha cambiado nada.');
   });
@@ -57,6 +68,25 @@ describe('manual lockdown preview wording', () => {
     expect(es).toContain('Ya bloqueado (1)');
     expect(es).toContain('Falta Gestionar roles (1)');
     expect(es).toContain('Las invitaciones están pausadas hasta que termine el bloqueo.');
+  });
+
+  it('localizes every preview action and revalidation message in both languages', () => {
+    expect(lockdownButtonLabels(false)).toEqual({ confirm: 'Confirm lockdown', cancel: 'Cancel', undo: 'Undo' });
+    expect(lockdownButtonLabels(true)).toEqual({ confirm: 'Confirmar bloqueo', cancel: 'Cancelar', undo: 'Deshacer' });
+    expect(formatLockdownAlreadyActive(false)).toBe('A lockdown is already active in this server.');
+    expect(formatLockdownAlreadyActive(true)).toBe('Ya hay un lockdown activo en este servidor.');
+    expect(formatLockdownActorOnly(false)).toContain('Only the moderator');
+    expect(formatLockdownActorOnly(true)).toContain('Solo quien activó');
+    expect(formatLockdownWrongActor(false)).toContain('belongs to another moderator');
+    expect(formatLockdownWrongActor(true)).toContain('pertenece a otro moderador');
+    expect(formatLockdownPermissionDenied(false)).toContain('Manage Server is required');
+    expect(formatLockdownPermissionDenied(true)).toContain('Necesitas Gestionar servidor');
+    expect(formatLockdownPreviewStale(false)).toContain('Channel permissions changed after the preview');
+    expect(formatLockdownPreviewStale(true)).toContain('Los permisos de los canales han cambiado');
+    expect(formatLockdownApplyFailure(new Error('failed'), false)).toContain('Could not apply the lockdown: failed');
+    expect(formatLockdownApplyFailure(new Error('falló'), true)).toContain('No se pudo aplicar el bloqueo: falló');
+    expect(formatLockdownUndoFailure(new Error('failed'), false)).toContain('Could not undo the lockdown: failed');
+    expect(formatLockdownUndoFailure(new Error('falló'), true)).toContain('No se pudo deshacer el bloqueo: falló');
   });
 
   it('localizes the Undo result in both languages', () => {
