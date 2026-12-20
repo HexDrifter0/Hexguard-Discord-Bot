@@ -26,3 +26,10 @@ export const replyOk = send('ok');
 export const replyWarn = send('warning');
 export const replyError = send('no');
 export const replyInfo = send('info');
+
+/** Locale-aware success text for /report export. */
+export function auditReportExportMessage(locale: string): string {
+  return isSpanishLocale(locale)
+    ? 'Informe de auditoría exportado. Solo contiene datos de configuración.'
+    : 'Audit report exported. It contains configuration data only.';
+}
