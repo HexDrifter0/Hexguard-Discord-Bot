@@ -138,6 +138,12 @@ export function commandCooldownKey(guildId: string, userId: string, commandName:
   return guildId + ':' + userId + ':' + commandName;
 }
 
+export function formatCommandCooldownMessage(retryAt: number, spanish: boolean): string {
+  return spanish
+    ? 'Este comando estará disponible <t:' + retryAt + ':R>.'
+    : 'This command will be available <t:' + retryAt + ':R>.';
+}
+
 export class CommandCooldowns {
   private readonly lastUse = new Map<string, number>();
 
