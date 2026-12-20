@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Collection, type Guild } from 'discord.js';
-import { collect } from '../src/collect.js';
+import { Collection, PermissionsBitField, type Guild } from 'discord.js';
+import { collect, everyoneCanSend } from '../src/collect.js';
 function mockGuild(id: string, failMembers = false) {
   const empty = () => new Collection<string, never>();
   const membersFetch = vi.fn(async () => {
@@ -50,5 +50,19 @@ describe('collect cache and cooldown', () => {
     await expect(collect(guild, false)).rejects.toThrow('cooldown');
     expect(membersFetch).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe('everyoneCanSend', () => {
+  it('requires both ViewChannel and SendMessages', () => {
+    const sendOnly = new PermissionsBitField(PermissionsBitField.Flags.SendMessages);
+    const both = new PermissionsBitField([
+      PermissionsBitField.Flags.ViewChannel,
+      PermissionsBitField.Flags.SendMessages,
+    ]);
+
+    expect(everyoneCanSend(sendOnly)).toBe(false);
+    expect(everyoneCanSend(both)).toBe(true);
+    expect(everyoneCanSend(null)).toBeUndefined();
   });
 });
