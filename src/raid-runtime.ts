@@ -887,87 +887,47 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       return true;
     }
     if (i.options.getSubcommand() === 'on') {
+      const active = await getActiveRaidLockdown(guild.id);
+      if (active && !isLockdownExpired(active.expiresAt)) {
+        await i.editReply(
+          es ? 'Ya hay un lockdown activo en este servidor.' : 'A lockdown is already active in this server.',
+        );
+        return true;
+      }
       const levelOption = i.options.getString('level');
       const level = isPanicLevel(levelOption) ? levelOption : null;
       const minutes = level ? panicPolicy(level, 'other').revertMinutes : LOCKDOWN_MS / 60000;
-      const record = await applyLockdown(guild, i.user.id, Math.max(15, minutes) * 60_000);
-      scheduleUnlock(i.client, record);
-      await recordDashboardChange(
-        guild.id,
-        { id: i.user.id, username: i.user.username },
-        'raid.lockdown.enabled',
-        'Raid lockdown enabled',
-        { expiresAt: record.expiresAt, channels: record.overwrites.length },
+      const durationMs = Math.max(15, minutes) * 60_000;
+      const bot = guild.members.me ?? (await guild.members.fetchMe());
+      if (!bot.permissions.has(PermissionFlagsBits.ManageChannels))
+        throw new Error('Hexguard needs Manage Channels to apply a reversible lockdown.');
+      const plan = await buildLockdownPlan(guild, bot);
+      const now = Date.now();
+      for (const [token, pending] of pendingLockdownPreviews)
+        if (now - pending.createdAt > LOCKDOWN_PREVIEW_TTL_MS)
+          pendingLockdownPreviews.delete(token);
+      pendingLockdownPreviews.set(i.id, {
+        guildId: guild.id,
+        actorId: i.user.id,
+        durationMs,
+        createdAt: now,
+        plan,
+      });
+      const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId('lockdown:confirm:' + i.id)
+          .setLabel(es ? 'Confirmar bloqueo' : 'Confirm lockdown')
+          .setStyle(ButtonStyle.Danger)
+          .setDisabled(plan.snapshots.length === 0),
+        new ButtonBuilder()
+          .setCustomId('lockdown:cancel:' + i.id)
+          .setLabel(es ? 'Cancelar' : 'Cancel')
+          .setStyle(ButtonStyle.Secondary),
       );
-      const skipped = 'skippedChannelIds' in record ? record.skippedChannelIds : [];
-      const inviteNote =
-        'invitePauseError' in record && record.invitePauseError
-          ? es
-            ? '\n' +
-              emoji('warning') +
-              ' No se pudieron pausar las invitaciones (' +
-              record.invitePauseError +
-              '); el bloqueo de canales sí está activo.'
-            : '\n' +
-              emoji('warning') +
-              ' Invites could not be paused (' +
-              record.invitePauseError +
-              '); the channel lockdown is active.'
-          : record.invitesWereDisabled
-            ? es
-              ? '\n' + emoji('ok') + ' Las invitaciones ya estaban pausadas.'
-              : '\n' + emoji('ok') + ' Invites were already paused.'
-            : es
-              ? '\n' + emoji('ok') + ' Invitaciones pausadas hasta que termine el bloqueo.'
-              : '\n' + emoji('ok') + ' Invites paused until the lockdown ends.';
-      const skippedNote = skipped.length
-        ? (es
-            ? '\n' +
-              emoji('warning') +
-              ' Omitidos ' +
-              skipped.length +
-              ' canal(es) donde Hexguard no tiene acceso o permisos (Ver canal, Gestionar canales/roles, Enviar mensajes): '
-            : '\n' +
-              emoji('warning') +
-              ' Skipped ' +
-              skipped.length +
-              ' channel(s) Hexguard cannot access or manage (View Channel, Manage Channels/Roles, Send Messages): ') +
-          skipped
-            .slice(0, 10)
-            .map((id) => '<#' + id + '>')
-            .join(', ')
-        : '';
-      await sendLog(
-        guild,
-        await getRaidSettings(guild.id),
-        'Hexguard · Raid lockdown enabled',
-        'A moderator (<@' +
-          i.user.id +
-          '>) enabled a temporary 30-minute lockdown. Writing is blocked in ' +
-          record.overwrites.length +
-          ' channel(s). ' +
-          ('invitePauseError' in record && record.invitePauseError
-            ? 'Invites could NOT be paused: ' + record.invitePauseError + '.'
-            : record.invitesWereDisabled
-              ? 'Invites were already paused.'
-              : 'Invites are paused until the lockdown ends.') +
-          (skipped.length
-            ? ' Skipped ' + skipped.length + ' channel(s) Hexguard cannot manage.'
-            : ''),
-      );
-      await i.editReply(
-        es
-          ? 'Lockdown activado durante 30 minutos (' +
-              record.overwrites.length +
-              ' canales). Se restaurarán los overwrites anteriores y el estado previo de las invitaciones.' +
-              skippedNote +
-              inviteNote
-          : 'Lockdown enabled for 30 minutes (' +
-              record.overwrites.length +
-              ' channels). Previous overwrites and invite state will be restored automatically.' +
-              skippedNote +
-              inviteNote,
-      );
+      await i.editReply({
+        content: formatLockdownPreview(plan, es),
+        components: [buttons],
+      });
       return true;
     }
     const restored = await restoreLockdown(guild, i.user.id);
