@@ -1,4 +1,5 @@
 import { PermissionFlagsBits } from 'discord.js';
+import { INVITE_LINKS } from '../src/invite-permissions.js';
 import { describe, expect, it } from 'vitest';
 import {
   buildSecurityStatus,
@@ -99,6 +100,8 @@ describe('/security status', () => {
     expect(spanish.score).toBe(100);
     expect(spanish.todos).toEqual([]);
     expect(spanish.lines.join(' ')).toContain('no concedido (opcional)');
+    expect(english.lines.join(' ')).toContain('[Full invite](' + INVITE_LINKS.full + ')');
+    expect(spanish.lines.join(' ')).toContain('[Invitación Full](' + INVITE_LINKS.full + ')');
   });
   it('registers a localized guild command', () => {
     const json = securityCommand.toJSON();

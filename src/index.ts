@@ -2797,8 +2797,13 @@ client.on(Events.InteractionCreate, async (i) => {
     const spanish = i.locale.toLowerCase().startsWith('es');
     const value = i.values[0] ?? 'overview';
     const category = isHelpCategory(value) ? value : 'overview';
+    const botMember = i.inCachedGuild()
+      ? (i.guild.members.me ?? (await i.guild.members.fetchMe()))
+      : null;
+    const needsFullInvite =
+      botMember !== null && !botMember.permissions.has(PermissionFlagsBits.ManageGuild);
     await i.update({
-      embeds: [buildHelpEmbed(commands, spanish, category)],
+      embeds: [buildHelpEmbed(commands, spanish, category, needsFullInvite)],
       components: [buildHelpMenu(spanish, category)],
     });
     return;
@@ -3231,9 +3236,13 @@ client.on(Events.InteractionCreate, async (i) => {
       return;
     }
     if (commandName === 'help') {
+      const spanish = i.locale.toLowerCase().startsWith('es');
+      const botMember = i.guild?.members.me ?? (i.guild ? await i.guild.members.fetchMe() : null);
+      const needsFullInvite =
+        botMember !== null && !botMember.permissions.has(PermissionFlagsBits.ManageGuild);
       await i.editReply({
-        embeds: [buildHelpEmbed(commands, i.locale.toLowerCase().startsWith('es'))],
-        components: [buildHelpMenu(i.locale.toLowerCase().startsWith('es'))],
+        embeds: [buildHelpEmbed(commands, spanish, 'overview', needsFullInvite)],
+        components: [buildHelpMenu(spanish)],
       });
       return;
     }

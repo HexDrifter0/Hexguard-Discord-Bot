@@ -131,6 +131,7 @@ export function buildHelpEmbed(
   commands: CommandLike[],
   spanish = false,
   category: HelpCategory = 'overview',
+  showFullInvite = false,
 ): EmbedBuilder {
   const embed = new EmbedBuilder().setColor(0x172b3a).setFooter({
     text: spanish ? 'Soporte: ' + SUPPORT_URL : 'Support: ' + SUPPORT_URL,
@@ -158,6 +159,7 @@ export function buildHelpEmbed(
               ? 'Elige una categoría en el menú para ver cada comando y sus subcomandos.'
               : 'Pick a category in the menu to see every command and its subcommands.',
             ...lines,
+            ...(showFullInvite ? [fullInviteHint(spanish)] : []),
           ],
           spanish,
         ),
@@ -169,7 +171,12 @@ export function buildHelpEmbed(
     .map((command) => commandBlock(command, spanish));
   return embed
     .setTitle(emoji(info.emoji) + ' Hexguard · ' + (spanish ? info.es : info.en))
-    .setDescription(fit(blocks.length ? blocks : ['—'], spanish));
+    .setDescription(
+      fit(
+        [...(blocks.length ? blocks : ['—']), ...(showFullInvite ? [fullInviteHint(spanish)] : [])],
+        spanish,
+      ),
+    );
 }
 
 export function buildHelpMenu(

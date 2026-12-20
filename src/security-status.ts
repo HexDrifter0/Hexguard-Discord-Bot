@@ -13,6 +13,7 @@ import { getAutoBanEnabled } from './ban-evasion.js';
 import { listRestoreDelegates } from './restore-delegates.js';
 import { BUILD_INFO } from './build-info.js';
 import { emoji } from './emojis.js';
+import { fullInviteHint } from './invite-permissions.js';
 import { isSpanishLocale } from './reply.js';
 
 export const securityCommand = new SlashCommandBuilder()
@@ -110,6 +111,7 @@ export function buildSecurityStatus(s: StatusInput) {
           : 'not granted (optional)'),
     (s.spanish ? '**Roles con Administrator:** ' : '**Roles with Administrator:** ') +
       s.administratorRoles,
+    ...(s.manageServer ? [] : [fullInviteHint(s.spanish)]),
   ];
   const todos: string[] = [];
   if (!s.antiNuke.enabled) todos.push('Turn on Anti-nuke: `/setup`');

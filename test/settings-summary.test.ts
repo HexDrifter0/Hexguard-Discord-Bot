@@ -22,6 +22,15 @@ describe('optional server settings status', () => {
     expect(lines[0]).not.toMatch(/optional\) rules$/);
   });
 
+  it('does not offer the Full invite for a missing Manage Webhooks permission alone', () => {
+    const english = formatOptionalSettingsLines(2, undefined, false);
+    const spanish = formatOptionalSettingsLines(2, undefined, true);
+    expect(english[0]).not.toContain(INVITE_LINKS.full);
+    expect(english[1]).not.toContain(INVITE_LINKS.full);
+    expect(spanish[0]).not.toContain(INVITE_LINKS.full);
+    expect(spanish[1]).not.toContain(INVITE_LINKS.full);
+  });
+
   it('shows AutoMod availability and a checked webhook count in Spanish', () => {
     expect(formatOptionalSettingsLines(2, 0, true)).toEqual([
       'AutoMod: 2 reglas',
