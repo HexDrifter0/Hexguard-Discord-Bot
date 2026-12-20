@@ -691,11 +691,11 @@ export async function handlePlaybookCommand(i: ChatInputCommandInteraction): Pro
       .join('\n');
     const skippedInviteNotice =
       !snapshot.invitePauseAvailable && DEFINITIONS[key].steps.includes('pause-invites')
-        ? (isSpanish
-            ? 'Pausa de invitaciones omitida: Hexguard no tiene Gestionar servidor (opcional).' +
-              fullInviteHint(true)
-            : 'Invite pausing skipped: Hexguard does not have Manage Server (optional).' +
-              fullInviteHint(false))
+        ? isSpanish
+          ? 'Pausa de invitaciones omitida: Hexguard no tiene Gestionar servidor (opcional).' +
+            fullInviteHint(true)
+          : 'Invite pausing skipped: Hexguard does not have Manage Server (optional).' +
+            fullInviteHint(false)
         : '';
     const embed = new EmbedBuilder()
       .setColor(0xe67e22)
