@@ -405,7 +405,6 @@ const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
 };
 
-// prettier-ignore
 function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
   const groups = new Map<LockdownSkipReason, string[]>();
   for (const item of skipped) {
