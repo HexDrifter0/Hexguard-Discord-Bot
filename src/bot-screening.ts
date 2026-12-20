@@ -262,7 +262,15 @@ export function registerBotScreening(client: Client) {
         caseId = await createCase();
       }
       try {
-        await notifyOwner(member, adderId, permissions, caseId, quarantined, ignoredOwner, isPartnerBot(member.id));
+        await notifyOwner(
+          member,
+          adderId,
+          permissions,
+          caseId,
+          quarantined,
+          ignoredOwner,
+          isPartnerBot(member.id),
+        );
       } catch (error) {
         console.warn('Bot Screening owner DM could not be delivered for ' + member.guild.id, error);
       }
@@ -292,7 +300,11 @@ export function registerBotScreening(client: Client) {
                     '. Permissions: ' +
                     permissions.join(', ') +
                     '. ' +
-                    (isPartnerBot(member.id) ? 'Known Hexguard partner, not quarantined.' : quarantined ? 'Quarantine applied.' : 'Alert only; no roles were changed.'),
+                    (isPartnerBot(member.id)
+                      ? 'Known Hexguard partner, not quarantined.'
+                      : quarantined
+                        ? 'Quarantine applied.'
+                        : 'Alert only; no roles were changed.'),
                 )
                 .setTimestamp(),
             ],
