@@ -161,7 +161,7 @@ import { handleRaidAutoModCommand } from './raid-automod.js';
 import { handlePlaybookButton, handlePlaybookCommand } from './playbooks.js';
 import { findMatchingDeleteExecutor, GhostPingMonitor } from './ghost-pings.js';
 import { formatSecurityTactic, getAntiNukeTactic } from './tactics.js';
-import { commandCooldownKey, isRaidCommandCooldownExempt } from './raid.js';
+import { CommandCooldowns, commandCooldownKey, isRaidCommandCooldownExempt } from './raid.js';
 import {
   deleteExpiredCounterBaselineSamples,
   recordCounterBaselineEvent,
@@ -1202,7 +1202,7 @@ type PendingUndo = {
 const pendingFixes = new Map<string, PendingFix>();
 const auditReports = new Map<string, { pages: EmbedBuilder[]; expiresAt: number }>();
 const pendingUndos = new Map<string, PendingUndo>();
-const guildCommandCooldowns = new Map<string, number>();
+const guildCommandCooldowns = new CommandCooldowns();
 const COMMAND_COOLDOWN = 10_000;
 const dmSessions = new Map<
   string,
@@ -1238,8 +1238,7 @@ const cleanupTimer = setInterval(() => {
     if (now - pending.createdAt > FIX_TTL) pendingUndos.delete(token);
   for (const [token, report] of auditReports)
     if (now > report.expiresAt) auditReports.delete(token);
-  for (const [key, last] of guildCommandCooldowns)
-    if (now - last > 60 * 60 * 1000) guildCommandCooldowns.delete(key);
+  guildCommandCooldowns.prune(now);
 }, 60_000);
 cleanupTimer.unref();
 
@@ -2907,20 +2906,22 @@ client.on(Events.InteractionCreate, async (i) => {
     return;
   }
   const now = Date.now(),
-    cooldownKey = commandCooldownKey(i.guild.id, i.user.id),
-    lastCommand = guildCommandCooldowns.get(cooldownKey) ?? 0;
-  const cooldownExempt = isRaidCommandCooldownExempt(i.commandName);
-  if (!cooldownExempt && now - lastCommand < COMMAND_COOLDOWN) {
-    const seconds = Math.ceil((COMMAND_COOLDOWN - (now - lastCommand)) / 1000);
+    cooldownKey = commandCooldownKey(i.guild.id, i.user.id, i.commandName),
+    cooldownExempt = isRaidCommandCooldownExempt(i.commandName),
+    cooldownLeft = cooldownExempt
+      ? 0
+      : guildCommandCooldowns.remaining(cooldownKey, COMMAND_COOLDOWN, now);
+  if (cooldownLeft > 0) {
+    const retryAt = Math.ceil((now + cooldownLeft) / 1000);
     await i.reply({
       content: i.locale.toLowerCase().startsWith('es')
-        ? 'Espera ' + seconds + ' s antes de volver a ejecutar un comando.'
-        : 'Wait ' + seconds + ' s before running another command.',
+        ? 'Este comando estará disponible <t:' + retryAt + ':R>.'
+        : 'This command will be available <t:' + retryAt + ':R>.',
       flags: MessageFlags.Ephemeral,
     });
     return;
   }
-  if (!cooldownExempt) guildCommandCooldowns.set(cooldownKey, now);
+  if (!cooldownExempt) guildCommandCooldowns.claim(cooldownKey, COMMAND_COOLDOWN, now);
   await i.deferReply({ flags: MessageFlags.Ephemeral });
   try {
     if (i.commandName === 'snapshot') {
