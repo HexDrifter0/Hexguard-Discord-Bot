@@ -336,34 +336,168 @@ function scheduleUnlock(client: Client, record: RaidLockdownRecord) {
   timer.unref();
   unlockTimers.set(record.guildId, timer);
 }
-async function applyLockdown(guild: Guild, actorId: string, durationMs = LOCKDOWN_MS) {
-  const existing = await getActiveRaidLockdown(guild.id);
-  if (existing && !isLockdownExpired(existing.expiresAt)) return existing;
-  if (existing) await restoreLockdown(guild, 'expired-before-relock');
-  const bot = guild.members.me ?? (await guild.members.fetchMe());
-  // Manage Server is optional: without it the channel lockdown still applies and the
-  // invite pause is reported as skipped. Hexguard never requires Administrator.
-  if (!bot.permissions.has(PermissionFlagsBits.ManageChannels))
-    throw new Error('Hexguard needs Manage Channels to apply a reversible lockdown.');
+type LockdownSkipReason =
+  | 'log-or-staff'
+  | 'already-blocked'
+  | 'unsupported-type'
+  | 'missing-view'
+  | 'missing-manage-channels'
+  | 'missing-manage-roles'
+  | 'missing-send-messages';
+
+type LockdownSkippedChannel = { channelId: string; reason: LockdownSkipReason };
+type LockdownPlan = { snapshots: RaidOverwriteSnapshot[]; skipped: LockdownSkippedChannel[] };
+type AppliedLockdown = RaidLockdownRecord & {
+  skippedChannelIds: string[];
+  skippedChannels: LockdownSkippedChannel[];
+  invitePauseError: string | null;
+};
+type PendingLockdownPreview = {
+  guildId: string;
+  actorId: string;
+  durationMs: number;
+  createdAt: number;
+  plan: LockdownPlan;
+};
+const LOCKDOWN_PREVIEW_TTL_MS = 60_000;
+const pendingLockdownPreviews = new Map<string, PendingLockdownPreview>();
+
+const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
+  'log-or-staff': ['Log/staff channel', 'Canal de logs/staff'],
+  'already-blocked': ['Already blocked', 'Ya bloqueado'],
+  'unsupported-type': ['Unsupported channel type', 'Tipo de canal no compatible'],
+  'missing-view': ['Missing View Channel', 'Falta Ver canal'],
+  'missing-manage-channels': ['Missing Manage Channels', 'Falta Gestionar canales'],
+  'missing-manage-roles': ['Missing Manage Roles', 'Falta Gestionar roles'],
+  'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
+};
+
+function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
+  const groups = new Map<LockdownSkipReason, string[]>();
+  for (const item of skipped) {
+    const ids = groups.get(item.reason) ?? [];
+    ids.push(item.channelId);
+    groups.set(item.reason, ids);
+  }
+  return [...groups.entries()].map(([reason, ids]) => {
+    const label = LOCKDOWN_SKIP_LABELS[reason][spanish ? 1 : 0];
+    const shown = ids.slice(0, 8).map((id) => '<#' + id + '>').join(', ');
+    const more = ids.length > 8 ? (spanish ? ' y ' : ' and ') + (ids.length - 8) + (spanish ? ' más' : ' more') : '';
+    return '• ' + label + ' (' + ids.length + '): ' + shown + more;
+  });
+}
+
+export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
+  const groups = groupedSkippedChannels(plan.skipped, spanish);
+  return [
+    spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
+    spanish
+      ? 'Se bloquearán: ' + plan.snapshots.length + ' canal(es).'
+      : 'Will block: ' + plan.snapshots.length + ' channel(s).',
+    spanish
+      ? 'Se omitirán: ' + plan.skipped.length + ' canal(es).'
+      : 'Will skip: ' + plan.skipped.length + ' channel(s).',
+    ...groups,
+    spanish
+      ? 'Confirma en un máximo de 60 segundos. Todavía no se ha cambiado nada.'
+      : 'Confirm within 60 seconds. Nothing has been changed yet.',
+  ].join('\n').slice(0, 1900);
+}
+
+export function formatLockdownExpired(spanish: boolean): string {
+  return spanish
+    ? 'La vista previa ha caducado; no se ha cambiado nada.'
+    : 'Expired, nothing changed.';
+}
+
+export function formatLockdownCancelled(spanish: boolean): string {
+  return spanish
+    ? 'Bloqueo cancelado. No se ha cambiado nada.'
+    : 'Lockdown cancelled. Nothing was changed.';
+}
+
+export function formatLockdownApplied(
+  blockedCount: number,
+  skipped: LockdownSkippedChannel[],
+  durationMs: number,
+  invitePauseError: string | null,
+  invitesWereDisabled: boolean,
+  spanish: boolean,
+): string {
+  const minutes = Math.round(durationMs / 60_000);
+  const groups = groupedSkippedChannels(skipped, spanish);
+  const inviteNote = invitePauseError
+    ? spanish
+      ? '\nNo se pudieron pausar las invitaciones (' + invitePauseError + '); el bloqueo de canales sí está activo.'
+      : '\nInvites could not be paused (' + invitePauseError + '); the channel lockdown is active.'
+    : invitesWereDisabled
+      ? spanish
+        ? '\nLas invitaciones ya estaban pausadas.'
+        : '\nInvites were already paused.'
+      : spanish
+        ? '\nLas invitaciones están pausadas hasta que termine el bloqueo.'
+        : '\nInvites are paused until the lockdown ends.';
+  return [
+    spanish
+      ? 'Lockdown activado durante ' + minutes + ' minutos. Bloqueados: ' + blockedCount + ' canal(es).'
+      : 'Lockdown enabled for ' + minutes + ' minutes. Blocked: ' + blockedCount + ' channel(s).',
+    spanish
+      ? 'Omitidos: ' + skipped.length + ' canal(es).'
+      : 'Skipped: ' + skipped.length + ' channel(s).',
+    ...groups,
+    inviteNote,
+  ].join('\n').slice(0, 1900);
+}
+
+export function formatLockdownUndo(restored: boolean, spanish: boolean): string {
+  if (restored) {
+    return spanish
+      ? 'Lockdown deshecho; se restauraron los overwrites y el estado previo de las invitaciones.'
+      : 'Lockdown undone; previous overwrites and invite state were restored.';
+  }
+  return spanish ? 'No hay ningún lockdown activo.' : 'There is no active lockdown.';
+}
+
+async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
   const channels = await guild.channels.fetch();
-  // Keep the log channel writable for Hexguard: denying Send to @everyone there
-  // would also block the bot's own lockdown log (Discord 50013).
+  const settings = await getRaidSettings(guild.id);
   const keepOpen = new Set(
-    [(await getRaidSettings(guild.id)).logChannelId ?? guild.systemChannelId].filter(
-      (id): id is string => Boolean(id),
-    ),
+    [settings.logChannelId ?? guild.systemChannelId].filter((id): id is string => Boolean(id)),
   );
-  const invitesWereDisabled = await isInvitePaused(guild);
   const snapshots: RaidOverwriteSnapshot[] = [];
-  const skippedChannelIds: string[] = [];
+  const skipped: LockdownSkippedChannel[] = [];
   for (const channel of channels.values()) {
-    if (!channel || !writable(channel)) continue;
-    if (keepOpen.has(channel.id)) continue;
-    if (!canLockChannel(channel.permissionsFor(bot))) {
-      skippedChannelIds.push(channel.id);
+    if (!channel) continue;
+    if (!writable(channel)) {
+      skipped.push({ channelId: channel.id, reason: 'unsupported-type' });
+      continue;
+    }
+    if (keepOpen.has(channel.id)) {
+      skipped.push({ channelId: channel.id, reason: 'log-or-staff' });
       continue;
     }
     const previous = channel.permissionOverwrites.cache.get(guild.roles.everyone.id);
+    if (previous?.deny.has(PermissionFlagsBits.ViewChannel)) {
+      skipped.push({ channelId: channel.id, reason: 'log-or-staff' });
+      continue;
+    }
+    if (previous?.deny.has(PermissionFlagsBits.SendMessages)) {
+      skipped.push({ channelId: channel.id, reason: 'already-blocked' });
+      continue;
+    }
+    const permissions = channel.permissionsFor(bot);
+    const required: [bigint, LockdownSkipReason][] = [
+      [PermissionFlagsBits.ViewChannel, 'missing-view'],
+      [PermissionFlagsBits.ManageChannels, 'missing-manage-channels'],
+      [PermissionFlagsBits.ManageRoles, 'missing-manage-roles'],
+      [PermissionFlagsBits.SendMessages, 'missing-send-messages'],
+    ];
+    const missing = required.filter(([permission]) => !permissions?.has(permission));
+    if (missing.length) {
+      for (const [, reason] of missing)
+        skipped.push({ channelId: channel.id, reason });
+      continue;
+    }
     snapshots.push({
       channelId: channel.id,
       existed: Boolean(previous),
@@ -371,6 +505,42 @@ async function applyLockdown(guild: Guild, actorId: string, durationMs = LOCKDOW
       deny: previous?.deny.bitfield.toString() ?? '0',
     });
   }
+  return { snapshots, skipped };
+}
+
+function sameLockdownPlan(left: LockdownPlan, right: LockdownPlan): boolean {
+  const signature = (plan: LockdownPlan) =>
+    JSON.stringify({
+      snapshots: [...plan.snapshots].sort((a, b) => a.channelId.localeCompare(b.channelId)),
+      skipped: [...plan.skipped].sort(
+        (a, b) => a.channelId.localeCompare(b.channelId) || a.reason.localeCompare(b.reason),
+      ),
+    });
+  return signature(left) === signature(right);
+}
+
+async function applyLockdown(
+  guild: Guild,
+  actorId: string,
+  durationMs = LOCKDOWN_MS,
+  expectedPlan?: LockdownPlan,
+): Promise<AppliedLockdown> {
+  const existing = await getActiveRaidLockdown(guild.id);
+  if (existing && !isLockdownExpired(existing.expiresAt)) return existing as AppliedLockdown;
+  if (existing) await restoreLockdown(guild, 'expired-before-relock');
+  const bot = guild.members.me ?? (await guild.members.fetchMe());
+  // Manage Server is optional: without it the channel lockdown still applies and the
+  // invite pause is reported as skipped. Hexguard never requires Administrator.
+  if (!bot.permissions.has(PermissionFlagsBits.ManageChannels))
+    throw new Error('Hexguard needs Manage Channels to apply a reversible lockdown.');
+  const plan = await buildLockdownPlan(guild, bot);
+  if (expectedPlan && !sameLockdownPlan(expectedPlan, plan)) {
+    throw new Error('Channel permissions changed after the preview. Preview the lockdown again.');
+  }
+  const snapshots = plan.snapshots;
+  const skippedChannels = plan.skipped;
+  const skippedChannelIds = [...new Set(skippedChannels.map((item) => item.channelId))];
+  const invitesWereDisabled = await isInvitePaused(guild);
   let invitePauseError: string | null = null;
   const record: RaidLockdownRecord = {
     guildId: guild.id,
@@ -394,9 +564,8 @@ async function applyLockdown(guild: Guild, actorId: string, durationMs = LOCKDOW
             try {
               await pauseInvites(guild, new Date(Date.now() + durationMs));
             } catch (error) {
-              // Pausing invites is best-effort: channel lockdown still applies.
               invitePauseError = describeDiscordError(error);
-              record.invitesWereDisabled = true; // nothing to restore for invites
+              record.invitesWereDisabled = true;
               console.warn(
                 'Raid lockdown: invite pause failed for ' + guild.id + ': ' + invitePauseError,
               );
@@ -421,13 +590,14 @@ async function applyLockdown(guild: Guild, actorId: string, durationMs = LOCKDOW
       expiresAt: record.expiresAt,
       channels: snapshots.length,
       skippedChannels: skippedChannelIds.length,
+      skippedReasons: skippedChannels,
       invitePauseError,
       invitesDisabledByHexguard: !invitesWereDisabled,
     },
     actorId,
   );
   if (invitePauseError) await saveRaidLockdown(record).catch(() => undefined);
-  return { ...record, skippedChannelIds, invitePauseError };
+  return { ...record, skippedChannelIds, skippedChannels, invitePauseError };
 }
 function restoreOnStartup(client: Client, guild: Guild) {
   void getActiveRaidLockdown(guild.id)
