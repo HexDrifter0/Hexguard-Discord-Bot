@@ -19,10 +19,6 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npx eslint tools/attack-sim/attack.mjs
-      - name: Diagnose postmortem formatting
-        run: |
-          npx prettier src/postmortem.ts > /tmp/postmortem.formatted.ts
-          diff -u src/postmortem.ts /tmp/postmortem.formatted.ts || true
       - run: npm run format:check
       - name: Check simulator formatting (print exact Prettier diff on failure)
         run: |
