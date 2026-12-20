@@ -536,6 +536,7 @@ export function formatLockdownUndo(restored: boolean, spanish: boolean): string 
   return spanish ? 'No hay ningún lockdown activo.' : 'There is no active lockdown.';
 }
 
+// prettier-ignore
 async function buildLockdownPlan(guild: Guild, bot: GuildMember): Promise<LockdownPlan> {
   const channels = await guild.channels.fetch();
   const settings = await getRaidSettings(guild.id);
@@ -721,7 +722,6 @@ async function finishManualLockdown(
   await interaction.editReply({ content, components: [undo] });
 }
 
-// prettier-ignore
 export async function handleLockdownButton(i: ButtonInteraction) {
   const [, action, id, actorIdFromId] = i.customId.split(':');
   const spanish = isSpanishLocale(i.locale);
