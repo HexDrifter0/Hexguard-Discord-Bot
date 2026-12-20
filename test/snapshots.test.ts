@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decodeSnapshot, encodeSnapshot, storedSnapshotByteSize } from '../src/snapshot-codec.js';
 import { planRestore } from '../src/snapshot-restore.js';
 import {
@@ -8,7 +8,36 @@ import {
   isDailySnapshotDue,
   isRoleOverwrite,
   snapshotByteSize,
+  saveSnapshot,
 } from '../src/snapshots.js';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function snapshotGuild(name: string) {
+  return {
+    id: '123',
+    name,
+    roles: { fetch: async () => new Map() },
+    channels: { fetch: async () => new Map() },
+    verificationLevel: 0,
+    defaultMessageNotifications: 0,
+    explicitContentFilter: 0,
+    mfaLevel: 0,
+    preferredLocale: 'en-US',
+    afkTimeout: 0,
+    afkChannelId: null,
+    systemChannelId: null,
+    rulesChannelId: null,
+    publicUpdatesChannelId: null,
+    safetyAlertsChannelId: null,
+    nsfwLevel: 0,
+    premiumTier: 0,
+    features: [],
+  } as never;
+}
 
 describe('daily structure snapshots', () => {
   it('keeps daily capture opt-in and checks the 24-hour interval', () => {
@@ -65,22 +94,44 @@ describe('compressed large guild snapshots', () => {
     expect(planRestore(snapshot, 'guild', [], [])).toEqual(planRestore(restored, 'guild', [], []));
   });
 
-  it('stores a roughly 28 KiB raw snapshot successfully', () => {
-    const snapshot = { payload: 'x'.repeat(28 * 1024) };
-    const encoded = encodeSnapshot(snapshot);
-    expect(Buffer.byteLength(JSON.stringify(snapshot), 'utf8')).toBeGreaterThan(28 * 1024);
-    expect(storedSnapshotByteSize(snapshot)).toBeLessThan(MAX_SNAPSHOT_BYTES);
-    expect(decodeSnapshot(encoded)).toEqual(snapshot);
+  it('saves a roughly 28 KiB raw snapshot successfully', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://supabase.example');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key');
+    const fetchMock = vi.fn(async (_input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === 'POST') {
+        return new Response(
+          JSON.stringify([
+            {
+              id: '11111111-1111-4111-8111-111111111111',
+              created_at: '2026-12-19T12:00:00.000Z',
+              byte_size: 100,
+            },
+          ]),
+          { status: 201 },
+        );
+      }
+      return new Response('[]', { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const saved = await saveSnapshot(snapshotGuild('x'.repeat(28 * 1024)));
+    expect(saved.id).toBe('11111111-1111-4111-8111-111111111111');
+    expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('rejects a snapshot whose compressed representation exceeds 256 KiB', () => {
+  it('rejects a snapshot whose compressed representation exceeds 256 KiB', async () => {
     let seed = 0x12345678;
     const payload = Array.from({ length: 300 * 1024 }, () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
       return String.fromCharCode(32 + (seed % 95));
     }).join('');
-    const snapshot = { payload };
-    expect(storedSnapshotByteSize(snapshot)).toBeGreaterThan(MAX_SNAPSHOT_BYTES);
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(saveSnapshot(snapshotGuild(payload))).rejects.toThrow(
+      'el límite por snapshot es 256 KiB',
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('keeps legacy uncompressed snapshot rows readable', () => {
