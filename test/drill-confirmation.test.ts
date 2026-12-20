@@ -36,6 +36,84 @@ describe('/drill confirmation', () => {
     expect(message.createMessageComponentCollector).toHaveBeenCalledWith({ time: 60_000 });
   });
 
+  it('restricts responses to the owner and handles cancel and timeout', async () => {
+    const handlers: Record<string, (...args: any[]) => unknown> = {};
+    const collector = {
+      on: vi.fn((event: string, handler: (...args: any[]) => unknown) => {
+        handlers[event] = handler;
+      }),
+      stop: vi.fn(),
+    };
+    const message = {
+      createMessageComponentCollector: vi.fn(() => collector),
+      edit: vi.fn(async () => undefined),
+    };
+    const i = {
+      commandName: 'drill',
+      id: 'interaction-cancel',
+      guild: {
+        id: 'guild-cancel-owner',
+        ownerId: 'owner-1',
+        members: { me: { permissions: { has: () => true } } },
+      },
+      user: { id: 'owner-1' },
+      locale: 'en-US',
+      editReply: vi.fn(async () => message),
+    };
+
+    await expect(handleDrillCommand(i as never)).resolves.toBe(true);
+    const outsider = {
+      user: { id: 'outsider' },
+      customId: 'drill-confirm:guild-cancel-owner:interaction-cancel:cancel',
+      reply: vi.fn(),
+      update: vi.fn(),
+    };
+    await handlers.collect(outsider);
+    expect(outsider.reply).toHaveBeenCalledWith(
+      expect.objectContaining({ content: 'Only the server owner can confirm the drill.' }),
+    );
+    expect(outsider.update).not.toHaveBeenCalled();
+
+    const cancel = {
+      user: { id: 'owner-1' },
+      customId: 'drill-confirm:guild-cancel-owner:interaction-cancel:cancel',
+      update: vi.fn(),
+    };
+    await handlers.collect(cancel);
+    expect(cancel.update).toHaveBeenCalledWith(
+      expect.objectContaining({ content: '[DRILL] Drill cancelled. No channel was created or changed.' }),
+    );
+    expect(collector.stop).toHaveBeenCalledWith('cancelled');
+
+    const timeoutHandlers: Record<string, (...args: any[]) => unknown> = {};
+    const timeoutCollector = {
+      on: vi.fn((event: string, handler: (...args: any[]) => unknown) => {
+        timeoutHandlers[event] = handler;
+      }),
+      stop: vi.fn(),
+    };
+    const timeoutMessage = {
+      createMessageComponentCollector: vi.fn(() => timeoutCollector),
+      edit: vi.fn(async () => undefined),
+    };
+    const timeoutInteraction = {
+      ...i,
+      id: 'interaction-timeout',
+      guild: {
+        id: 'guild-timeout',
+        ownerId: 'owner-1',
+        members: { me: { permissions: { has: () => true } } },
+      },
+      editReply: vi.fn(async () => timeoutMessage),
+    };
+    await expect(handleDrillCommand(timeoutInteraction as never)).resolves.toBe(true);
+    await timeoutHandlers.end([], 'time');
+    await Promise.resolve();
+    expect(timeoutMessage.edit).toHaveBeenCalledWith(
+      expect.objectContaining({ content: '[DRILL] Confirmation expired. No channel was changed.' }),
+    );
+  });
+
   it('disables both controls after the confirmation expires', () => {
     const row = drillConfirmationButtons('guild-1', 'interaction-1', false, true).toJSON();
     expect(row.components.every((button) => button.disabled)).toBe(true);
