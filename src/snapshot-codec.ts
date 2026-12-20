@@ -13,12 +13,7 @@ export function encodeSnapshot(snapshot: object): CompressedSnapshot {
 }
 
 export function decodeSnapshot(value: unknown): unknown {
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    !('encoding' in value) ||
-    !('data' in value)
-  ) {
+  if (!value || typeof value !== 'object' || !('encoding' in value) || !('data' in value)) {
     return value;
   }
   const encoded = value as Partial<CompressedSnapshot>;
