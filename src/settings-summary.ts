@@ -7,9 +7,9 @@ export function formatOptionalSettingsLines(
 ): [string, string] {
   const automod =
     automodRules === undefined
-      ? (spanish
-          ? 'no disponible (necesita Gestionar servidor, opcional).' + fullInviteHint(true)
-          : 'unavailable (needs Manage Server, optional).' + fullInviteHint(false))
+      ? spanish
+        ? 'no disponible (necesita Gestionar servidor, opcional).' + fullInviteHint(true)
+        : 'unavailable (needs Manage Server, optional).' + fullInviteHint(false)
       : automodRules + (spanish ? ' reglas' : ' rules');
   const webhooks =
     webhookCount === undefined
