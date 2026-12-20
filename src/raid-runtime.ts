@@ -1125,7 +1125,7 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       await i.editReply(formatRaidStatus(current, active?.expiresAt ?? null, es));
       return true;
     }
-        if (i.options.getSubcommand() === 'on') {
+    if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
         await i.editReply(formatLockdownAlreadyActive(es));
