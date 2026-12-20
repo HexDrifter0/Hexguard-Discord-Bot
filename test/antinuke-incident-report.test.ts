@@ -18,6 +18,9 @@ describe('actor label captured before containment', () => {
     ).toBe('**Hexguard Attack Sim#5767** [bot] (`1583234312759677010`)');
     expect(formatActorLabel({ id: '42', tag: '*evil*`<@1>' })).toBe('**evil1** (`42`)');
     expect(formatActorLabel({ id: '42' })).toBe('(`42`)');
+    expect(formatActorLabel({ id: '7', tag: 'a\n[x](https://e.vil)\u202e#1' })).toBe(
+      '**ax' + 'httpse.vil#1** (`7`)',
+    );
   });
 });
 
@@ -45,6 +48,9 @@ describe('Limit-1 warning line', () => {
     );
     expect(buildNearLimitLogLine({ ...base, es: false, delivery: 'failed' })).toContain(
       'could not be delivered',
+    );
+    expect(buildNearLimitLogLine({ ...base, es: false, delivery: 'none' })).toContain(
+      'Not in the server',
     );
   });
 });
