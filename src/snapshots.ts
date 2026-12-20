@@ -5,6 +5,7 @@ import {
   type Client,
   type Guild,
 } from 'discord.js';
+import { MAX_STORED_SNAPSHOT_BYTES, storedSnapshotByteSize } from './snapshot-codec.js';
 import {
   createGuildSnapshot,
   getGuildSnapshotSettings,
