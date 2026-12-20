@@ -322,8 +322,7 @@ export function buildQuickSetupEmbed(
         : t(
             'Everything was already set up this way. Nothing changed.',
             'Todo estaba ya configurado así. No ha cambiado nada.',
-          )) +
-        (result.manageServer ? '' : '\n\n' + fullInviteHint(es).trim()),
+          )) + (result.manageServer ? '' : '\n\n' + fullInviteHint(es).trim()),
     )
     .addFields(
       {
