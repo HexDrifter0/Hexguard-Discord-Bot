@@ -79,10 +79,10 @@ describe('Role hierarchy check', () => {
 
   it('does not bold the server name inside the already-bold title in either locale', () => {
     const check = checkRoleHierarchy(input([hex(3), admin]));
-    expect(formatHierarchyWarning(check, 'en', { serverName: 'Example' }).split('\\n')[0]).toBe(
+    expect(formatHierarchyWarning(check, 'en', { serverName: 'Example' }).split('\n')[0]).toBe(
       "**Hexguard can't fully stop an attack in Example**",
     );
-    expect(formatHierarchyWarning(check, 'es', { serverName: 'Ejemplo' }).split('\\n')[0]).toBe(
+    expect(formatHierarchyWarning(check, 'es', { serverName: 'Ejemplo' }).split('\n')[0]).toBe(
       '**Hexguard no podrá frenar un ataque en Ejemplo**',
     );
   });
