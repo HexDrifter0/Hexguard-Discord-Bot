@@ -284,7 +284,10 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       break;
     }
     case 'webhook-public-owner-note':
-      result.title = locale === 'es' ? 'Webhook del propietario en un canal público' : 'Owner webhook in a public channel';
+      result.title =
+        locale === 'es'
+          ? 'Webhook del propietario en un canal público'
+          : 'Owner webhook in a public channel';
       result.detail =
         locale === 'es'
           ? 'Cualquier persona con Gestionar webhooks puede leer su URL.'
