@@ -1148,7 +1148,8 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       return true;
     }
     // prettier-ignore
-        if (i.options.getSubcommand() === 'on') {
+        // prettier-ignore
+    if (i.options.getSubcommand() === 'on') {
       const active = await getActiveRaidLockdown(guild.id);
       if (active && !isLockdownExpired(active.expiresAt)) {
         await i.editReply(formatLockdownAlreadyActive(es));
