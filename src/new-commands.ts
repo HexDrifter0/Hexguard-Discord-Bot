@@ -110,8 +110,23 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
   const humans = holders.filter((member) => !member.user.bot).map(describe);
   const bots = holders.filter((member) => member.user.bot).map(describe);
   const cachedMembers = new Set(members.keys());
-  const uncachedRoleMembers = [...cachedRoleMemberIds].filter((id) => !cachedMembers.has(id)).length;
+  const uncachedRoleMembers = [...cachedRoleMemberIds].filter(
+    (id) => !cachedMembers.has(id),
+  ).length;
   const memberCacheIncomplete = guild.memberCount > members.size;
+  const uncachedField =
+    uncachedRoleMembers || memberCacheIncomplete
+      ? [
+          {
+            name: spanish ? 'Miembros no almacenados en caché' : 'Members not cached',
+            value: uncachedRoleMembers
+              ? String(uncachedRoleMembers)
+              : spanish
+                ? 'Recuento incompleto: faltan miembros en la caché.'
+                : 'Incomplete count: some members are not cached.',
+          },
+        ]
+      : [];
   const embed = new EmbedBuilder()
     .setColor(COLOR)
     .setTitle(
@@ -142,18 +157,7 @@ async function handleWhoCan(i: ChatInputCommandInteraction, guild: Guild) {
         value: fitLines(humans, spanish),
       },
       { name: 'Bots (' + bots.length + ')', value: fitLines(bots, spanish) },
-      ...(uncachedRoleMembers || memberCacheIncomplete
-        ? [
-            {
-              name: spanish ? 'Miembros no almacenados en caché' : 'Members not cached',
-              value: uncachedRoleMembers
-                ? String(uncachedRoleMembers)
-                : spanish
-                  ? 'Recuento incompleto: faltan miembros en la caché.'
-                  : 'Incomplete count: some members are not cached.',
-            },
-          ]
-        : []),
+      ...uncachedField,
     );
   await i.editReply({ embeds: [embed], allowedMentions: { parse: [] } });
 }
