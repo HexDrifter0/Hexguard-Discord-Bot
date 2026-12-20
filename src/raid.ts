@@ -19,6 +19,51 @@ export const DEFAULT_RAID_SETTINGS = {
   webhookSpamAction: 'delete-webhook' as 'delete-webhook' | 'alert_only',
 };
 export type RaidSettings = typeof DEFAULT_RAID_SETTINGS;
+
+/** Human-readable bilingual /raid status; Discord timestamps localize dates for each viewer. */
+export function formatRaidStatus(
+  settings: RaidSettings,
+  activeLockdownUntil: string | null,
+  spanish: boolean,
+): string {
+  const yes = spanish ? 'Activado' : 'On';
+  const no = spanish ? 'Desactivado' : 'Off';
+  const action =
+    settings.newAccountAction === 'timeout'
+      ? spanish
+        ? 'Aislar temporalmente'
+        : 'Timeout'
+      : spanish
+        ? 'Solo alertas'
+        : 'Alert only';
+  const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
+  return [
+    spanish ? '**Estado de Raid Mode**' : '**Raid Mode status**',
+    (spanish ? 'Activado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
+    (spanish ? 'Umbral de entradas: ' : 'Join threshold: ') +
+      settings.joinThreshold +
+      ' / ' +
+      settings.windowSeconds +
+      ' s',
+    (spanish ? 'Antigüedad mínima de cuenta: ' : 'Minimum account age: ') +
+      settings.minAccountAgeDays +
+      (spanish ? ' días' : ' days'),
+    (spanish ? 'Acción para cuentas nuevas: ' : 'New-account action: ') + action,
+    (spanish ? 'Bloqueo automático: ' : 'Automatic lockdown: ') +
+      (settings.autoLockdown ? yes : no),
+    (spanish ? 'Canal de registro: ' : 'Log channel: ') +
+      (settings.logChannelId ? '<#' + settings.logChannelId + '>' : spanish ? 'Sin configurar' : 'Not set'),
+    (spanish ? 'Bloqueo: ' : 'Lockdown: ') +
+      (Number.isFinite(until)
+        ? (spanish ? 'Activo hasta ' : 'Active until ') +
+          '<t:' +
+          Math.floor(until / 1000) +
+          ':f>'
+        : spanish
+          ? 'Inactivo'
+          : 'Inactive'),
+  ].join('\n');
+}
 export class RaidJoinWindow {
   private readonly joins = new Map<string, number[]>();
   record(guildId: string, now: number, windowSeconds: number): number {
