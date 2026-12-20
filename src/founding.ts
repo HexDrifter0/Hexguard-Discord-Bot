@@ -393,11 +393,11 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
             foundingPerks(false).map((perk) => '• ' + perk).join('\n') +
             '\n\nThe spot is only claimed if you press **Confirm**. This confirmation expires in 60 seconds.',
     );
-  const payload = { embeds: [embed], components: [row], flags: MessageFlags.Ephemeral };
+  const payload = { embeds: [embed], components: [row] };
   const message =
     i.deferred || i.replied
       ? await i.editReply(payload)
-      : await i.reply({ ...payload, fetchReply: true });
+      : await i.reply({ ...payload, flags: MessageFlags.Ephemeral, fetchReply: true });
   const collector = message.createMessageComponentCollector({ time: 60_000 });
 
   collector.on('collect', async (button) => {
