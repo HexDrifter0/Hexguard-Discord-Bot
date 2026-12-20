@@ -39,7 +39,7 @@ export function formatRaidStatus(
   const until = activeLockdownUntil ? Date.parse(activeLockdownUntil) : Number.NaN;
   return [
     spanish ? '**Estado de Raid Mode**' : '**Raid Mode status**',
-    (spanish ? 'Activado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
+    (spanish ? 'Estado: ' : 'Enabled: ') + (settings.enabled ? yes : no),
     (spanish ? 'Umbral de entradas: ' : 'Join threshold: ') +
       settings.joinThreshold +
       ' / ' +
@@ -52,7 +52,11 @@ export function formatRaidStatus(
     (spanish ? 'Bloqueo automático: ' : 'Automatic lockdown: ') +
       (settings.autoLockdown ? yes : no),
     (spanish ? 'Canal de registro: ' : 'Log channel: ') +
-      (settings.logChannelId ? '<#' + settings.logChannelId + '>' : spanish ? 'Sin configurar' : 'Not set'),
+      (settings.logChannelId
+        ? '<#' + settings.logChannelId + '>'
+        : spanish
+          ? 'Sin configurar'
+          : 'Not set'),
     (spanish ? 'Bloqueo: ' : 'Lockdown: ') +
       (Number.isFinite(until)
         ? (spanish ? 'Activo hasta ' : 'Active until ') +
