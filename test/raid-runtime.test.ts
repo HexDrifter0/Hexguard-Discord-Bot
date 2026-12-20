@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatLockdownAlreadyActive,
+  LockdownStaleError,
   formatLockdownActorOnly,
   formatLockdownApplyFailure,
   formatLockdownApplied,
@@ -94,5 +95,14 @@ describe('manual lockdown preview wording', () => {
     expect(formatLockdownUndo(true, true)).toContain('se restauraron los overwrites');
     expect(formatLockdownUndo(false, false)).toBe('There is no active lockdown.');
     expect(formatLockdownUndo(false, true)).toBe('No hay ningún lockdown activo.');
+  });
+});
+
+
+describe('lockdown stale-preview classification', () => {
+  it('uses a dedicated error type instead of matching message text', () => {
+    expect(new LockdownStaleError()).toBeInstanceOf(Error);
+    expect(new LockdownStaleError().name).toBe('LockdownStaleError');
+    expect(new LockdownStaleError('stale').message).toBe('stale');
   });
 });
