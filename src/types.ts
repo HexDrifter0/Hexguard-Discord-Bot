@@ -19,7 +19,14 @@ export interface Finding {
     trusted: boolean;
     ownerMade?: boolean;
     creatorName?: string;
-    reasons: ('member-made' | 'unknown-creator' | 'unverified-bot' | 'bot-lacks-manage-webhooks' | 'everyone-can-post' | 'channel-unknown')[];
+    reasons: (
+      | 'member-made'
+      | 'unknown-creator'
+      | 'unverified-bot'
+      | 'bot-lacks-manage-webhooks'
+      | 'everyone-can-post'
+      | 'channel-unknown'
+    )[];
   }[];
   /** Render-ready webhook rows with the user-controlled name kept separate from its reason suffix. */
   webhookItems?: { name: string; channelName: string; prefix: string; suffix: string }[];
