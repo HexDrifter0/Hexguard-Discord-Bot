@@ -82,9 +82,12 @@ describe('/score locale selection', () => {
 });
 
 describe('audit finding truncation and coverage honesty', () => {
-  it('keeps a long no-space token intact instead of cutting through it', () => {
+  it('hard-caps long no-space tokens, including the ellipsis', () => {
     const token = 'webhook-with-a-very-long-unbroken-identifier';
-    expect(truncateAuditItem(token, 16)).toBe(token + '…');
+    const truncated = truncateAuditText(token, 16);
+    expect(truncated.length).toBeLessThanOrEqual(16);
+    expect(truncated).toBe(token.slice(0, 15) + '…');
+    expect(truncateAuditItem(token, 16)).toBe(truncated);
   });
 
   it('truncates long audit details only at complete word boundaries', () => {
@@ -105,14 +108,22 @@ describe('audit finding truncation and coverage honesty', () => {
     }
   });
 
-  it('truncates at a word boundary while preserving the complete reason suffix', () => {
+  it('truncates at a word boundary while preserving a reason suffix that fits', () => {
     const reason = ' (unknown creator; missing Manage Webhooks; public posting)';
     const value = '⚠ webhook-with-a-very-long-name-that-needs-to-be-shortened' + reason;
-    const truncated = truncateAuditItem(value, 32);
+    const truncated = truncateAuditItem(value, 90);
 
     expect(truncated).toContain('…' + reason);
     expect(truncated).not.toContain('unknown crea…');
-    expect(truncated.length).toBeGreaterThan(32);
+    expect(truncated.length).toBeLessThanOrEqual(90);
+  });
+
+  it('truncates the whole item when its reason suffix cannot fit', () => {
+    const value = 'Webhook (a very long reason that cannot fit)';
+    const truncated = truncateAuditItem(value, 12);
+
+    expect(truncated).toBe(truncateAuditText(value, 12));
+    expect(truncated.length).toBeLessThanOrEqual(12);
   });
 
   it('keeps integration findings fully localized, including JSON export data', () => {
