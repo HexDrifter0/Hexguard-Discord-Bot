@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   autoModAccessFailure,
   autoModPreviewFailure,
+  autoModStatusMessage,
   getHexguardManagedRulesToRemove,
+  handleAutoModPhishingCommand,
 } from '../src/automod-phishing.js';
 
 describe('AutoMod phishing managed-rule safety', () => {
@@ -47,19 +49,71 @@ describe('AutoMod access and preview diagnostics', () => {
     expect(autoModPreviewFailure(error, true)).toContain('Discord API 50013: Missing Permissions');
   });
 
-  it('checks Manage Server before fetching AutoMod rules in preview and status', () => {
-    const source = readFileSync(new URL('../src/automod-phishing.ts', import.meta.url), 'utf8');
-    const preview = source.slice(
-      source.indexOf("if (sub === 'preview')"),
-      source.indexOf("if (sub === 'remove')"),
+  it('renders the actual AutoMod status response', () => {
+    expect(autoModStatusMessage(null, 0)).toBe(
+      'No Hexguard phishing AutoMod rules are configured.',
     );
-    const status = source.slice(source.lastIndexOf('const bot = i.guild.members.me'));
-    expect(preview.indexOf('PermissionFlagsBits.ManageGuild')).toBeLessThan(
-      preview.indexOf('autoModerationRules.fetch()'),
+    expect(
+      autoModStatusMessage(
+        {
+          guild_id: 'guild-1',
+          rule_ids: ['rule-1'],
+          alert_channel_id: 'channel-1',
+          action_mode: 'block_and_alert',
+          enabled: true,
+          updated_by: 'owner-1',
+        },
+        1,
+      ),
+    ).toBe(
+      'Hexguard phishing AutoMod: enabled\\nManaged rules: 1\\nAction: block_and_alert\\nAlert channel: <#channel-1>',
     );
-    expect(status).toContain('autoModAccessFailure(spanish)');
-    expect(status.indexOf('PermissionFlagsBits.ManageGuild')).toBeLessThan(
-      status.indexOf('autoModerationRules.fetch()'),
+  });
+
+  it('returns the real localized status reply and does not fetch without bot Manage Server', async () => {
+    for (const [locale, expected] of [
+      ['en-US', "Can't check AutoMod rules without Manage Server."],
+      ['es-ES', 'Hexguard no puede consultar las reglas de AutoMod sin Gestionar servidor.'],
+    ]) {
+      const fetchRules = vi.fn();
+      const i = {
+        commandName: 'automod-phishing',
+        locale,
+        guild: {
+          id: 'guild-1',
+          members: {
+            me: { permissions: { has: () => false } },
+          },
+          autoModerationRules: { fetch: fetchRules },
+        },
+        memberPermissions: { has: () => true },
+        options: { getSubcommand: () => 'status' },
+        editReply: vi.fn(),
+      };
+      await expect(handleAutoModPhishingCommand(i as never)).resolves.toBe(true);
+      expect(fetchRules).not.toHaveBeenCalled();
+      expect(i.editReply).toHaveBeenCalledWith(expected);
+    }
+  });
+
+  it('fetches AutoMod rules before returning a successful live status', async () => {
+    const fetchRules = vi.fn(async () => new Map());
+    const i = {
+      commandName: 'automod-phishing',
+      locale: 'en-US',
+      guild: {
+        id: 'guild-2',
+        members: { me: { permissions: { has: () => true } } },
+        autoModerationRules: { fetch: fetchRules },
+      },
+      memberPermissions: { has: () => true },
+      options: { getSubcommand: () => 'status' },
+      editReply: vi.fn(),
+    };
+    await expect(handleAutoModPhishingCommand(i as never)).resolves.toBe(true);
+    expect(fetchRules).toHaveBeenCalledOnce();
+    expect(i.editReply).toHaveBeenCalledWith(
+      'No Hexguard phishing AutoMod rules are configured.',
     );
   });
 });
