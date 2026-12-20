@@ -7,6 +7,7 @@ import {
   isLockdownExpired,
   isRaidThresholdReached,
   commandCooldownKey,
+  formatCommandCooldownMessage,
   isRaidCommandCooldownExempt,
   mutateWithRollback,
   NewAccountAlertBatch,
@@ -131,6 +132,15 @@ describe('Raid Mode operational safeguards', () => {
       memberIds: Array.from({ length: 20 }, (_, i) => String(1000 + i)),
       omittedCount: 7,
     });
+  });
+
+  it('formats the remaining cooldown as a locale-aware Discord relative timestamp', () => {
+    expect(formatCommandCooldownMessage(1_800_000_000, false)).toBe(
+      'This command will be available <t:1800000000:R>.',
+    );
+    expect(formatCommandCooldownMessage(1_800_000_000, true)).toBe(
+      'Este comando estará disponible <t:1800000000:R>.',
+    );
   });
 
   it('keys cooldowns by guild, user and command', () => {
