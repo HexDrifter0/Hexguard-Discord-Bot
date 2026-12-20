@@ -49,15 +49,8 @@ const spanishPermissionNames: Record<string, string> = {
   SendVoiceMessages: 'Enviar mensajes de voz',
   SendPolls: 'Crear encuestas',
   UseExternalApps: 'Usar aplicaciones externas',
-  SendMessagesInThreads: 'Enviar mensajes en hilos',
-  UseExternalApps: 'Usar aplicaciones externas',
   PinMessages: 'Fijar mensajes',
   BypassSlowmode: 'Omitir el modo lento',
-  SendVoiceMessages: 'Enviar mensajes de voz',
-  SendPolls: 'Crear encuestas',
-  UseExternalSounds: 'Usar sonidos externos',
-  UseSoundboard: 'Usar caja de sonidos',
-  CreateEvents: 'Crear eventos',
   ManageScheduledEvents: 'Gestionar eventos programados',
 };
 
