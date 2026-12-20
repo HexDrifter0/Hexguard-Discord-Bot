@@ -516,7 +516,9 @@ export function assessInvite(f: InviteFacts): {
     add(
       !official && (scamWords || findings.length > 0) ? 'dangerous' : 'suspicious',
       'Created ' + formatInviteAge(ageDays, false) + '. Scam servers are usually brand new.',
-      'Creado ' + formatInviteAge(ageDays, true) + '. Los servidores de estafa suelen ser nuevísimos.',
+      'Creado ' +
+        formatInviteAge(ageDays, true) +
+        '. Los servidores de estafa suelen ser nuevísimos.',
     );
   else if (ageDays < 30)
     add(
@@ -785,7 +787,10 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
     }
     if (i.commandName === 'check-link') {
       const text = i.options.getString('url', true);
-      await i.editReply({ embeds: [linkReport(text, spanish, showCta)], allowedMentions: { parse: [] } });
+      await i.editReply({
+        embeds: [linkReport(text, spanish, showCta)],
+        allowedMentions: { parse: [] },
+      });
       return true;
     }
     const input = i.options.getString('invite', true);
@@ -806,7 +811,10 @@ export async function handleUserAppCommand(i: ChatInputCommandInteraction): Prom
       });
       return true;
     }
-    await i.editReply({ embeds: [inviteReport(facts, spanish, showCta)], allowedMentions: { parse: [] } });
+    await i.editReply({
+      embeds: [inviteReport(facts, spanish, showCta)],
+      allowedMentions: { parse: [] },
+    });
   } catch (error) {
     console.error('User app command failed:', i.commandName, error);
     await replyError(i, {
