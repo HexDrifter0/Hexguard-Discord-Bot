@@ -32,8 +32,6 @@ const scoreEmoji = (score: number) =>
   emoji(
     score >= 100 ? 'score100' : score >= 80 ? 'shieldOk' : score >= 50 ? 'warning' : 'shieldBroken',
   );
-const detail = (finding: Finding) =>
-  [finding.detail, finding.fixHint ? '↳ ' + finding.fixHint : ''].filter(Boolean).join('\n') || '—';
 function makeEmbed(title: string, description: string, color: number) {
   const embed = new EmbedBuilder()
     .setTitle(title)
