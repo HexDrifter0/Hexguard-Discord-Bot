@@ -83,7 +83,7 @@ All invite links use the `bot` and `applications.commands` OAuth scopes. None re
 
 - Audit-only: https://discord.com/oauth2/authorize?client_id=1582424101820305470&permissions=85120&integration_type=0&scope=bot+applications.commands
 - Recommended (default): https://discord.com/oauth2/authorize?client_id=1582424101820305470&permissions=1495454051478&integration_type=0&scope=bot+applications.commands
-- Full: https://discord.com/oauth2/authorize?client_id=1582424101820305470&permissions=1495454051478&integration_type=0&scope=bot+applications.commands
+- Full: https://discord.com/oauth2/authorize?client_id=1582424101820305470&permissions=1495454051510&integration_type=0&scope=bot+applications.commands
 - User install (your account, no server, no permissions): https://discord.com/oauth2/authorize?client_id=1582424101820305470&integration_type=1&scope=applications.commands — only `/check-link`, `/check-invite` and `/botcheck`.
 
 Bitfields are composed from `PermissionFlagsBits` in `src/invite-permissions.ts` and locked by exact-value tests.
