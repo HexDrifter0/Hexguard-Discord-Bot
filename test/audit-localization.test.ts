@@ -121,7 +121,11 @@ describe('audit finding truncation and coverage honesty', () => {
     const result = runAudit(snapshot, undefined, DEFAULT_AUDIT_MODULES, 'en');
     const finding = result.findings.find((entry) => entry.rule === 'invite-hygiene');
 
-    expect(finding?.title).toBe('Not checked: invites');
+    expect(finding?.title).toBe('Not checked: invites (needs Manage Server)');
     expect(finding?.title).not.toContain('No permanent invites');
+    const spanish = runAudit(snapshot, undefined, DEFAULT_AUDIT_MODULES, 'es');
+    expect(spanish.findings.find((entry) => entry.rule === 'invite-hygiene')?.title).toBe(
+      'No comprobado: invitaciones (requiere Gestionar servidor)',
+    );
   });
 });
