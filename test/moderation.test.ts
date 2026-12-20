@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   attributeBotAction,
   checkModeration,
-  emptyCaseHistoryMessage,
   formatDuration,
   isModerator,
   MAX_TIMEOUT_MS,
