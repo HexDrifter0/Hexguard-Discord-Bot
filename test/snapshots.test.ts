@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';\nimport { decodeSnapshot, encodeSnapshot, storedSnapshotByteSize } from '../src/snapshot-codec.js';
 import {
   DAILY_SNAPSHOT_INTERVAL_MS,
   MAX_SNAPSHOT_BYTES,
@@ -23,10 +23,46 @@ describe('daily structure snapshots', () => {
   });
 
   it('sets a bounded JSON payload and seven-snapshot retention policy', () => {
-    expect(MAX_SNAPSHOT_BYTES).toBe(24 * 1024);
+    expect(MAX_SNAPSHOT_BYTES).toBe(256 * 1024);
     expect(SNAPSHOT_RETENTION_COUNT).toBe(7);
     expect(snapshotByteSize({ roles: [], channels: [], settings: {} })).toBe(
       Buffer.byteLength(JSON.stringify({ roles: [], channels: [], settings: {} }), 'utf8'),
     );
+  });
+});
+
+describe('compressed large guild snapshots', () => {
+  it('round-trips a synthetic 500-role, 500-channel server with permission overwrites', () => {
+    const snapshot = {
+      schema_version: 1 as const,
+      captured_at: '2026-12-20T00:00:00.000Z',
+      roles: Array.from({ length: 500 }, (_, i) => ({
+        id: 'role-' + i, name: 'Role ' + i, color: i, permissions: String(i * 31),
+        position: i, hoist: false, mentionable: false, managed: false,
+      })),
+      channels: Array.from({ length: 500 }, (_, i) => ({
+        id: 'channel-' + i, name: 'channel-' + i, type: 0, position: i,
+        parent_id: null, topic: 'Synthetic channel ' + i, slowmode: 0, nsfw: false,
+        overwrites: Array.from({ length: 5 }, (_, j) => ({
+          id: 'role-' + j, type: 0, allow: String(1n << BigInt(j)), deny: '0',
+        })),
+      })),
+      settings: {
+        name: 'Synthetic large server', verification_level: 1, default_message_notifications: 0,
+        explicit_content_filter: 1, mfa_level: 0, preferred_locale: 'en-US', afk_timeout: 300,
+        afk_channel_id: null, system_channel_id: null, rules_channel_id: null,
+        public_updates_channel_id: null, safety_alerts_channel_id: null, nsfw_level: 0,
+        premium_tier: 3, features: [],
+      },
+    };
+    const encoded = encodeSnapshot(snapshot);
+    expect(encoded.encoding).toBe('gzip-base64');
+    expect(storedSnapshotByteSize(snapshot)).toBeLessThan(MAX_SNAPSHOT_BYTES);
+    expect(decodeSnapshot(encoded)).toEqual(snapshot);
+  });
+
+  it('keeps legacy uncompressed snapshot rows readable', () => {
+    const legacy = { schema_version: 1, roles: [], channels: [], settings: {} };
+    expect(decodeSnapshot(legacy)).toEqual(legacy);
   });
 });

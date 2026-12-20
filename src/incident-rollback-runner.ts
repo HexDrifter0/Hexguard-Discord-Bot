@@ -195,7 +195,7 @@ async function runIncidentRollbackUnlocked(
   try {
     postIncidentSnapshot = await captureGuildStructure(guild);
     const bytes = snapshotByteSize(postIncidentSnapshot);
-    if (bytes <= 256 * 1024) {
+    if (bytes <= MAX_SNAPSHOT_BYTES) {
       if (bytes <= MAX_SNAPSHOT_BYTES) {
         try {
           const saved = await createGuildSnapshot(
@@ -216,7 +216,7 @@ async function runIncidentRollbackUnlocked(
       }
     } else {
       failures.push(
-        'Automatic pre-rollback snapshot exceeded the 256 KiB inline safety limit; rollback skipped.',
+        'Automatic pre-rollback snapshot exceeded the 256 KiB compressed storage limit; rollback skipped.',
       );
     }
   } catch (error) {

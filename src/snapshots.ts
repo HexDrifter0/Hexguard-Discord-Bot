@@ -13,7 +13,7 @@ import {
 } from './dashboard-api.js';
 
 export const SNAPSHOT_RETENTION_COUNT = 7;
-export const MAX_SNAPSHOT_BYTES = 24 * 1024;
+export const MAX_SNAPSHOT_BYTES = MAX_STORED_SNAPSHOT_BYTES;
 export const DAILY_SNAPSHOT_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 type SnapshotRole = {
@@ -73,7 +73,7 @@ export function isRoleOverwrite(type: number) {
 }
 
 export function snapshotByteSize(snapshot: unknown) {
-  return Buffer.byteLength(JSON.stringify(snapshot), 'utf8');
+  return storedSnapshotByteSize(snapshot as object);
 }
 
 export function isDailySnapshotDue(latestCreatedAt: string | null, now = Date.now()): boolean {
@@ -165,7 +165,7 @@ export async function saveSnapshot(guild: Guild) {
   const byteSize = snapshotByteSize(snapshot);
   if (byteSize > MAX_SNAPSHOT_BYTES) {
     throw new Error(
-      'El snapshot ocupa ' +
+      'El snapshot comprimido ocupa ' +
         Math.ceil(byteSize / 1024) +
         ' KiB; el límite por snapshot es ' +
         MAX_SNAPSHOT_BYTES / 1024 +
