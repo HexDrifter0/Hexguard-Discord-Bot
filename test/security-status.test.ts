@@ -114,5 +114,11 @@ describe('security score naming', () => {
   it('labels /security status as a protection setup score in both locales', () => {
     expect(protectionSetupScoreLabel(false)).toBe('Protection setup score');
     expect(protectionSetupScoreLabel(true)).toBe('Puntuación de configuración de protección');
+    const english = buildSecurityStatus(base).lines.join(' ');
+    const spanish = buildSecurityStatus({ ...base, spanish: true }).lines.join(' ');
+    expect(english).toContain("how much of Hexguard's protection is configured");
+    expect(english).toContain('server security audit score in `/audit`');
+    expect(spanish).toContain('cuánto de la protección de Hexguard está configurado');
+    expect(spanish).toContain('puntuación de auditoría de seguridad del servidor de `/audit`');
   });
 });
