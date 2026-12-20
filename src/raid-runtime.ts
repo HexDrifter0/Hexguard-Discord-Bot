@@ -479,14 +479,19 @@ export function formatLockdownApplied(
   }
   lines.push(...groupedSkippedChannels(skipped, spanish));
   if (invitePauseError) {
+    const displayError = invitePauseManageServerMissing
+      ? spanish
+        ? 'Falta el permiso Gestionar servidor'
+        : 'Missing Manage Server permission'
+      : invitePauseError;
     lines.push(
       spanish
         ? '\nNo se pudieron pausar las invitaciones (' +
-            invitePauseError +
+            displayError +
             '); el bloqueo de canales sí está activo.' +
             (invitePauseManageServerMissing ? fullInviteHint(true) : '')
         : '\nInvites could not be paused (' +
-            invitePauseError +
+            displayError +
             '); the channel lockdown is active.' +
             (invitePauseManageServerMissing ? fullInviteHint(false) : ''),
     );
@@ -728,6 +733,29 @@ async function applyLockdown(
     invitePauseManageServerMissing,
   };
 }
+export function formatAppliedLockdown(
+  record: Pick<
+    AppliedLockdown,
+    | 'overwrites'
+    | 'skippedChannels'
+    | 'invitePauseError'
+    | 'invitesWereDisabled'
+    | 'invitePauseManageServerMissing'
+  >,
+  durationMs: number,
+  spanish: boolean,
+): string {
+  return formatLockdownApplied(
+    record.overwrites.length,
+    record.skippedChannels,
+    durationMs,
+    record.invitePauseError,
+    record.invitesWereDisabled,
+    spanish,
+    record.invitePauseManageServerMissing,
+  );
+}
+
 async function finishManualLockdown(
   interaction: ChatInputCommandInteraction | ButtonInteraction,
   guild: Guild,
@@ -738,14 +766,7 @@ async function finishManualLockdown(
   spanish: boolean,
 ) {
   scheduleUnlock(interaction.client, record);
-  const content = formatLockdownApplied(
-    record.overwrites.length,
-    record.skippedChannels,
-    durationMs,
-    record.invitePauseError,
-    record.invitesWereDisabled,
-    spanish,
-  );
+  const content = formatAppliedLockdown(record, durationMs, spanish);
   await recordDashboardChange(
     guild.id,
     { id: actorId, username },
