@@ -405,6 +405,7 @@ const LOCKDOWN_SKIP_LABELS: Record<LockdownSkipReason, [string, string]> = {
   'missing-send-messages': ['Missing Send Messages', 'Falta Enviar mensajes'],
 };
 
+// prettier-ignore
 function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: boolean): string[] {
   const groups = new Map<LockdownSkipReason, string[]>();
   for (const item of skipped) {
@@ -427,12 +428,10 @@ function groupedSkippedChannels(skipped: LockdownSkippedChannel[], spanish: bool
   return lines;
 }
 
-// prettier-ignore
 function skippedChannelCount(skipped: LockdownSkippedChannel[]): number {
   return new Set(skipped.map((item) => item.channelId)).size;
 }
 
-// prettier-ignore
 export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): string {
   const lines = [
     spanish ? '**Vista previa del bloqueo**' : '**Lockdown preview**',
@@ -452,7 +451,6 @@ export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): str
   return lines.join('\n').slice(0, 1900);
 }
 
-// prettier-ignore
 export function formatLockdownExpired(spanish: boolean): string {
   return spanish
     ? 'La vista previa ha caducado; no se ha cambiado nada.'
