@@ -150,13 +150,15 @@ async function saveSaved(value: SavedRules) {
 
 export function autoModAccessFailure(spanish: boolean) {
   return spanish
-    ? "Hexguard no puede consultar las reglas de AutoMod sin Gestionar servidor."
+    ? 'Hexguard no puede consultar las reglas de AutoMod sin Gestionar servidor.'
     : "Can't check AutoMod rules without Manage Server.";
 }
 
 export function autoModPreviewFailure(error: unknown, spanish: boolean) {
   const reason = error instanceof Error ? error.message : String(error);
-  return (spanish ? 'La vista previa de AutoMod ha fallado: ' : 'AutoMod preview failed: ') + reason;
+  return (
+    (spanish ? 'La vista previa de AutoMod ha fallado: ' : 'AutoMod preview failed: ') + reason
+  );
 }
 
 function canManage(i: ButtonInteraction | ChatInputCommandInteraction) {
@@ -401,14 +403,16 @@ export async function handleAutoModPhishingCommand(
   } catch (error) {
     console.error('AutoMod phishing command failed:', error);
     await replyError(i, {
-      en: sub === 'preview'
-        ? autoModPreviewFailure(error, false)
-        : 'AutoMod phishing could not complete the operation. No success is assumed; inspect the rules in Discord before retrying. ' +
-          (error instanceof Error ? error.message : String(error)),
-      es: sub === 'preview'
-        ? autoModPreviewFailure(error, true)
-        : 'AutoMod contra phishing no ha podido completar la operación. No se puede confirmar el éxito; revisa las reglas en Discord antes de volver a intentarlo. ' +
-          (error instanceof Error ? error.message : String(error)),
+      en:
+        sub === 'preview'
+          ? autoModPreviewFailure(error, false)
+          : 'AutoMod phishing could not complete the operation. No success is assumed; inspect the rules in Discord before retrying. ' +
+            (error instanceof Error ? error.message : String(error)),
+      es:
+        sub === 'preview'
+          ? autoModPreviewFailure(error, true)
+          : 'AutoMod contra phishing no ha podido completar la operación. No se puede confirmar el éxito; revisa las reglas en Discord antes de volver a intentarlo. ' +
+            (error instanceof Error ? error.message : String(error)),
     });
   }
   return true;
