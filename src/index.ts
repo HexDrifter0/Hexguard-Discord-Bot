@@ -1072,6 +1072,8 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
       } else {
         actionResult = containResult!;
         if (actionResult.status === 'applied' && settings.rollbackMode !== 'off') {
+          // One fallback per incident: the crash and timeout paths never both post.
+          let fallbackPosted = false;
           try {
             actionResult = await runIncidentRollback(
               guild,
@@ -1111,9 +1113,13 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
               failure: reason,
               caseId: caseRecord.id,
             });
+            fallbackPosted = true;
           }
-          if (actionResult.reason.includes('Automatic rollback did not finish within')) {
-            // The rollback is still running in the background; post what we know now.
+          if (
+            !fallbackPosted &&
+            actionResult.reason.includes('Automatic rollback did not finish within')
+          ) {
+            // Interim report; the runner posts the full review if it still finishes later.
             await postIncidentFallbackReport(guild, settings, {
               executorId,
               actorLabel,
