@@ -440,7 +440,8 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
             ' ya es un Founding Server.** Gracias por ayudar a dar forma a Hexguard.\n' +
             perks +
             '\nHexguard sigue siendo gratis y de código abierto.',
-          already: emoji('info') + ' Este servidor ya es un Founding Server. Solo se reclama una vez.',
+          already:
+            emoji('info') + ' Este servidor ya es un Founding Server. Solo se reclama una vez.',
           full: emoji('warning') + ' Las ' + FOUNDING_TOTAL + ' plazas están ocupadas.',
           'not-owner': emoji('no') + ' Solo el dueño del servidor puede reclamar la plaza.',
           unavailable: emoji('warning') + ' No se pudo guardar ahora. Prueba en un rato.',
@@ -453,7 +454,8 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
             ' is now a Founding Server.** Thanks for helping shape Hexguard.\n' +
             perks +
             '\nHexguard stays free and open source.',
-          already: emoji('info') + ' This server is already a Founding Server. It can claim only once.',
+          already:
+            emoji('info') + ' This server is already a Founding Server. It can claim only once.',
           full: emoji('warning') + ' All ' + FOUNDING_TOTAL + ' spots are taken.',
           'not-owner': emoji('no') + ' Only the server owner can claim a spot.',
           unavailable: emoji('warning') + ' Could not save it right now. Try again later.',
@@ -485,11 +487,15 @@ export async function handleFoundingClaimCommand(i: ChatInputCommandInteraction)
           .setStyle(ButtonStyle.Secondary)
           .setDisabled(true),
       );
-      void message.edit({
-        content: es ? 'La confirmación ha caducado. No se ha reservado ninguna plaza.' : 'Confirmation expired. No spot was reserved.',
-        embeds: [],
-        components: [disabled],
-      }).catch(() => undefined);
+      void message
+        .edit({
+          content: es
+            ? 'La confirmación ha caducado. No se ha reservado ninguna plaza.'
+            : 'Confirmation expired. No spot was reserved.',
+          embeds: [],
+          components: [disabled],
+        })
+        .catch(() => undefined);
     }
   });
   return true;
