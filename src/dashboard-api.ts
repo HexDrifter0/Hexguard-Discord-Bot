@@ -1061,6 +1061,11 @@ export function userDataOperations(userId: string): UserDataDeletionOperation[] 
   ];
 }
 
+/** Replaces Discord IDs (snowflakes) of other people in transcript text. */
+export function redactOtherDiscordIds(text: string, userId: string) {
+  return text.replace(/\b\d{17,20}\b/g, (match) => (match === userId ? match : '[other-user]'));
+}
+
 const EXPORT_REFERENCE_FIELDS = ['id', 'guild_id', 'created_at', 'updated_at'];
 
 /**
@@ -1078,15 +1083,12 @@ export async function exportUserData(userId: string) {
     try {
       const rows = (await db(operation.path)) as Record<string, unknown>[];
       if (!Array.isArray(rows) || !rows.length) continue;
+      const fields = [...EXPORT_REFERENCE_FIELDS, column];
       const projected =
         operation.method === 'DELETE'
           ? rows
           : rows.map((row) =>
-              Object.fromEntries(
-                [...EXPORT_REFERENCE_FIELDS, column]
-                  .filter((key) => key in row)
-                  .map((key) => [key, row[key]]),
-              ),
+              Object.fromEntries(fields.filter((key) => key in row).map((key) => [key, row[key]])),
             );
       sections[operation.label] = projected;
       if (table === 'tickets_cases' && column === 'user_id') {
@@ -1096,7 +1098,10 @@ export async function exportUserData(userId: string) {
             'tickets_transcripts?case_id=in.(' + ids.join(',') + ')&order=created_at.asc',
           );
           sections['tickets_transcripts of tickets submitted by user'] = Array.isArray(transcripts)
-            ? transcripts
+            ? transcripts.map((row: Record<string, unknown>) => ({
+                ...row,
+                content: redactOtherDiscordIds(String(row.content ?? ''), userId),
+              }))
             : [];
         }
       }
@@ -2078,7 +2083,7 @@ export function startDashboardServer(
           }
           if (
             (section === 'presets/preview' || section === 'fix/preview') &&
-            !previewRateLimiter.allow(current.value.csrf + ':' + id)
+            !previewRateLimiter.allow(current.value.user.id + ':' + id)
           ) {
             json(res, 429, {
               error: 'Too many preview requests. Wait a few seconds and try again.',

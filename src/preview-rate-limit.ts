@@ -13,13 +13,17 @@ export function createSlidingWindowLimiter(options: {
   windowMs: number;
   maxKeys?: number;
 }): SlidingWindowLimiter {
-  const { limit, windowMs } = options;
-  const maxKeys = options.maxKeys ?? 5000;
+  const { limit, windowMs, maxKeys = 5000 } = options;
   const hits = new Map<string, number[]>();
 
   function prune(now: number) {
     for (const [key, times] of hits) {
-      if (!times.length || now - times[times.length - 1] >= windowMs) hits.delete(key);
+      if (now - times[times.length - 1] >= windowMs) hits.delete(key);
+    }
+    // Hard cap: if every key is still active, evict the oldest ones (Map keeps insertion order).
+    for (const key of hits.keys()) {
+      if (hits.size < maxKeys) break;
+      hits.delete(key);
     }
   }
 
