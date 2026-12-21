@@ -23,7 +23,11 @@ describe('self-service privacy export', () => {
           );
         }
         if (url.includes('/tickets_transcripts?case_id=in.(7)')) {
-          return new Response(JSON.stringify([{ id: 1, case_id: 7, content: 'hi' }]));
+          return new Response(
+            JSON.stringify([
+              { id: 1, case_id: 7, content: 'hi from 123456789012345678 to 223456789012345678' },
+            ]),
+          );
         }
         if (url.includes('/mod_cases?moderator_id=')) {
           return new Response(
@@ -36,10 +40,12 @@ describe('self-service privacy export', () => {
       }),
     );
     const { exportUserData } = await import('../src/dashboard-api.js');
-    const result = await exportUserData('u1');
+    const result = await exportUserData('223456789012345678');
     const data = result.data as Record<string, Record<string, unknown>[]>;
     expect(data['tickets_cases submitted by user (transcripts cascade)'][0].subject).toBe('help');
-    expect(data['tickets_transcripts of tickets submitted by user'][0].content).toBe('hi');
+    expect(data['tickets_transcripts of tickets submitted by user'][0].content).toBe(
+      'hi from [other-user] to 223456789012345678',
+    );
     const mod = data['mod_cases moderator reference'][0];
     expect(mod).toEqual({ id: 3, guild_id: 'g', moderator_id: 'u1' });
     expect(JSON.stringify(result)).not.toContain('someone-else');

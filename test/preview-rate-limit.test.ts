@@ -19,4 +19,10 @@ describe('preview rate limiter', () => {
     limiter.allow('c', 500);
     expect(limiter.size()).toBe(1);
   });
+
+  it('never grows past maxKeys even when all keys are active', () => {
+    const limiter = createSlidingWindowLimiter({ limit: 5, windowMs: 1000, maxKeys: 3 });
+    for (let i = 0; i < 10; i += 1) limiter.allow('k' + i, 0);
+    expect(limiter.size()).toBeLessThanOrEqual(3);
+  });
 });
