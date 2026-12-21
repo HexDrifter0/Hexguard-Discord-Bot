@@ -120,21 +120,21 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
     .setPlaceholder(spanish ? 'Elige un modo de protección' : 'Choose a security preset')
     .addOptions(
       {
-        label: 'Vigilar',
+        label: spanish ? 'Vigilar' : 'Watch',
         value: 'watch',
         description: spanish
           ? 'Supervisión y alertas, sin acciones automáticas.'
           : 'Monitoring and alerts; no automatic actions.',
       },
       {
-        label: 'Proteger',
+        label: spanish ? 'Proteger' : 'Protect',
         value: 'protect',
         description: spanish
           ? 'Retirada reversible de roles, sin dry-run.'
           : 'Reversible role removal, with dry-run off.',
       },
       {
-        label: 'Búnker',
+        label: spanish ? 'Búnker' : 'Bunker',
         value: 'bunker',
         description: spanish
           ? 'Cuarentena y bloqueo anti-raid reversible.'
@@ -288,7 +288,17 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
         'No se cambiará ningún umbral automáticamente.'
       : '\n\nThere is not enough activity history to suggest thresholds yet. ' +
         'No threshold will be changed automatically.';
-  const presetLabel = preset === 'watch' ? 'Vigilar' : preset === 'protect' ? 'Proteger' : 'Búnker';
+  const presetLabel = spanish
+    ? preset === 'watch'
+      ? 'Vigilar'
+      : preset === 'protect'
+        ? 'Proteger'
+        : 'Búnker'
+    : preset === 'watch'
+      ? 'Watch'
+      : preset === 'protect'
+        ? 'Protect'
+        : 'Bunker';
   const bot = guild.members.me ?? (await guild.members.fetchMe());
   const inviteHint = buildSetupInviteHint(
     bot.permissions.has(PermissionFlagsBits.ManageGuild),
