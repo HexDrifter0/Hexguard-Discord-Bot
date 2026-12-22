@@ -70,7 +70,7 @@
 
   function decode(root) {
     if (reduce) return;
-    var glyphs = '▓▒░<>/\\#%&@$01⬡';
+    var glyphs = '0123456789/<>#%&$*+-=';
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     var nodes = [];
     while (walker.nextNode()) {
@@ -86,6 +86,11 @@
     var total = originals.join('').length,
       start = null,
       dur = 900;
+    var lockedHeight = Math.ceil(root.getBoundingClientRect().height);
+    if (lockedHeight > 0) {
+      root.style.minHeight = lockedHeight + 'px';
+      root.style.height = lockedHeight + 'px';
+    }
     root.classList.add('hg-decode');
     function frame(t) {
       if (start === null) start = t;
@@ -104,6 +109,8 @@
         nodes.forEach(function (n, i) {
           n.nodeValue = originals[i];
         });
+        root.style.height = '';
+        root.style.minHeight = '';
         root.classList.remove('hg-decode');
       }
     }
