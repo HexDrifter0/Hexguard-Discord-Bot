@@ -38,8 +38,17 @@ export type AntiNukeEventKind =
   | 'role-delete'
   | 'role-create'
   | 'ban-kick'
+  | 'timeout'
   | 'bot-add'
   | 'webhook-create'
+  | 'webhook-update'
+  | 'guild-update'
+  | 'vanity-url-change'
+  | 'emoji-delete'
+  | 'sticker-delete'
+  | 'invite-delete'
+  | 'thread-delete'
+  | 'scheduled-event-delete'
   | 'administrator-grant'
   | 'dangerous-permission-grant';
 
@@ -115,6 +124,17 @@ function isBotTarget(entry: GuildAuditLogsEntry): boolean {
 
 /** Members removed by a single prune from which it counts as a mass kick on its own. */
 export const MASS_PRUNE_MEMBERS = 10;
+export const RESOURCE_DELETE_THRESHOLD = 3;
+export const GUILD_UPDATE_THRESHOLD = 3;
+
+function timeoutWasAdded(entry: GuildAuditLogsEntry): boolean {
+  const change = entry.changes.find((item) => item.key === 'communication_disabled_until');
+  if (!change || change.new === null || change.new === undefined) return false;
+  const next = Date.parse(String(change.new));
+  const previous =
+    change.old === null || change.old === undefined ? 0 : Date.parse(String(change.old));
+  return Number.isFinite(next) && next > (Number.isFinite(previous) ? previous : 0);
+}
 
 export function classifyAntiNukeEntry(
   entry: GuildAuditLogsEntry,
@@ -148,6 +168,8 @@ export function classifyAntiNukeEntry(
     case AuditLogEvent.MemberKick:
       // Removing a bot (often the protection bot) is treated as immediate.
       return { kind: 'ban-kick', immediate: isBotTarget(entry) };
+    case AuditLogEvent.MemberUpdate:
+      return timeoutWasAdded(entry) ? { kind: 'timeout', immediate: false } : null;
     case AuditLogEvent.MemberPrune: {
       // One entry can remove hundreds of members, so the size decides, not the entry count.
       const removed = Number((entry.extra as { removed?: unknown } | null)?.removed ?? 0);
@@ -157,6 +179,36 @@ export function classifyAntiNukeEntry(
       return { kind: 'bot-add', immediate: true };
     case AuditLogEvent.WebhookCreate:
       return { kind: 'webhook-create', immediate: false };
+    case AuditLogEvent.WebhookUpdate:
+      return { kind: 'webhook-update', immediate: false };
+    case AuditLogEvent.GuildUpdate: {
+      if (!entry.changes.length) return null;
+      const vanityUrlChanged = entry.changes.some((change) => change.key === 'vanity_url_code');
+      const securitySettingWeakened = entry.changes.some((change) => {
+        if (
+          change.key !== 'verification_level' &&
+          change.key !== 'mfa_level' &&
+          change.key !== 'explicit_content_filter'
+        )
+          return false;
+        const oldLevel = Number(change.old);
+        const newLevel = Number(change.new);
+        return Number.isFinite(oldLevel) && Number.isFinite(newLevel) && newLevel < oldLevel;
+      });
+      return vanityUrlChanged
+        ? { kind: 'vanity-url-change', immediate: true }
+        : { kind: 'guild-update', immediate: securitySettingWeakened };
+    }
+    case AuditLogEvent.EmojiDelete:
+      return { kind: 'emoji-delete', immediate: false };
+    case AuditLogEvent.StickerDelete:
+      return { kind: 'sticker-delete', immediate: false };
+    case AuditLogEvent.InviteDelete:
+      return { kind: 'invite-delete', immediate: false };
+    case AuditLogEvent.ThreadDelete:
+      return { kind: 'thread-delete', immediate: false };
+    case AuditLogEvent.GuildScheduledEventDelete:
+      return { kind: 'scheduled-event-delete', immediate: false };
     case AuditLogEvent.RoleUpdate: {
       const change = entry.changes.find((item) => item.key === 'permissions');
       if (!change) return null;
@@ -221,7 +273,16 @@ const COMPOSITE_KINDS: ReadonlySet<AntiNukeEventKind> = new Set<AntiNukeEventKin
   'role-delete',
   'role-create',
   'ban-kick',
+  'timeout',
   'webhook-create',
+  'webhook-update',
+  'guild-update',
+  'vanity-url-change',
+  'emoji-delete',
+  'sticker-delete',
+  'invite-delete',
+  'thread-delete',
+  'scheduled-event-delete',
 ]);
 /**
  * Slow split-vector nukes: destructive actions by one executor across kinds, counted per hour.
@@ -241,6 +302,12 @@ const HOURLY_COMPOSITE_KINDS: ReadonlySet<AntiNukeEventKind> = new Set<AntiNukeE
   'channel-delete',
   'role-delete',
   'ban-kick',
+  'timeout',
+  'emoji-delete',
+  'sticker-delete',
+  'invite-delete',
+  'thread-delete',
+  'scheduled-event-delete',
 ]);
 /**
  * Multi-actor nukes: several compromised non-trusted accounts each stay under their own limits.
@@ -327,20 +394,29 @@ export class AntiNukeWindow {
       this.events.set(compositeKey, composite);
       compositeCount = composite.length;
     }
-    const threshold =
-      kind === 'channel-delete' || kind === 'channel-update'
-        ? settings.channelDeleteThreshold
-        : kind === 'channel-create'
-          ? settings.channelCreateThreshold
-          : kind === 'role-delete'
-            ? settings.roleDeleteThreshold
-            : kind === 'role-create'
-              ? settings.roleCreateThreshold
-              : kind === 'ban-kick'
-                ? settings.banKickThreshold
-                : kind === 'webhook-create'
-                  ? WEBHOOK_CREATE_THRESHOLD
-                  : 1;
+    const threshold = (
+      {
+        'channel-delete': settings.channelDeleteThreshold,
+        'channel-create': settings.channelCreateThreshold,
+        'channel-update': settings.channelDeleteThreshold,
+        'role-delete': settings.roleDeleteThreshold,
+        'role-create': settings.roleCreateThreshold,
+        'ban-kick': settings.banKickThreshold,
+        timeout: settings.banKickThreshold,
+        'webhook-create': WEBHOOK_CREATE_THRESHOLD,
+        'webhook-update': WEBHOOK_CREATE_THRESHOLD,
+        'guild-update': GUILD_UPDATE_THRESHOLD,
+        'vanity-url-change': 1,
+        'emoji-delete': RESOURCE_DELETE_THRESHOLD,
+        'sticker-delete': RESOURCE_DELETE_THRESHOLD,
+        'invite-delete': RESOURCE_DELETE_THRESHOLD,
+        'thread-delete': RESOURCE_DELETE_THRESHOLD,
+        'scheduled-event-delete': RESOURCE_DELETE_THRESHOLD,
+        'bot-add': 1,
+        'administrator-grant': 1,
+        'dangerous-permission-grant': 1,
+      } satisfies Record<AntiNukeEventKind, number>
+    )[kind];
     const hour = (this.hourly.get(key) ?? []).filter((time) => now - time < HOUR_MS);
     hour.push(now);
     this.hourly.set(key, hour.slice(-MAX_HOURLY_SAMPLES));
@@ -492,8 +568,20 @@ const alertCopy: Record<AntiNukeEventKind, { en: string; es: string }> = {
   'role-delete': { en: 'Role deletions', es: 'Eliminaciones de roles' },
   'role-create': { en: 'Role creations', es: 'Creaciones de roles' },
   'ban-kick': { en: 'Bans or kicks', es: 'Baneos o expulsiones' },
+  timeout: { en: 'Member timeouts', es: 'Timeouts de miembros' },
   'bot-add': { en: 'Bot added', es: 'Bot añadido' },
   'webhook-create': { en: 'Webhook created', es: 'Webhook creado' },
+  'webhook-update': { en: 'Webhook updated', es: 'Webhook actualizado' },
+  'guild-update': { en: 'Server settings changed', es: 'Ajustes del servidor cambiados' },
+  'vanity-url-change': { en: 'Vanity URL changed', es: 'URL personalizada cambiada' },
+  'emoji-delete': { en: 'Emoji deletions', es: 'Eliminaciones de emojis' },
+  'sticker-delete': { en: 'Sticker deletions', es: 'Eliminaciones de stickers' },
+  'invite-delete': { en: 'Invite deletions', es: 'Eliminaciones de invitaciones' },
+  'thread-delete': { en: 'Thread deletions', es: 'Eliminaciones de hilos' },
+  'scheduled-event-delete': {
+    en: 'Scheduled event deletions',
+    es: 'Eliminaciones de eventos programados',
+  },
   'administrator-grant': {
     en: 'Administrator permission granted',
     es: 'Permiso Administrator concedido',
@@ -829,10 +917,19 @@ export type AntiNukeSeverity = 'S1' | 'S2' | 'S3' | 'S4';
 export function getAntiNukeSeverity(
   alert: Pick<AntiNukeAlert, 'kind' | 'count' | 'threshold'>,
 ): AntiNukeSeverity {
-  if (alert.kind === 'ban-kick') {
+  if (alert.kind === 'ban-kick' || alert.kind === 'timeout') {
     return 'S1';
   }
-  if (alert.kind === 'channel-delete' || alert.kind === 'role-delete') {
+  if (
+    alert.kind === 'channel-delete' ||
+    alert.kind === 'role-delete' ||
+    alert.kind === 'emoji-delete' ||
+    alert.kind === 'sticker-delete' ||
+    alert.kind === 'invite-delete' ||
+    alert.kind === 'thread-delete' ||
+    alert.kind === 'scheduled-event-delete' ||
+    alert.kind === 'vanity-url-change'
+  ) {
     if (alert.count > alert.threshold * 2) {
       return 'S1';
     }
@@ -846,6 +943,8 @@ export function getAntiNukeSeverity(
     alert.kind === 'channel-update' ||
     alert.kind === 'bot-add' ||
     alert.kind === 'dangerous-permission-grant' ||
+    alert.kind === 'guild-update' ||
+    alert.kind === 'webhook-update' ||
     (alert.kind === 'webhook-create' && alert.count > 1)
   ) {
     return 'S3';

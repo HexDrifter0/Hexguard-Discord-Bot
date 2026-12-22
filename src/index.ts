@@ -176,7 +176,7 @@ import {
   handleRaidUnlockButton,
   handleLockdownButton,
 } from './raid-runtime.js';
-import { getRaidSettings } from './raid-store.js';
+import { forgetRaidSettings, getRaidSettings } from './raid-store.js';
 import { panicPolicy } from './panic-tiers.js';
 import {
   notifyPanicActivation,
@@ -4016,6 +4016,7 @@ registerHardening2(client);
 client.on(Events.GuildDelete, (guild) => {
   // Discord also emits GuildDelete for outages: only a real removal is unavailable=false.
   if (guild.available === false) return;
+  forgetRaidSettings(guild.id);
   void markGuildDeparture(guild.id).catch((error) => {
     console.error('Could not schedule data purge for departed server ' + guild.id + ':', error);
   });

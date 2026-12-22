@@ -28,6 +28,11 @@ export function getAntiNukeTactic(eventKind: string): SecurityTactic {
   switch (eventKind) {
     case 'channel-delete':
     case 'role-delete':
+    case 'emoji-delete':
+    case 'sticker-delete':
+    case 'invite-delete':
+    case 'thread-delete':
+    case 'scheduled-event-delete':
       return 'mass-delete';
     case 'channel-update':
       return 'other';
@@ -35,11 +40,15 @@ export function getAntiNukeTactic(eventKind: string): SecurityTactic {
     case 'role-create':
       return 'mass-create';
     case 'ban-kick':
+    case 'timeout':
       return 'mass-ban-kick';
     case 'administrator-grant':
     case 'dangerous-permission-grant':
       return 'permission-escalation';
+    case 'vanity-url-change':
+      return 'other';
     case 'webhook-create':
+    case 'webhook-update':
       return 'webhook-abuse';
     case 'bot-add':
       return 'rogue-bot';
