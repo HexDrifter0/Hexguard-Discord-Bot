@@ -284,6 +284,7 @@ async function runIncidentRollbackUnlocked(
       executorId,
       incidentStartAt,
       incidentEndAt,
+      guild.client.user?.id,
     );
   } catch (error) {
     failures.push(

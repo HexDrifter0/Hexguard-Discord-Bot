@@ -229,7 +229,10 @@ export function planRestore(
       // Extra overwrites for @everyone or roles that existed at capture time are changes too
       // (e.g. a deny added later on a channel that was category-synced with no overwrites).
       const extra = current.filter(
-        (o) => knownRoleIds.has(o.id) && !wanted.some((w) => w.id === o.id),
+        (o) =>
+          !incidentCreatedRoleIds.has(o.id) &&
+          knownRoleIds.has(o.id) &&
+          !wanted.some((w) => w.id === o.id),
       );
       const differs = [...want].some((k) => !have.has(k)) || extra.length > 0;
       return differs

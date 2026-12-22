@@ -473,6 +473,35 @@ describe('managed roles are never recreated', () => {
     expect(plan.channelMatch.has('clean-channel')).toBe(false);
   });
 
+  it('does not name-match a deleted clean role to a role created by a bot the attacker added', () => {
+    const botCreatedRoleId = 'added-bot-role';
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'clean-role-missing',
+          name: 'Moderator',
+          permissions: '8192',
+        },
+      ],
+      channels: [],
+      incident_created_role_ids: [botCreatedRoleId],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [
+        { id: botCreatedRoleId, name: 'Moderator', permissions: '0' },
+        { id: 'legit-role', name: 'Staff', permissions: '8192' },
+      ],
+      [],
+    );
+
+    expect(plan.roleMatch.has('clean-role-missing')).toBe(false);
+    expect(plan.rolePermissionChanges).toEqual([]);
+  });
+
   it('runs guided restore under the same guild lock as incident rollback', () => {
     const source = readFileSync(new URL('../src/snapshot-restore.ts', import.meta.url), 'utf8');
     expect(source).toContain('withGuildRollbackLock(guild.id');
