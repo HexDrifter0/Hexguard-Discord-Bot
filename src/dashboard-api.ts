@@ -520,6 +520,10 @@ const antiNukeSettingsLoader = createAntiNukeSettingsLoader<AntiNukeSettings>({
   warn: (...values) => console.warn(...values),
   onUnprotected: (guildId) => antiNukeUnprotectedHandler?.(guildId),
 });
+let guildDetectionStatePurgeHandler: (guildId: string) => void = () => undefined;
+export function setGuildDetectionStatePurgeHandler(handler: (guildId: string) => void) {
+  guildDetectionStatePurgeHandler = handler;
+}
 /** Set by the bot: tells a server that Anti-nuke is off because its settings cannot be read. */
 let antiNukeUnprotectedHandler: ((guildId: string) => void) | null = null;
 export function onAntiNukeUnprotected(handler: (guildId: string) => void) {
@@ -743,6 +747,7 @@ const GUILD_DATA_TABLES = [
   'tickets_cases',
   'tickets_departments',
   'tickets_settings',
+  'detection_runtime_state',
   'dashboard_change_history',
   'audit_history',
   'guild_settings',
@@ -754,6 +759,7 @@ const GUILD_PRESENCE_TABLES = [
   'guild_settings',
   'antinuke_settings',
   'raid_settings',
+  'detection_runtime_state',
   'guild_snapshot_settings',
   'tickets_settings',
   'join_gate_settings',
@@ -784,6 +790,7 @@ export async function deleteGuildData(guildId: string) {
   }
   antiNukeSettingsLoader.forget(guildId);
   forgetRaidSettings(guildId);
+  guildDetectionStatePurgeHandler(guildId);
   return { deletedTables, skippedTables };
 }
 

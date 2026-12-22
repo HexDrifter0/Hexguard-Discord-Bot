@@ -6,6 +6,7 @@ import {
   levenshtein,
   namesSimilar,
   parseDurationMinutes,
+  restoreAnnounceMode,
   setAnnounceMode,
   type JoinSample,
 } from '../src/join-clusters.js';
@@ -94,6 +95,12 @@ describe('similar-name raid signal', () => {
     setAnnounceMode('g', 30, NOW);
     expect(effectiveJoinThreshold(8, 'g', NOW + 1000)).toBe(32);
     expect(effectiveJoinThreshold(8, 'g', NOW + 31 * 60_000)).toBe(8);
+  });
+
+  it('restores announcement mode to its persisted expiry without extending it', () => {
+    restoreAnnounceMode('restored-guild', NOW + 30_000, NOW);
+    expect(effectiveJoinThreshold(8, 'restored-guild', NOW + 10_000)).toBe(32);
+    expect(effectiveJoinThreshold(8, 'restored-guild', NOW + 31_000)).toBe(8);
   });
 
   it('reports when raid mode was not active in English and Spanish', () => {

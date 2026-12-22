@@ -211,6 +211,15 @@ export function announceModeUntil(guildId: string, now = Date.now()): number | n
   return until;
 }
 
+export function restoreAnnounceMode(guildId: string, until: number, now = Date.now()) {
+  if (!Number.isFinite(until) || until <= now) {
+    announceUntil.delete(guildId);
+    return null;
+  }
+  announceUntil.set(guildId, until);
+  return until;
+}
+
 export function effectiveJoinThreshold(base: number, guildId: string, now = Date.now()) {
   return announceModeUntil(guildId, now) ? base * ANNOUNCE_MODE_MULTIPLIER : base;
 }

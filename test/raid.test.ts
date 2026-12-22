@@ -95,6 +95,13 @@ describe('Raid Mode detection and safe defaults', () => {
     expect(window.record('one', 12001, 10)).toBe(1);
     expect(window.record('two', 2000, 10)).toBe(2);
   });
+  it('bounds persisted join timestamps during an unusually large raid burst', () => {
+    const window = new RaidJoinWindow();
+    let count = 0;
+    for (let i = 0; i < 1_100; i++) count = window.record('guild', 1_000 + i, 60);
+    expect(count).toBe(1_000);
+    expect(window.snapshot('guild')).toHaveLength(1_000);
+  });
   it('flags only accounts younger than the configured age', () => {
     const now = 30 * 86_400_000;
     expect(accountAgeDays(now - 6 * 86_400_000, now)).toBe(6);

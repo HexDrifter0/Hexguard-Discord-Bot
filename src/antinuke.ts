@@ -342,6 +342,80 @@ export class AntiNukeWindow {
   private readonly lastWarnings = new Map<string, number>();
   private lastPrune = 0;
 
+  snapshotGuild(guildId: string): {
+    events: [string, number[]][];
+    hourly: [string, number[]][];
+    guildBursts: [string, { time: number; executorId: string }[]][];
+    lastAlerts: [string, number][];
+    lastActions: [string, number][];
+    lastWarnings: [string, number][];
+  } {
+    const prefix = guildId + ':';
+    const entries = (map: Map<string, number[]>) =>
+      [...map].filter(([key]) => key.startsWith(prefix));
+    const timestamps = (map: Map<string, number>) =>
+      [...map].filter(([key]) => key.startsWith(prefix));
+    return {
+      events: entries(this.events),
+      hourly: entries(this.hourly),
+      guildBursts: [...this.guildBursts]
+        .filter(([key]) => key === guildId)
+        .map(([key, value]) => [key, [...value]]),
+      lastAlerts: timestamps(this.lastAlerts),
+      lastActions: timestamps(this.lastActions),
+      lastWarnings: timestamps(this.lastWarnings),
+    };
+  }
+
+  restoreGuild(
+    guildId: string,
+    snapshot: ReturnType<AntiNukeWindow['snapshotGuild']>,
+    now = Date.now(),
+  ) {
+    this.clearGuild(guildId);
+    const prefix = guildId + ':';
+    for (const [key, values] of snapshot.events ?? []) {
+      if (key.startsWith(prefix) && Array.isArray(values)) {
+        const fresh = values.filter(
+          (time) => Number.isFinite(time) && time <= now && now - time < HOUR_MS,
+        );
+        if (fresh.length) this.events.set(key, fresh);
+      }
+    }
+    for (const [key, values] of snapshot.hourly ?? []) {
+      if (key.startsWith(prefix) && Array.isArray(values)) {
+        const fresh = values.filter(
+          (time) => Number.isFinite(time) && time <= now && now - time < HOUR_MS,
+        );
+        if (fresh.length) this.hourly.set(key, fresh.slice(-MAX_HOURLY_SAMPLES));
+      }
+    }
+    const bursts = snapshot.guildBursts?.find(([key]) => key === guildId)?.[1];
+    if (Array.isArray(bursts)) {
+      const fresh = bursts.filter(
+        (sample) =>
+          Number.isFinite(sample.time) &&
+          now - sample.time < 60_000 &&
+          typeof sample.executorId === 'string',
+      );
+      if (fresh.length) this.guildBursts.set(guildId, fresh.slice(-MAX_HOURLY_SAMPLES));
+    }
+    const restoreCooldown = (target: Map<string, number>, entries: [string, number][] = []) => {
+      for (const [key, time] of entries) {
+        if (
+          key.startsWith(prefix) &&
+          Number.isFinite(time) &&
+          time <= now &&
+          now - time < COOLDOWN_RETENTION_MS
+        )
+          target.set(key, time);
+      }
+    };
+    restoreCooldown(this.lastAlerts, snapshot.lastAlerts);
+    restoreCooldown(this.lastActions, snapshot.lastActions);
+    restoreCooldown(this.lastWarnings, snapshot.lastWarnings);
+  }
+
   /** Drops stale keys so long-running processes don't grow these maps forever. */
   private prune(now: number, windowMs: number) {
     const total =
@@ -557,6 +631,9 @@ export class AntiNukeWindow {
     }
     for (const key of this.lastActions.keys()) {
       if (key.startsWith(guildId + ':')) this.lastActions.delete(key);
+    }
+    for (const key of this.lastWarnings.keys()) {
+      if (key.startsWith(guildId + ':')) this.lastWarnings.delete(key);
     }
   }
 }

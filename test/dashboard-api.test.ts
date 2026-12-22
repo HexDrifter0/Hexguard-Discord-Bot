@@ -473,14 +473,14 @@ describe('server data deletion', () => {
       'mod_roles', 'mod_settings', 'join_gate_settings', 'join_gate_pending', 'automod_phishing_settings',
         'guild_snapshots',
         'guild_snapshot_settings',
-        'tickets_cases', 'tickets_departments', 'tickets_settings',
+        'tickets_cases', 'tickets_departments', 'tickets_settings', 'detection_runtime_state',
         'audit_history', 'guild_settings',
         'guild_departures', // last, so a purge that fails halfway is retried
       ]);
       expect(body.skippedTables).toEqual([
         'antinuke_trusted_users', 'antinuke_settings', 'dashboard_change_history',
       ]);
-      expect(deletes).toHaveLength(36);
+      expect(deletes).toHaveLength(37);
       expect(deletes.every((url) => url.includes('guild_id=eq.123'))).toBe(true);
       expect(deletes.some((url) => url.includes('dm_ai_usage'))).toBe(false);
       expect(deletes.some((url) => url.includes('tickets_transcripts'))).toBe(false);
@@ -493,7 +493,7 @@ describe('server data deletion', () => {
         body: JSON.stringify({ confirmation: 'Test server' }),
       });
       expect(unauthorized.status).toBe(403);
-      expect(deletes).toHaveLength(36);
+      expect(deletes).toHaveLength(37);
     } finally {
       await new Promise<void>((resolve, reject) => {
         server.close((error) => (error ? reject(error) : resolve()));
