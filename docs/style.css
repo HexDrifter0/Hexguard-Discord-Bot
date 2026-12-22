@@ -332,7 +332,7 @@ html{scroll-behavior:smooth;scroll-padding-top:100px}body{background:var(--home-
 }
 .detail-grid .feature-card{display:flex;flex-direction:column;gap:14px}
 .detail-grid .feature-card p{flex:1}
-.feature-grid> :last-child:nth-child(3n+1),.risk-grid> :last-child:nth-child(3n+1),.support-cards> :last-child:nth-child(3n+1),.check-grid> :last-child:nth-child(3n+1){
+.feature-grid:not(.detail-grid)> :last-child:nth-child(3n+1),.risk-grid> :last-child:nth-child(3n+1),.support-cards> :last-child:nth-child(3n+1),.check-grid> :last-child:nth-child(3n+1){
   grid-column:2;
 }
 @media(min-width:640px) and (max-width:900px){
@@ -878,3 +878,91 @@ body.has-scroll-reveals [data-scroll-title]{opacity:1;transform:none;transition:
 /* HG-00004: one continuous landing background (hero box was narrower than the viewport) */
 body:has(main>.hero){background:radial-gradient(ellipse at 72% 30%,rgba(30,95,117,.22),transparent 42%) fixed,linear-gradient(130deg,#07101b 20%,#091827 65%,#10142b) fixed;background-color:#07101b}
 main>.hero{background:transparent}
+
+/* Web audit: layout fixes */
+/* 1. Mobile hamburger button animates cleanly into an X when menu-open is active */
+.home-menu-toggle span{transition:transform .22s ease,opacity .18s ease}
+.home-nav.menu-open .home-menu-toggle span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+.home-nav.menu-open .home-menu-toggle span:nth-child(2){opacity:0;transform:scaleX(0)}
+.home-nav.menu-open .home-menu-toggle span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+@media(max-width:820px){
+  .home-menu-toggle{width:44px;height:44px}
+  .home-nav.menu-open nav{max-height:calc(100dvh - 66px);overflow-y:auto}
+}
+
+/* 2. Roadmap timeline dots no longer clipped by .wrap overflow-x:clip */
+.timeline{margin-left:12px}
+
+/* 3. Privacy analytics box and Hall of Fame intro card padding */
+.data-table-wrap>p{padding:14px 18px;margin:0;border-bottom:1px solid var(--line)}
+.page-section.hof-intro{padding:clamp(22px,3vw,32px);border:1px solid #29404e;border-radius:14px}
+
+/* 4. Prevent Sentinel mascot and decorative chibis from overlapping text or video */
+.hero-visual:has(.hero-proof){display:grid;grid-template-columns:minmax(0,300px) minmax(0,190px);align-items:center;justify-content:center;gap:20px}
+.hero-visual:has(.hero-proof) .hero-proof{width:100%;margin:0}
+.hero-visual:has(.hero-proof)>img{position:relative;right:auto;bottom:auto;width:min(100%,190px)!important;z-index:2;justify-self:center}
+@media(max-width:960px){
+  .hero-visual:has(.hero-proof){grid-template-columns:1fr;justify-items:center;gap:14px}
+  .hero-visual:has(.hero-proof) .hero-proof{width:min(300px,100%)}
+  .hero-visual:has(.hero-proof)>img{width:min(140px,42%)!important}
+}
+.final-cta-home .cta-copy{flex:1 1 320px;max-width:580px}
+.final-cta-home img{position:relative;right:auto;bottom:0;align-self:flex-end;margin-bottom:-56px;flex:0 0 auto;width:min(32%,320px);pointer-events:none;z-index:1}
+@media(max-width:820px){
+  .final-cta-home{flex-direction:column;align-items:flex-start;padding-bottom:0;min-height:0}
+  .final-cta-home img{align-self:center;margin:14px auto 0;width:min(210px,58%);opacity:.95}
+}
+.contract-section>h2{width:fit-content;max-width:calc(100% - 110px)}
+.chibi-perch-contract{width:76px;top:-58px;right:20px}
+.chibi-hide-top{top:-70px;right:34px}
+.chibi-hide-left{left:-78px;top:38%}
+@media(min-width:721px){
+  main.page:has(.chibi-page)>.eyebrow,
+  main.page:has(.chibi-page)>h1,
+  main.page:has(.chibi-page)>.lead{padding-right:164px}
+}
+@media(max-width:720px){
+  .chibi-page-peek{display:none}
+}
+
+/* 5. Consistent horizontal margins across landing page sections */
+@media(min-width:821px){
+  .home-nav{margin-inline:auto;padding-inline:clamp(24px,4vw,60px)}
+  .hero,.contract-section,.story-section,.more-section,.faq-section-home{
+    width:min(var(--content),calc(100% - 64px));
+    max-width:var(--content);
+    margin-inline:auto;
+    padding-inline:clamp(24px,4vw,60px);
+    box-sizing:border-box;
+  }
+  .final-cta-home{
+    width:min(calc(var(--content) - 64px),calc(100% - 64px));
+    margin:30px auto 100px;
+    padding:56px clamp(28px,4vw,60px);
+    box-sizing:border-box;
+  }
+  .home-footer{
+    margin-inline:auto;
+    padding:65px clamp(24px,4vw,60px) 24px;
+    box-sizing:border-box;
+  }
+}
+@media(max-width:639px){
+  .home-nav,.hero,.contract-section,.story-section,.story-section.story-reverse,.more-section,.faq-section-home,.home-footer{
+    width:100%;
+    padding-inline:18px;
+    box-sizing:border-box;
+  }
+  .final-cta-home{margin:16px 18px 64px;padding:36px 22px 0;box-sizing:border-box}
+  .announcement p{display:block;line-height:1.5}
+  .announcement p [data-en][data-es]{display:inline!important;min-width:0!important;min-height:0!important}
+}
+
+/* 6. Consistent button radii and clean footer alignment */
+.button,.button-primary,.button.primary,.button.secondary,.button-ghost,.button-dark{border-radius:12px}
+.button-small{border-radius:10px}
+.footer-links{align-items:center}
+.footer-links .status-badge{white-space:nowrap;flex-shrink:0}
+.footer-trust{align-items:center}
+.footer-trust a,.footer-links a{display:inline-flex;align-items:center}
+
