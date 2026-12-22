@@ -1,5 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
-import { drillConfirmationButtons, handleDrillCommand, markDrillCompleted } from '../src/drill.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ActionRow } from 'discord.js';
+import {
+  drillButtons,
+  drillConfirmationButtons,
+  handleDrillCommand,
+  markDrillCompleted,
+  scheduleDrillButtonExpiry,
+} from '../src/drill.js';
+
+afterEach(() => vi.useRealTimers());
 
 describe('/drill confirmation', () => {
   it('provides localized confirm and cancel controls scoped to the interaction', () => {
@@ -11,7 +20,10 @@ describe('/drill confirmation', () => {
       'drill-confirm:guild-1:interaction-1:confirm',
       'drill-confirm:guild-1:interaction-1:cancel',
     ]);
-    expect(es.components.map((button) => button.label)).toEqual(['Confirmar simulacro', 'Cancelar']);
+    expect(es.components.map((button) => button.label)).toEqual([
+      'Confirmar simulacro',
+      'Cancelar',
+    ]);
   });
 
   it('clears the pending guild lock when the confirmation reply fails', async () => {
@@ -27,7 +39,10 @@ describe('/drill confirmation', () => {
       },
       user: { id: 'owner-1' },
       locale: 'en-US',
-      editReply: vi.fn().mockRejectedValueOnce(new Error('reply failed')).mockResolvedValueOnce(message),
+      editReply: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('reply failed'))
+        .mockResolvedValueOnce(message),
     };
 
     await expect(handleDrillCommand(i as never)).rejects.toThrow('reply failed');
@@ -81,7 +96,9 @@ describe('/drill confirmation', () => {
     };
     await handlers.collect(cancel);
     expect(cancel.update).toHaveBeenCalledWith(
-      expect.objectContaining({ content: '[DRILL] Drill cancelled. No channel was created or changed.' }),
+      expect.objectContaining({
+        content: '[DRILL] Drill cancelled. No channel was created or changed.',
+      }),
     );
     expect(collector.stop).toHaveBeenCalledWith('cancelled');
 
@@ -156,5 +173,24 @@ describe('/drill confirmation', () => {
   it('disables both controls after the confirmation expires', () => {
     const row = drillConfirmationButtons('guild-1', 'interaction-1', false, true).toJSON();
     expect(row.components.every((button) => button.disabled)).toBe(true);
+  });
+
+  it('disables the DM response buttons when the drill expiry timer fires', async () => {
+    vi.useFakeTimers();
+    const message = {
+      components: [new ActionRow(drillButtons('guild-1', 'drill-1', false).toJSON())],
+      edit: vi.fn().mockResolvedValue(undefined),
+    };
+
+    scheduleDrillButtonExpiry(message as never, 1_000);
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(message.edit).toHaveBeenCalledOnce();
+    const payload = message.edit.mock.calls[0]?.[0] as {
+      components: { toJSON: () => { components: { disabled?: boolean }[] } }[];
+    };
+    expect(payload.components[0]?.toJSON().components.every((button) => button.disabled)).toBe(
+      true,
+    );
   });
 });

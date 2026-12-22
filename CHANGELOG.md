@@ -35,6 +35,7 @@ All notable changes to Hexguard are documented here.
 
 - `/snapshot` export and restore now choose the same clean default, incident restores warn and exclude attacker-created roles/channels, and the list reports the exported JSON size. No-op disable/enable commands now report that nothing changed; `/raid config` shows its current summary when called without options.
 - Spanish `/setup` previews and permission guidance now use localized values and labels.
+- `/drill` disables the owner DM response buttons when its five-minute drill window expires.
 - Anti-nuke quarantine still strips dangerous roles when an attacker pre-assigned the quarantine role to themselves.
 - A failed containment caused by a Discord rate limit, 5xx or network error no longer burns the per-executor cooldown, so the next event retries.
 - Anti-nuke alert/action cooldown maps are pruned, so a long-running process no longer grows them forever.

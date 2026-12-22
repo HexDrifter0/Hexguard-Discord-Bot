@@ -11,6 +11,7 @@ import {
   type ChatInputCommandInteraction,
   type Client,
   type Guild,
+  type Message,
   type TextChannel,
 } from 'discord.js';
 import { disableAllButtons } from './button-utils.js';
@@ -36,7 +37,14 @@ const lastDrill = new Map<string, number>();
 const drillCooldownKey = (guildId: string, userId: string) => guildId + ':' + userId;
 const running = new Set<string>();
 const pendingDrills = new Set<string>();
-const active = new Map<string, { channelId: string; timer: ReturnType<typeof setTimeout> }>();
+const active = new Map<
+  string,
+  {
+    channelId: string;
+    timer: ReturnType<typeof setTimeout>;
+    messageTimer?: ReturnType<typeof setTimeout>;
+  }
+>();
 
 export function drillCooldownLeft(guildId: string, userId: string, now = Date.now()) {
   const last = lastDrill.get(drillCooldownKey(guildId, userId));
@@ -99,10 +107,28 @@ export function drillButtons(guildId: string, drillId: string, es: boolean) {
   );
 }
 
+export function disableDrillMessageButtons(message: Pick<Message, 'components' | 'edit'>) {
+  return message.edit({ components: disableAllButtons(message.components) });
+}
+
+export function scheduleDrillButtonExpiry(
+  message: Pick<Message, 'components' | 'edit'>,
+  timeoutMs = DRILL_CLEANUP_MS,
+) {
+  const timer = setTimeout(() => {
+    void disableDrillMessageButtons(message).catch((error) =>
+      console.warn('Could not disable expired drill buttons:', error),
+    );
+  }, timeoutMs);
+  timer.unref?.();
+  return timer;
+}
+
 async function cleanup(guild: Guild) {
   const entry = active.get(guild.id);
   if (!entry) return false;
   clearTimeout(entry.timer);
+  if (entry.messageTimer) clearTimeout(entry.messageTimer);
   active.delete(guild.id);
   const channel = await guild.channels.fetch(entry.channelId).catch(() => null);
   if (channel && 'topic' in channel && isDrillChannel(channel)) {
@@ -261,6 +287,8 @@ export async function handleDrillButton(i: ButtonInteraction) {
   }
   // Answer once: the DM's Yes/No/Undo buttons are disabled after the first press.
   await i.update({ components: disableAllButtons(i.message.components) });
+  const activeDrill = active.get(guild.id);
+  if (activeDrill?.messageTimer) clearTimeout(activeDrill.messageTimer);
   await i.followUp({ content: text });
 }
 
@@ -403,12 +431,18 @@ async function executeDrill(
           '`',
       )
       .setTimestamp();
-    const dmOk = owner
+    const dmMessage = owner
       ? await owner
           .send({ embeds: [embed], components: [drillButtons(guild.id, drillId, es)] })
-          .then(() => true)
-          .catch(() => false)
-      : false;
+          .catch(() => null)
+      : null;
+    const dmOk = dmMessage !== null;
+    if (dmMessage) {
+      const expiry = Math.max(0, DRILL_CLEANUP_MS - (Date.now() - completedAt));
+      const messageTimer = scheduleDrillButtonExpiry(dmMessage, expiry);
+      const entry = active.get(guild.id);
+      if (entry) entry.messageTimer = messageTimer;
+    }
     await i.editReply(
       (es ? '[DRILL] Simulacro hecho en ' : '[DRILL] Drill done in ') +
         ((completedAt - damageAt) / 1000).toFixed(1) +
