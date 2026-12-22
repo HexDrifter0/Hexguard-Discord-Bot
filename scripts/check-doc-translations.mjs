@@ -196,7 +196,7 @@ if (
   !css.includes('background-clip:text')
 )
   failures.push('Shared gradient heading accents are missing from interior pages');
-if (!css.includes('fonts.googleapis.com/css2?family=Inter'))
+if (!css.includes('fonts.googleapis.com/css2?family=Inter') && !/@font-face\{font-family:'Inter'[^}]*fonts\/inter-latin-v21\.woff2/.test(css))
   failures.push('Inter font is not loaded');
 if (!css.includes('.top.menu-open .menu-toggle span:nth-child(1)'))
   failures.push('Hamburger-to-close animation is missing');
