@@ -5,6 +5,17 @@ const nf=n=>new Intl.NumberFormat(language==="es"?"es-ES":"en-US").format(n);
 let chips=document.getElementById("command-chips");if(!chips){chips=document.createElement("div");chips.id="command-chips";chips.className="filter-chips";chips.setAttribute("aria-label","Active filters");count.after(chips)}
 let commands=[],language=document.documentElement.lang==="es"?"es":"en";
 const text=(en,es)=>language==="es"?es:en;
+const PERM_BITS=[[1n<<1n,"Kick Members","Expulsar miembros"],[1n<<2n,"Ban Members","Banear miembros"],[1n<<3n,"Administrator","Administrador"],[1n<<4n,"Manage Channels","Gestionar canales"],[1n<<5n,"Manage Server","Gestionar servidor"],[1n<<7n,"View Audit Log","Ver registro de auditoría"],[1n<<10n,"View Channels","Ver canales"],[1n<<11n,"Send Messages","Enviar mensajes"],[1n<<13n,"Manage Messages","Gestionar mensajes"],[1n<<14n,"Embed Links","Insertar enlaces"],[1n<<15n,"Attach Files","Adjuntar archivos"],[1n<<16n,"Read Message History","Leer historial de mensajes"],[1n<<28n,"Manage Roles","Gestionar roles"],[1n<<29n,"Manage Webhooks","Gestionar webhooks"],[1n<<34n,"Manage Threads","Gestionar hilos"],[1n<<35n,"Create Public Threads","Crear hilos públicos"],[1n<<36n,"Create Private Threads","Crear hilos privados"],[1n<<38n,"Send Messages in Threads","Enviar mensajes en hilos"],[1n<<40n,"Moderate Members","Moderar miembros"]];
+const formatPermission=(raw,lang)=>{
+ const match=typeof raw==="string"&&raw.match(/^(?:Discord permission|Permiso de Discord):?\s*(\d+)$/i);
+ if(!match)return raw;
+ try{
+  const bits=BigInt(match[1]);
+  const names=PERM_BITS.filter(([flag])=>(bits&flag)===flag).map(([,en,es])=>lang==="es"?es:en);
+  if(names.length)return names.join(", ");
+ }catch{}
+ return raw;
+};
 const element=(tag,className,value)=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined)node.textContent=value;return node};
 const appendOption=(parent,option,commandName,subName)=>{
  const line=element("li","command-option");const code=element("code","",subName?"/"+commandName+" "+subName+" <"+text(option.name,option.nameEs||option.name)+">":"/"+commandName+" <"+text(option.name,option.nameEs||option.name)+">");line.append(code,element("span","",option.description[language]));if(option.required)line.append(element("small","option-required",text("required","obligatorio")));parent.append(line);
@@ -12,7 +23,8 @@ const appendOption=(parent,option,commandName,subName)=>{
 const render=()=>{
  const query=search.value.trim().toLocaleLowerCase(language),category=filter.value;
  const matched=commands.filter(command=>{
-  const corpus=[command.name,command.nameEs,command.description.en,command.description.es,command.permission,command.permissionEs,...command.subcommands.flatMap(sub=>[sub.name,sub.nameEs,sub.description.en,sub.description.es,...sub.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])]),...command.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])].join(" ").toLocaleLowerCase(language);
+  const permEn=formatPermission(command.permission,"en"),permEs=formatPermission(command.permissionEs,"es");
+  const corpus=[command.name,command.nameEs,command.description.en,command.description.es,permEn,permEs,...command.subcommands.flatMap(sub=>[sub.name,sub.nameEs,sub.description.en,sub.description.es,...sub.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])]),...command.options.flatMap(option=>[option.name,option.nameEs,option.description.en,option.description.es])].join(" ").toLocaleLowerCase(language);
   return(category==="all"||command.category===category)&&(!query||corpus.includes(query));
  });
  list.replaceChildren();
@@ -26,7 +38,7 @@ const render=()=>{
  for(const command of matched){
   const commandName=text(command.name,command.nameEs||command.name);const card=element("article","command-card"),head=element("div","command-card-head"),title=element("h2","", "/"+commandName),categoryTag=element("span","command-category",command.categoryLabel[language]);
   head.append(title,categoryTag);card.append(head,element("p","command-description",command.description[language]));
-  const permission=element("div","command-permission");permission.append(element("strong","",text("Required permission: ","Permiso necesario: ")),document.createTextNode(language==="es"?command.permissionEs:command.permission));card.append(permission);
+  const permission=element("div","command-permission");permission.append(element("strong","",text("Required permission: ","Permiso necesario: ")),document.createTextNode(formatPermission(language==="es"?command.permissionEs:command.permission,language)));card.append(permission);
   if(command.permissionNote)card.append(element("p","command-permission-note",command.permissionNote[language]));
   if(command.subcommands.length){
    const subTitle=element("h3","",text("Subcommands","Subcomandos"));card.append(subTitle);const subList=element("ul","command-subcommands");
