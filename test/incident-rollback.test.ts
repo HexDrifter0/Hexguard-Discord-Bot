@@ -1,7 +1,8 @@
 import { AuditLogEvent } from 'discord.js';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   IncidentAuditJournal,
+  fetchFilteredIncidentAuditEntries,
   incidentCreatedResourceIds,
   planIncidentRollback,
 } from '../src/incident-rollback.js';
@@ -99,6 +100,12 @@ describe('incident-created resource marking', () => {
     const created = incidentCreatedResourceIds(
       [
         {
+          action: AuditLogEvent.BotAdd,
+          executorId: 'incident-actor',
+          targetId: 'added-bot',
+          createdTimestamp: 1_400,
+        },
+        {
           action: AuditLogEvent.RoleCreate,
           executorId: 'incident-actor',
           targetId: 'actor-role',
@@ -119,7 +126,7 @@ describe('incident-created resource marking', () => {
         },
         {
           action: AuditLogEvent.ChannelCreate,
-          executorId: 'added-bot',
+          executorId: 'trusted-bot',
           executorIsBot: true,
           targetId: 'outside-window',
           createdTimestamp: 999,
@@ -139,12 +146,91 @@ describe('incident-created resource marking', () => {
         roles: [{ id: 'actor-role' }, { id: 'unknown-role' }],
         channels: [{ id: 'bot-channel' }, { id: 'outside-window' }],
       },
+      { hexguardBotId: 'hexguard-bot' },
     );
 
     expect(created).toEqual({
       roles: ['actor-role', 'unknown-role'],
       channels: ['bot-channel'],
     });
+  });
+
+  it('excludes Hexguard and pre-existing trusted bots, and includes a bot added by the actor', () => {
+    const created = incidentCreatedResourceIds(
+      [
+        {
+          action: AuditLogEvent.BotAdd,
+          executorId: 'incident-actor',
+          targetId: 'actor-added-bot',
+          createdTimestamp: 900,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'actor-added-bot',
+          executorIsBot: true,
+          targetId: 'actor-bot-channel',
+          createdTimestamp: 1_500,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'hexguard-bot',
+          executorIsBot: true,
+          targetId: 'hexguard-channel',
+          createdTimestamp: 1_600,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'trusted-bot',
+          executorIsBot: true,
+          targetId: 'trusted-channel',
+          createdTimestamp: 1_700,
+        },
+      ],
+      'incident-actor',
+      1_000,
+      2_000,
+      {
+        roles: [],
+        channels: [
+          { id: 'actor-bot-channel' },
+          { id: 'hexguard-channel' },
+          { id: 'trusted-channel' },
+        ],
+      },
+      { hexguardBotId: 'hexguard-bot' },
+    );
+
+    expect(created.channels).toEqual(['actor-bot-channel']);
+  });
+});
+
+describe('filtered incident audit pagination', () => {
+  it('filters by executor and fetches a second page within the incident window', async () => {
+    const calls: Record<string, unknown>[] = [];
+    const guild = {
+      fetchAuditLogs: vi.fn(async (options: Record<string, unknown>) => {
+        calls.push(options);
+        const first = options.before === undefined;
+        const entries = Array.from({ length: first ? 100 : 50 }, (_, index) => ({
+          id: first ? 'first-' + index : 'second-' + index,
+          action: AuditLogEvent.RoleUpdate,
+          executorId: first || index === 0 ? 'actor' : 'someone-else',
+          executor: { bot: false },
+          targetId: 'role-' + index,
+          createdTimestamp: first ? 1_900 - index : 1_500 - index,
+          changes: [],
+        }));
+        return { entries: new Map(entries.map((item) => [item.id, item])) };
+      }),
+    };
+
+    const found = await fetchFilteredIncidentAuditEntries(guild as never, 'actor', 1_000, 2_000);
+
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ limit: 100, user: 'actor' });
+    expect(calls[1]).toMatchObject({ limit: 100, user: 'actor', before: 'first-99' });
+    expect(found.every((item) => item.executorId === 'actor')).toBe(true);
+    expect(found.length).toBeGreaterThan(100);
   });
 });
 

@@ -181,6 +181,23 @@ describe('snapshot command oversized error handling', () => {
     expect(reply).toContain('2. ');
   });
 
+  it('never renders undefined KB for a missing or malformed size', async () => {
+    const meta = {
+      id: 'unknown-size',
+      created_at: '2026-12-18T04:00:00Z',
+      byte_size: undefined,
+      origin: 'daily',
+    };
+    listGuildSnapshots.mockResolvedValue([meta]);
+    getGuildSnapshot.mockResolvedValue(null);
+    const interaction = createInteraction('list', 'en-US');
+
+    await handleSnapshotCommand(interaction);
+
+    expect(interaction.editReply).toHaveBeenCalledWith(expect.stringContaining('unknown'));
+    expect(interaction.editReply).not.toHaveBeenCalledWith(expect.stringContaining('undefined KB'));
+  });
+
   it('does not save or change settings when snapshots are already enabled', async () => {
     getGuildSnapshotSettings.mockResolvedValue({ enabled: true });
     const interaction = createInteraction('enable', 'en-US');

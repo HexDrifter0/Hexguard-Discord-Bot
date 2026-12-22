@@ -431,6 +431,48 @@ describe('managed roles are never recreated', () => {
     expect(plan.overwriteChanges).toEqual([]);
   });
 
+  it('does not name-match a missing clean role or channel to an attacker-created ID', () => {
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'clean-role',
+          name: 'Staff',
+          permissions: '8192',
+        },
+      ],
+      channels: [
+        {
+          ...snap.channels[1]!,
+          id: 'clean-channel',
+          name: 'general',
+          parent_id: null,
+          overwrites: [{ id: G, type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+      ],
+      incident_created_role_ids: ['attacker-role'],
+      incident_created_channel_ids: ['attacker-channel'],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [{ id: 'attacker-role', name: 'Staff', permissions: '0' }],
+      [
+        {
+          id: 'attacker-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+      ],
+    );
+
+    expect(plan.roleMatch.has('clean-role')).toBe(false);
+    expect(plan.channelMatch.has('clean-channel')).toBe(false);
+  });
+
   it('runs guided restore under the same guild lock as incident rollback', () => {
     const source = readFileSync(new URL('../src/snapshot-restore.ts', import.meta.url), 'utf8');
     expect(source).toContain('withGuildRollbackLock(guild.id');

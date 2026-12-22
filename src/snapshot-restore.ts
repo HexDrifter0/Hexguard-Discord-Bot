@@ -130,6 +130,7 @@ export function planRestore(
         c.name !== undefined &&
         c.name === r.name &&
         !snapRoleIds.has(c.id) &&
+        !incidentCreatedRoleIds.has(c.id) &&
         !claimedRoles.has(c.id),
     );
     if (found) {
@@ -161,6 +162,7 @@ export function planRestore(
         x.type === c.type &&
         (x.parent_id ?? null) === parent &&
         !snapChannelIds.has(x.id) &&
+        !incidentCreatedChannelIds.has(x.id) &&
         !claimedChannels.has(x.id),
     );
     if (found) {
@@ -218,7 +220,9 @@ export function planRestore(
         .get(currentId)!
         .overwrites.filter((o) => o.type === OverwriteType.Role);
       const wanted = channel.overwrites
-        .filter((o) => o.id === guildId || roleMatch.has(o.id))
+        .filter(
+          (o) => !incidentCreatedRoleIds.has(o.id) && (o.id === guildId || roleMatch.has(o.id)),
+        )
         .map((o) => ({ ...o, id: mapRole(o.id) }));
       const want = new Set(wanted.map(overwriteKey));
       const have = new Set(current.map(overwriteKey));

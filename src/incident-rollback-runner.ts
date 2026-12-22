@@ -20,6 +20,7 @@ import {
   cleanupIncidentMessages,
   cleanupIncidentResources,
   compactChanges,
+  fetchFilteredIncidentAuditEntries,
   incidentCreatedResourceIds,
   planIncidentRollback,
   restoreIncidentStructure,
@@ -278,20 +279,12 @@ async function runIncidentRollbackUnlocked(
   );
   let fetchedEntries: typeof journalEntries = [];
   try {
-    const audit = await guild.fetchAuditLogs({ limit: 100 });
-    fetchedEntries = [...audit.entries.values()].map((item) => ({
-      id: item.id,
-      action: item.action,
-      executorId: item.executorId,
-      executorIsBot: item.executor?.bot ?? false,
-      targetId: item.targetId,
-      createdTimestamp: item.createdTimestamp,
-      changes: item.changes.map((change) => ({
-        key: change.key,
-        old: change.old,
-        new: change.new,
-      })),
-    }));
+    fetchedEntries = await fetchFilteredIncidentAuditEntries(
+      guild,
+      executorId,
+      incidentStartAt,
+      incidentEndAt,
+    );
   } catch (error) {
     failures.push(
       'Could not refresh executor audit entries: ' +
@@ -317,6 +310,7 @@ async function runIncidentRollbackUnlocked(
       incidentStartAt,
       incidentEndAt,
       postIncidentSnapshot,
+      { hexguardBotId: guild.client.user?.id },
     );
     const incidentSnapshot = {
       ...postIncidentSnapshot,

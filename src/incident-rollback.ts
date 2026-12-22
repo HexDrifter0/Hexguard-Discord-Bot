@@ -37,13 +37,30 @@ export function incidentCreatedResourceIds(
   startAt: number,
   endAt: number,
   snapshot: { roles: readonly { id: string }[]; channels: readonly { id: string }[] },
+  options: { hexguardBotId?: string } = {},
 ) {
   const roleIds = new Set(snapshot.roles.map((role) => role.id));
   const channelIds = new Set(snapshot.channels.map((channel) => channel.id));
-  const createdByIncidentActor = (entry: (typeof entries)[number]) =>
-    entry.executorId === actorId || entry.executorId === null || entry.executorIsBot === true;
   const inWindow = (entry: (typeof entries)[number]) =>
     entry.createdTimestamp >= startAt && entry.createdTimestamp <= endAt;
+  const incidentBotIds = new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.targetId &&
+          entry.targetId !== options.hexguardBotId &&
+          (inWindow(entry) || entry.executorId === actorId),
+      )
+      .map((entry) => entry.targetId!),
+  );
+  const isIncidentBotCreate = (entry: (typeof entries)[number]) => {
+    if (!inWindow(entry)) return false;
+    if (entry.executorId === actorId) return true;
+    if (entry.executorId === null) return incidentBotIds.size > 0;
+    if (entry.executorId === options.hexguardBotId) return false;
+    return entry.executorIsBot === true && incidentBotIds.has(entry.executorId);
+  };
   return {
     roles: [
       ...new Set(
@@ -51,8 +68,7 @@ export function incidentCreatedResourceIds(
           .filter(
             (entry) =>
               entry.action === AuditLogEvent.RoleCreate &&
-              createdByIncidentActor(entry) &&
-              inWindow(entry) &&
+              isIncidentBotCreate(entry) &&
               entry.targetId !== null &&
               roleIds.has(entry.targetId),
           )
@@ -65,8 +81,7 @@ export function incidentCreatedResourceIds(
           .filter(
             (entry) =>
               entry.action === AuditLogEvent.ChannelCreate &&
-              createdByIncidentActor(entry) &&
-              inWindow(entry) &&
+              isIncidentBotCreate(entry) &&
               entry.targetId !== null &&
               channelIds.has(entry.targetId),
           )
@@ -74,6 +89,47 @@ export function incidentCreatedResourceIds(
       ),
     ],
   };
+}
+
+export async function fetchFilteredIncidentAuditEntries(
+  guild: Guild,
+  actorId: string,
+  startAt: number,
+  endAt: number,
+) {
+  const fetched = new Map<string, IncidentAuditRecord>();
+  let before: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const audit = await guild.fetchAuditLogs({
+      limit: 100,
+      user: actorId,
+      ...(before ? { before } : {}),
+    });
+    const entries = [...audit.entries.values()];
+    if (!entries.length) break;
+    for (const item of entries) {
+      if (item.executorId !== actorId) continue;
+      if (item.createdTimestamp < startAt || item.createdTimestamp > endAt) continue;
+      fetched.set(item.id, {
+        id: item.id,
+        action: item.action,
+        executorId: item.executorId,
+        executorIsBot: item.executor?.bot ?? false,
+        targetId: item.targetId,
+        createdTimestamp: item.createdTimestamp,
+        changes: item.changes.map((change) => ({
+          key: change.key,
+          old: change.old,
+          new: change.new,
+        })),
+      });
+    }
+    if (entries.length < 100) break;
+    const oldest = entries[entries.length - 1];
+    if (!oldest || oldest.createdTimestamp < startAt || !oldest.id || oldest.id === before) break;
+    before = oldest.id;
+  }
+  return [...fetched.values()].sort((a, b) => b.createdTimestamp - a.createdTimestamp);
 }
 
 export type IncidentForeignTouch = {

@@ -125,21 +125,27 @@ export function formatSnapshotList(
   const header = spanish
     ? 'Sin número, /snapshot restore usa el último snapshot que no sea de incidente.'
     : 'With no number, /snapshot restore uses the latest non-incident snapshot.';
-  const lines = snapshots.map(
-    (snapshot, index) =>
+  const lines = snapshots.map((snapshot, index) => {
+    const size =
+      typeof snapshot.byte_size === 'number' && Number.isFinite(snapshot.byte_size)
+        ? snapshot.byte_size >= 0
+          ? Math.ceil(snapshot.byte_size / 1000) + ' KB'
+          : 'unknown'
+        : 'unknown';
+    return (
       index +
       1 +
       '. ' +
       discordTime(snapshot.created_at) +
       ' · ' +
-      Math.ceil(snapshot.byte_size / 1000) +
-      ' KB' +
+      size +
       (snapshot.origin === 'incident'
         ? spanish
           ? ' · CAPTURA DE INCIDENTE (estado dañado tras el ataque)'
           : ' · INCIDENT CAPTURE (damaged post-attack state)'
-        : ''),
-  );
+        : '')
+    );
+  });
   return header + '\n' + lines.join('\n');
 }
 
