@@ -172,6 +172,37 @@ const MAX_GUILDS = 100;
 const MAX_ACTORS = 1_000;
 const MAX_ENTRIES_PER_ACTOR = 100;
 const ENTRY_TTL_MS = 15 * 60_000;
+const PERSISTED_ROLLBACK_CHANGE_KEYS = new Set([
+  '$add',
+  '$remove',
+  'name',
+  'type',
+  'position',
+  'parent_id',
+  'topic',
+  'rate_limit_per_user',
+  'nsfw',
+  'permission_overwrites',
+  'bitrate',
+  'user_limit',
+  'permissions',
+  'color',
+  'hoist',
+  'mentionable',
+  'verification_level',
+  'default_message_notifications',
+  'explicit_content_filter',
+  'afk_timeout',
+  'afk_channel_id',
+  'system_channel_id',
+  'rules_channel_id',
+  'public_updates_channel_id',
+  'preferred_locale',
+  'features',
+  'description',
+  'premium_progress_bar_enabled',
+  'safety_alerts_channel_id',
+]);
 
 /** Values a restore depends on: cutting them would bring a private channel back as public. */
 const STRUCTURED_KEYS = new Set(['permission_overwrites', '$add', '$remove', 'available_tags']);
@@ -236,6 +267,71 @@ function compactAuditValue(value: unknown): unknown {
 export class IncidentAuditJournal {
   private readonly records = new Map<string, IncidentAuditRecord[]>();
   private readonly touches = new Map<string, IncidentForeignTouch[]>();
+
+  snapshotGuild(guildId: string) {
+    const prefix = guildId + ':';
+    return {
+      records: [...this.records]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(
+          ([key, entries]) =>
+            [
+              key,
+              entries
+                .filter(
+                  (entry) => CREATE_ACTIONS.has(entry.action) || RESTORE_ACTIONS.has(entry.action),
+                )
+                .map((entry) => ({
+                  ...entry,
+                  changes: CREATE_ACTIONS.has(entry.action)
+                    ? []
+                    : compactChanges(
+                        entry.changes.filter((change) =>
+                          PERSISTED_ROLLBACK_CHANGE_KEYS.has(change.key),
+                        ),
+                      ),
+                })),
+            ] as const,
+        ),
+      touches: structuredClone(this.touches.get(guildId) ?? []),
+    };
+  }
+
+  restoreGuild(
+    guildId: string,
+    snapshot: ReturnType<IncidentAuditJournal['snapshotGuild']>,
+    now = Date.now(),
+  ) {
+    this.clearGuild(guildId);
+    for (const [key, entries] of snapshot.records ?? []) {
+      if (!key.startsWith(guildId + ':') || !Array.isArray(entries)) continue;
+      const recent = entries
+        .filter(
+          (entry) =>
+            Number.isFinite(entry.createdTimestamp) &&
+            entry.createdTimestamp <= now &&
+            now - entry.createdTimestamp <= ENTRY_TTL_MS,
+        )
+        .slice(-MAX_ENTRIES_PER_ACTOR)
+        .map((entry) => ({ ...entry, changes: compactChanges(entry.changes) }));
+      if (recent.length) this.records.set(key, recent);
+    }
+    const touches = (snapshot.touches ?? []).filter(
+      (touch) =>
+        Number.isFinite(touch.createdTimestamp) &&
+        touch.createdTimestamp <= now &&
+        now - touch.createdTimestamp <= ENTRY_TTL_MS &&
+        typeof touch.targetId === 'string' &&
+        typeof touch.executorId === 'string',
+    );
+    if (touches.length) this.touches.set(guildId, touches.slice(-2_000));
+  }
+
+  clearGuild(guildId: string) {
+    for (const key of this.records.keys())
+      if (key.startsWith(guildId + ':')) this.records.delete(key);
+    this.touches.delete(guildId);
+  }
 
   /** Every executor's touches per guild, so rollback can skip targets others changed later. */
   touchesSince(guildId: string, actorId: string, startAt: number): IncidentForeignTouch[] {

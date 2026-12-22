@@ -87,12 +87,24 @@ export function formatRaidStatus(
 
 export class RaidJoinWindow {
   private readonly joins = new Map<string, number[]>();
+  private readonly maxSamples = 1_000;
+  snapshot(guildId: string) {
+    return [...(this.joins.get(guildId) ?? [])];
+  }
+  restore(guildId: string, timestamps: number[], now = Date.now()) {
+    this.clear(guildId);
+    const recent = timestamps.filter(
+      (time) => Number.isFinite(time) && time <= now && now - time <= 60_000,
+    );
+    if (recent.length) this.joins.set(guildId, recent.slice(-this.maxSamples));
+  }
   record(guildId: string, now: number, windowSeconds: number): number {
     const cutoff = now - windowSeconds * 1000;
     const recent = (this.joins.get(guildId) ?? []).filter((time) => time > cutoff);
     recent.push(now);
-    this.joins.set(guildId, recent);
-    return recent.length;
+    const bounded = recent.slice(-this.maxSamples);
+    this.joins.set(guildId, bounded);
+    return bounded.length;
   }
   clear(guildId: string) {
     this.joins.delete(guildId);

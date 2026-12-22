@@ -7,6 +7,7 @@ import {
   parseDurationMinutes,
   setAnnounceMode,
   announceModeUntil,
+  restoreAnnounceMode,
   announcementModeOffMessage,
 } from './join-clusters.js';
 import { isPanicLevel, panicPolicy, type PanicPolicy } from './panic-tiers.js';
@@ -65,6 +66,48 @@ const joinWindow = new RaidJoinWindow(),
     string,
     { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
   >();
+let detectionStateChanged: (guildId: string) => void = () => undefined;
+let ensureDetectionStateHydrated: (guildId: string) => Promise<void> = async () => undefined;
+
+export function setRaidDetectionStateChangeHandler(handler: (guildId: string) => void) {
+  detectionStateChanged = handler;
+}
+
+export function setRaidDetectionStateHydrationHandler(handler: (guildId: string) => Promise<void>) {
+  ensureDetectionStateHydrated = handler;
+}
+
+export function snapshotRaidDetectionState(guildId: string) {
+  return {
+    joinTimestamps: joinWindow.snapshot(guildId),
+    alertCooldownUntil: alertCooldowns.get(guildId) ?? 0,
+    announceModeUntil: announceModeUntil(guildId) ?? 0,
+  };
+}
+
+export function restoreRaidDetectionState(
+  guildId: string,
+  state: { joinTimestamps: number[]; alertCooldownUntil: number; announceModeUntil: number },
+  now = Date.now(),
+) {
+  joinWindow.restore(guildId, state.joinTimestamps, now);
+  if (Number.isFinite(state.alertCooldownUntil) && state.alertCooldownUntil > now)
+    alertCooldowns.set(guildId, state.alertCooldownUntil);
+  else alertCooldowns.delete(guildId);
+  restoreAnnounceMode(guildId, state.announceModeUntil, now);
+}
+
+export function clearRaidDetectionState(guildId: string) {
+  clusterTracker.clear(guildId);
+  joinWindow.clear(guildId);
+  alertCooldowns.delete(guildId);
+  restoreAnnounceMode(guildId, 0);
+  for (const key of clusterAlerted.keys())
+    if (key.startsWith(guildId + ':')) clusterAlerted.delete(key);
+  const alertBatch = newAccountAlertBatches.get(guildId);
+  if (alertBatch) clearTimeout(alertBatch.timer);
+  newAccountAlertBatches.delete(guildId);
+}
 const LOCKDOWN_CHANNEL_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.ManageChannels,
@@ -1524,6 +1567,7 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
   if (sub === 'off') {
     const wasActive = announceModeUntil(guild.id) !== null;
     setAnnounceMode(guild.id, 0);
+    detectionStateChanged(guild.id);
     const messages = {
       en: announcementModeOffMessage(wasActive, false),
       es: announcementModeOffMessage(wasActive, true),
@@ -1541,6 +1585,7 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
     return true;
   }
   const until = setAnnounceMode(guild.id, minutes)!;
+  detectionStateChanged(guild.id);
   await i.editReply(
     'Announcement mode on until <t:' +
       Math.floor(until / 1000) +
@@ -1608,15 +1653,18 @@ export function registerRaidProtection(client: Client) {
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (member.id === member.client.user?.id) return;
     try {
+      await ensureDetectionStateHydrated(member.guild.id);
       const settings = await getRaidSettings(member.guild.id);
       if (!settings.enabled) return;
       const now = Date.now(),
         count = joinWindow.record(member.guild.id, now, settings.windowSeconds);
+      detectionStateChanged(member.guild.id);
       const threshold = effectiveJoinThreshold(settings.joinThreshold, member.guild.id, now);
       if (!member.user.bot) await handleJoinClusters(member, settings, now);
       const nextAlert = alertCooldowns.get(member.guild.id) ?? 0;
       if (isRaidThresholdReached(count, threshold) && now >= nextAlert) {
         alertCooldowns.set(member.guild.id, now + 60_000);
+        detectionStateChanged(member.guild.id);
         await sendLog(
           member.guild,
           settings,

@@ -69,6 +69,7 @@ import {
   deleteExpiredAntiNukeCases,
   clearGuildDeparture,
   markGuildDeparture,
+  setGuildDetectionStatePurgeHandler,
   purgeDepartedGuilds,
   recordMissedDepartures,
   purgeExpiredRetentionData,
@@ -120,6 +121,16 @@ import {
   type AntiNukeAlert,
   type AntiNukeNearLimit,
 } from './antinuke.js';
+import {
+  DetectionStatePersistence,
+  SupabaseDetectionStateStore,
+  type DetectionGuildState,
+} from './detection-state-store.js';
+import {
+  AUDIT_CATCHUP_PAGE_SIZE,
+  catchUpAuditLog,
+  type AuditCatchupCursor,
+} from './audit-log-catchup.js';
 import { filterFindings, runAudit } from './audit.js';
 import { buildAuditPages } from './embed.js';
 import { buildHelpEmbed, buildHelpMenu, HELP_MENU_ID, isHelpCategory } from './commandHelp.js';
@@ -175,6 +186,11 @@ import {
   registerRaidProtection,
   handleRaidUnlockButton,
   handleLockdownButton,
+  clearRaidDetectionState,
+  restoreRaidDetectionState,
+  setRaidDetectionStateChangeHandler,
+  setRaidDetectionStateHydrationHandler,
+  snapshotRaidDetectionState,
 } from './raid-runtime.js';
 import { forgetRaidSettings, getRaidSettings } from './raid-store.js';
 import { panicPolicy } from './panic-tiers.js';
@@ -304,7 +320,60 @@ process.on('uncaughtException', (error) => {
 });
 client.on('error', (error) => console.error('Discord client error:', error));
 client.on('shardError', (error) => console.error('Discord shard error:', error));
+function warnMissingAuditPermission(guild: Guild) {
+  if (auditPermissionWarnings.has(guild.id)) return;
+  auditPermissionWarnings.add(guild.id);
+  console.warn(
+    'Startup audit-log catch-up skipped for guild ' + guild.id + ': Hexguard lacks View Audit Log.',
+  );
+}
+
+async function catchUpGuilds(guilds: Guild[]) {
+  for (const guild of guilds) {
+    if (guildCatchupsInFlight.has(guild.id)) continue;
+    guildCatchupsInFlight.add(guild.id);
+    try {
+      await ensureDetectionStateHydrated(guild.id);
+      let botMember = guild.members.me;
+      if (!botMember) botMember = await guild.members.fetchMe().catch(() => null);
+      const progress = auditProgress.get(guild.id) ?? {
+        lastEntryId: null,
+        lastEntryTimestamp: 0,
+        processedEntryIds: [],
+      };
+      const result = await catchUpAuditLog({
+        cursor: progress,
+        canViewAuditLog: Boolean(botMember?.permissions.has(PermissionFlagsBits.ViewAuditLog)),
+        fetchPage: async (before) => {
+          const logs = await guild.fetchAuditLogs({
+            limit: AUDIT_CATCHUP_PAGE_SIZE,
+            ...(before ? { before } : {}),
+          });
+          return [...logs.entries.values()];
+        },
+        isProcessed: (entryId) =>
+          auditProgress.get(guild.id)?.processedEntryIds.includes(entryId) ?? false,
+        processEntry: async (entry) => processAntiNukeAuditEntry(entry, guild, true),
+        onMissingPermission: () => warnMissingAuditPermission(guild),
+      });
+      if (result.skipped !== 'missing-permission') await detectionPersistence.flushGuild(guild.id);
+    } catch (error) {
+      const code = (error as { code?: number }).code;
+      if (code === 50013 || code === 50001) warnMissingAuditPermission(guild);
+      else console.error('Startup audit-log catch-up failed for guild ' + guild.id + ':', error);
+    } finally {
+      guildCatchupsInFlight.delete(guild.id);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
 client.once(Events.ClientReady, async (c) => {
+  const guilds = [...c.guilds.cache.values()];
+  await Promise.all(guilds.map((guild) => ensureDetectionStateHydrated(guild.id)));
+  void catchUpGuilds(guilds);
+  void detectionPersistence.deleteExpired();
+  setInterval(() => void detectionPersistence.deleteExpired(), 6 * 60 * 60 * 1000).unref();
   startPhishingListRefresh();
   console.log('Conectado como ' + c.user.tag);
   void syncAppEmojis(c)
@@ -435,6 +504,10 @@ client.once(Events.ClientReady, async (c) => {
     'Restored Ghost Ping opt-in settings for ' + savedGhostPingSettings.length + ' server(s).',
   );
 });
+client.on(Events.ShardResume, (shardId) => {
+  const guilds = [...client.guilds.cache.values()].filter((guild) => guild.shardId === shardId);
+  void catchUpGuilds(guilds);
+});
 
 const communityGuildId = process.env.COMMUNITY_GUILD_ID;
 const earlySupporterRoleId = process.env.EARLY_SUPPORTER_ROLE_ID;
@@ -501,6 +574,251 @@ client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
 
 const antiNukeWindow = new AntiNukeWindow();
 const antiNukeTestMode = new AntiNukeTestModeManager();
+type AuditProgress = AuditCatchupCursor & { processedEntryIds: string[] };
+const auditProgress = new Map<string, AuditProgress>();
+const auditEntryInFlight = new Map<string, Set<string>>();
+const auditPermissionWarnings = new Set<string>();
+const guildCatchupsInFlight = new Set<string>();
+const guildHydration = new Map<string, Promise<void>>();
+const compareSnowflakes = (a: string, b: string) => {
+  try {
+    const left = BigInt(a);
+    const right = BigInt(b);
+    return left < right ? -1 : left > right ? 1 : 0;
+  } catch {
+    return a.localeCompare(b);
+  }
+};
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  Boolean(value && typeof value === 'object' && !Array.isArray(value));
+function mergeTimePairs(...groups: unknown[]): [string, number[]][] {
+  const merged = new Map<string, Set<number>>();
+  for (const group of groups) {
+    if (!Array.isArray(group)) continue;
+    for (const pair of group) {
+      if (!Array.isArray(pair) || typeof pair[0] !== 'string' || !Array.isArray(pair[1])) continue;
+      const values = merged.get(pair[0]) ?? new Set<number>();
+      for (const time of pair[1])
+        if (typeof time === 'number' && Number.isFinite(time)) values.add(time);
+      merged.set(pair[0], values);
+    }
+  }
+  return [...merged].map(([key, values]) => [key, [...values].sort((a, b) => a - b)]);
+}
+function mergeMaxPairs(...groups: unknown[]): [string, number][] {
+  const merged = new Map<string, number>();
+  for (const group of groups) {
+    if (!Array.isArray(group)) continue;
+    for (const pair of group)
+      if (Array.isArray(pair) && typeof pair[0] === 'string' && typeof pair[1] === 'number')
+        merged.set(pair[0], Math.max(merged.get(pair[0]) ?? 0, pair[1]));
+  }
+  return [...merged];
+}
+function mergeAntiNukeState(persisted: unknown, local: unknown) {
+  const a = isRecord(persisted) ? persisted : {};
+  const b = isRecord(local) ? local : {};
+  const bursts = new Map<string, Map<string, { time: number; executorId: string }>>();
+  for (const source of [a.guildBursts, b.guildBursts]) {
+    if (!Array.isArray(source)) continue;
+    for (const [guildId, samples] of source) {
+      if (typeof guildId !== 'string' || !Array.isArray(samples)) continue;
+      const byId = bursts.get(guildId) ?? new Map();
+      for (const sample of samples) {
+        if (
+          isRecord(sample) &&
+          typeof sample.time === 'number' &&
+          typeof sample.executorId === 'string'
+        )
+          byId.set(sample.time + ':' + sample.executorId, {
+            time: sample.time,
+            executorId: sample.executorId,
+          });
+      }
+      bursts.set(guildId, byId);
+    }
+  }
+  return {
+    events: mergeTimePairs(a.events, b.events),
+    hourly: mergeTimePairs(a.hourly, b.hourly),
+    guildBursts: [...bursts].map(([guildId, samples]) => [guildId, [...samples.values()]]),
+    lastAlerts: mergeMaxPairs(a.lastAlerts, b.lastAlerts),
+    lastActions: mergeMaxPairs(a.lastActions, b.lastActions),
+    lastWarnings: mergeMaxPairs(a.lastWarnings, b.lastWarnings),
+  };
+}
+function mergeIncidentJournalState(persisted: unknown, local: unknown) {
+  const a = isRecord(persisted) ? persisted : {};
+  const b = isRecord(local) ? local : {};
+  const records = new Map<string, Map<string, unknown>>();
+  for (const source of [a.records, b.records]) {
+    if (!Array.isArray(source)) continue;
+    for (const [key, entries] of source) {
+      if (typeof key !== 'string' || !Array.isArray(entries)) continue;
+      const byId = records.get(key) ?? new Map<string, unknown>();
+      for (const entry of entries)
+        if (isRecord(entry) && typeof entry.id === 'string') byId.set(entry.id, entry);
+      records.set(key, byId);
+    }
+  }
+  const touches = new Map<string, unknown>();
+  for (const source of [a.touches, b.touches]) {
+    if (!Array.isArray(source)) continue;
+    for (const touch of source)
+      if (
+        isRecord(touch) &&
+        typeof touch.targetId === 'string' &&
+        typeof touch.executorId === 'string' &&
+        typeof touch.createdTimestamp === 'number'
+      )
+        touches.set(touch.targetId + ':' + touch.executorId + ':' + touch.createdTimestamp, touch);
+  }
+  return {
+    records: [...records].map(([key, entries]) => [key, [...entries.values()].slice(-100)]),
+    touches: [...touches.values()].slice(-2_000),
+  };
+}
+function mergeRaidState(persisted: unknown, local: unknown) {
+  const a = isRecord(persisted) ? persisted : {};
+  const b = isRecord(local) ? local : {};
+  return {
+    joinTimestamps: [
+      ...new Set(
+        [
+          ...(Array.isArray(a.joinTimestamps) ? a.joinTimestamps : []),
+          ...(Array.isArray(b.joinTimestamps) ? b.joinTimestamps : []),
+        ].filter((time): time is number => typeof time === 'number' && Number.isFinite(time)),
+      ),
+    ]
+      .sort((left, right) => left - right)
+      .slice(-100),
+    alertCooldownUntil: Math.max(
+      typeof a.alertCooldownUntil === 'number' ? a.alertCooldownUntil : 0,
+      typeof b.alertCooldownUntil === 'number' ? b.alertCooldownUntil : 0,
+    ),
+    announceModeUntil: Math.max(
+      typeof a.announceModeUntil === 'number' ? a.announceModeUntil : 0,
+      typeof b.announceModeUntil === 'number' ? b.announceModeUntil : 0,
+    ),
+  };
+}
+function mergeAuditProgress(persisted: unknown, local: unknown): AuditProgress {
+  const a = isRecord(persisted) ? persisted : {};
+  const b = isRecord(local) ? local : {};
+  const ids = [
+    ...(Array.isArray(a.processedEntryIds) ? a.processedEntryIds : []),
+    ...(Array.isArray(b.processedEntryIds) ? b.processedEntryIds : []),
+  ].filter((id): id is string => typeof id === 'string');
+  const persistedAt = typeof a.lastEntryTimestamp === 'number' ? a.lastEntryTimestamp : 0;
+  const localAt = typeof b.lastEntryTimestamp === 'number' ? b.lastEntryTimestamp : 0;
+  const useLocal = localAt >= persistedAt;
+  const chosenId = useLocal ? b.lastEntryId : a.lastEntryId;
+  return {
+    lastEntryId: typeof chosenId === 'string' ? chosenId : null,
+    lastEntryTimestamp: Math.max(persistedAt, localAt),
+    processedEntryIds: [...new Set(ids)].slice(-2_000),
+  };
+}
+const detectionPersistence = new DetectionStatePersistence(new SupabaseDetectionStateStore(), {
+  capture(guildId): DetectionGuildState {
+    return {
+      antiNuke: antiNukeWindow.snapshotGuild(guildId),
+      incidentJournal: incidentAuditJournal.snapshotGuild(guildId),
+      raid: snapshotRaidDetectionState(guildId),
+      audit: auditProgress.get(guildId) ?? {
+        lastEntryId: null,
+        lastEntryTimestamp: 0,
+        processedEntryIds: [],
+      },
+    };
+  },
+  restore(guildId, state) {
+    const antiNuke = state.antiNuke;
+    if (isRecord(antiNuke)) {
+      try {
+        antiNukeWindow.restoreGuild(
+          guildId,
+          antiNuke as Parameters<AntiNukeWindow['restoreGuild']>[1],
+        );
+      } catch (error) {
+        console.warn('Invalid persisted Anti-nuke counters for guild ' + guildId, error);
+      }
+    }
+    const journal = state.incidentJournal;
+    if (isRecord(journal)) {
+      try {
+        incidentAuditJournal.restoreGuild(
+          guildId,
+          journal as Parameters<typeof incidentAuditJournal.restoreGuild>[1],
+        );
+      } catch (error) {
+        console.warn('Invalid persisted incident journal for guild ' + guildId, error);
+      }
+    }
+    const raid = state.raid;
+    if (
+      isRecord(raid) &&
+      Array.isArray(raid.joinTimestamps) &&
+      typeof raid.alertCooldownUntil === 'number' &&
+      typeof raid.announceModeUntil === 'number'
+    )
+      restoreRaidDetectionState(guildId, {
+        joinTimestamps: raid.joinTimestamps.filter(
+          (timestamp): timestamp is number => typeof timestamp === 'number',
+        ),
+        alertCooldownUntil: raid.alertCooldownUntil,
+        announceModeUntil: raid.announceModeUntil,
+      });
+    const audit = state.audit;
+    if (
+      isRecord(audit) &&
+      (typeof audit.lastEntryId === 'string' || audit.lastEntryId === null) &&
+      typeof audit.lastEntryTimestamp === 'number' &&
+      Array.isArray(audit.processedEntryIds)
+    )
+      auditProgress.set(guildId, {
+        lastEntryId: audit.lastEntryId,
+        lastEntryTimestamp: audit.lastEntryTimestamp,
+        processedEntryIds: audit.processedEntryIds.filter(
+          (id): id is string => typeof id === 'string',
+        ),
+      });
+  },
+  merge(_guildId, persisted, inMemory) {
+    const antiNuke = mergeAntiNukeState(persisted.antiNuke, inMemory.antiNuke);
+    const incidentJournal = mergeIncidentJournalState(
+      persisted.incidentJournal,
+      inMemory.incidentJournal,
+    );
+    const raid = mergeRaidState(persisted.raid, inMemory.raid);
+    const audit = mergeAuditProgress(persisted.audit, inMemory.audit);
+    return { antiNuke, incidentJournal, raid, audit };
+  },
+  clear(guildId) {
+    antiNukeWindow.clearGuild(guildId);
+    incidentAuditJournal.clearGuild(guildId);
+    clearRaidDetectionState(guildId);
+    auditProgress.delete(guildId);
+    auditEntryInFlight.delete(guildId);
+  },
+});
+setRaidDetectionStateChangeHandler((guildId) => detectionPersistence.scheduleSave(guildId));
+setGuildDetectionStatePurgeHandler((guildId) => {
+  detectionPersistence.forgetLocalGuild(guildId);
+  guildHydration.delete(guildId);
+});
+const ensureDetectionStateHydrated = (guildId: string) => {
+  let pending = guildHydration.get(guildId);
+  if (!pending) {
+    pending = detectionPersistence.hydrateGuild(guildId);
+    guildHydration.set(guildId, pending);
+    void pending.finally(() => {
+      if (guildHydration.get(guildId) === pending) guildHydration.delete(guildId);
+    });
+  }
+  return pending;
+};
+setRaidDetectionStateHydrationHandler(ensureDetectionStateHydrated);
 const configuredReminderMinutes = Number(process.env.ANTINUKE_OWNER_REMINDER_MINUTES ?? 30);
 const OWNER_REMINDER_MS =
   Number.isSafeInteger(configuredReminderMinutes) &&
@@ -888,7 +1206,21 @@ async function warnNearLimit(
       .catch(() => undefined);
 }
 
-client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
+async function processAntiNukeAuditEntry(
+  entry: import('discord.js').GuildAuditLogsEntry,
+  guild: Guild,
+  replayed = false,
+) {
+  await ensureDetectionStateHydrated(guild.id);
+  const progress = auditProgress.get(guild.id) ?? {
+    lastEntryId: null,
+    lastEntryTimestamp: 0,
+    processedEntryIds: [],
+  };
+  const inFlight = auditEntryInFlight.get(guild.id) ?? new Set<string>();
+  if (progress.processedEntryIds.includes(entry.id) || inFlight.has(entry.id)) return;
+  inFlight.add(entry.id);
+  auditEntryInFlight.set(guild.id, inFlight);
   try {
     incidentAuditJournal.record(guild.id, {
       id: entry.id,
@@ -965,7 +1297,7 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
       executorId,
       classification.kind,
       settings,
-      Date.now(),
+      replayed ? entry.createdTimestamp : Date.now(),
       entry.targetId ?? null,
       classification.immediate,
     );
@@ -980,12 +1312,22 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     };
     if (detection.nearLimit && !testMode)
       void warnNearLimit(guild, executorId, executor, detection.nearLimit, settings);
-    const plan = planAntiNukeAction(actionSettings, executor, guild);
+    const plannedAction = planAntiNukeAction(actionSettings, executor, guild);
+    const plan =
+      replayed && !executor
+        ? {
+            ...plannedAction,
+            status: 'skipped' as const,
+            reason: 'Detected during audit-log catch-up; the executor is no longer in this server.',
+          }
+        : plannedAction;
     const actionClaimed =
       detection.qualified &&
       plan.status === 'applied' &&
       !testMode &&
       antiNukeWindow.claimAction(guild.id, executorId, settings.cooldownSeconds);
+    const urgentPersist = Boolean(detection.alert || actionClaimed);
+    if (urgentPersist) detectionPersistence.scheduleSave(guild.id, true);
     if (!detection.alert && !actionClaimed) return;
 
     const alert = detection.event ?? detection.alert!;
@@ -1266,7 +1608,16 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
         },
         {
           name: 'Detected activity',
-          value: alert.kind + ' · ' + alert.count + ' events in ' + alert.windowSeconds + 's',
+          value:
+            alert.kind +
+            ' · ' +
+            alert.count +
+            ' events in ' +
+            alert.windowSeconds +
+            's' +
+            (replayed
+              ? '\nDetected during audit-log catch-up; the event was recorded before this replay.'
+              : ''),
           inline: false,
         },
         {
@@ -1363,7 +1714,32 @@ client.on(Events.GuildAuditLogEntryCreate, async (entry, guild) => {
     }
   } catch (error) {
     console.error('Anti-nuke audit alert handler failed:', error);
+  } finally {
+    inFlight.delete(entry.id);
+    const current =
+      auditProgress.get(guild.id) ??
+      ({
+        lastEntryId: null,
+        lastEntryTimestamp: 0,
+        processedEntryIds: [],
+      } satisfies AuditProgress);
+    if (!current.processedEntryIds.includes(entry.id)) current.processedEntryIds.push(entry.id);
+    if (
+      entry.createdTimestamp > current.lastEntryTimestamp ||
+      (entry.createdTimestamp === current.lastEntryTimestamp &&
+        (!current.lastEntryId || compareSnowflakes(entry.id, current.lastEntryId) > 0))
+    ) {
+      current.lastEntryId = entry.id;
+      current.lastEntryTimestamp = entry.createdTimestamp;
+    }
+    current.processedEntryIds = current.processedEntryIds.slice(-2_000);
+    auditProgress.set(guild.id, current);
+    detectionPersistence.scheduleSave(guild.id);
   }
+}
+
+client.on(Events.GuildAuditLogEntryCreate, (entry, guild) => {
+  void processAntiNukeAuditEntry(entry, guild);
 });
 
 const commandAliases: Record<string, string> = {
@@ -4017,12 +4393,15 @@ client.on(Events.GuildDelete, (guild) => {
   // Discord also emits GuildDelete for outages: only a real removal is unavailable=false.
   if (guild.available === false) return;
   forgetRaidSettings(guild.id);
+  detectionPersistence.forgetLocalGuild(guild.id);
+  guildHydration.delete(guild.id);
   void markGuildDeparture(guild.id).catch((error) => {
     console.error('Could not schedule data purge for departed server ' + guild.id + ':', error);
   });
 });
 client.on(Events.GuildCreate, (guild) => {
   void clearGuildDeparture(guild.id).catch(() => undefined);
+  void ensureDetectionStateHydrated(guild.id).then(() => catchUpGuilds([guild]));
 });
 void loginWithOptionalContent(client, token).catch((error) => {
   console.error('Discord login failed:', error);

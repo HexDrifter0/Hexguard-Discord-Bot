@@ -8,7 +8,10 @@ We tested it against a second bot we wrote to attack our own test server: mass c
 
 - **Event + audit-log attribution.** Hexguard listens to destructive events (`channelDelete`, `roleCreate`, `roleDelete`, `webhookCreate`, bans, kicks…) and attributes each one to an executor through the audit log. Audit-log entries can arrive late, so the lookup retries briefly before giving up.
 - **Per-executor sliding windows.** Each executor gets its own window, for example 3+ destructive actions in 10 s. Crossing it is treated as a nuke. The server owner and explicitly trusted admins (`/antinuke delegate`) only trigger alerts.
+- **Restart recovery.** Anti-nuke counters and cooldowns, the bounded 15-minute rollback journal, and Raid join history, cooldowns, and announcement-mode expiry are saved in a short-lived per-guild Supabase row. Raid settings and active lockdown snapshots continue to use their existing tables. At startup and after a gateway resume, Hexguard replays audit entries from the last saved cursor, up to 15 minutes back, through the same detection path. Replay requires `View Audit Log`; actors now trusted or no longer in the server are not punished. Missing storage leaves protection running in memory.
 - **Message floods.** Repeated content and mention bursts from one user in a short window are treated as a raid flood.
+
+The persistence schema is in `supabase/detection-runtime-state.sql`. It is a **manual migration and is not applied by the bot**; until an operator applies it, detection remains in-memory only and startup audit-log catch-up has no durable cursor.
 
 ## 2. Containment
 
