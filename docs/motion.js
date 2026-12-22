@@ -6,11 +6,14 @@
 
   function odometer(el, value) {
     var text = String(value != null ? value : el.textContent);
-    el.setAttribute('aria-label', text);
+    el.removeAttribute('aria-label');
     if (reduce) {
       el.textContent = text;
       return;
     }
+    var sr = document.createElement('span');
+    sr.className = 'sr-only';
+    sr.textContent = text;
     var wrap = document.createElement('span');
     wrap.className = 'hg-odo';
     wrap.setAttribute('aria-hidden', 'true');
@@ -35,6 +38,7 @@
       cols.push([col, 10 + Number(ch), i]);
     }
     el.textContent = '';
+    el.appendChild(sr);
     el.appendChild(wrap);
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
@@ -69,8 +73,13 @@
     var glyphs = '▓▒░<>/\\#%&@$01⬡';
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     var nodes = [];
-    while (walker.nextNode())
-      if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      if (node.nodeValue.trim() && !(node.parentElement && node.parentElement.closest('[hidden]'))) {
+        nodes.push(node);
+      }
+    }
+    if (!nodes.length) return;
     var originals = nodes.map(function (n) {
       return n.nodeValue;
     });
@@ -78,8 +87,6 @@
       start = null,
       dur = 900;
     root.classList.add('hg-decode');
-    if (!root.getAttribute('aria-label'))
-      root.setAttribute('aria-label', root.textContent.replace(/\s+/g, ' ').trim());
     function frame(t) {
       if (start === null) start = t;
       var p = Math.min(1, (t - start) / dur),

@@ -44,8 +44,9 @@ const apply=(animate=false)=>{
  document.documentElement.lang=lang;
  document.querySelectorAll("[data-en][data-es]").forEach(el=>setLocalizedText(el,el.dataset[lang],animate));
  document.querySelectorAll("[data-alt-en][data-alt-es]").forEach(el=>el.setAttribute("alt",el.dataset[lang==="en"?"altEn":"altEs"]));
+ document.querySelectorAll("[data-aria-label-en][data-aria-label-es]").forEach(el=>el.setAttribute("aria-label",el.dataset[lang==="en"?"ariaLabelEn":"ariaLabelEs"]));
  document.querySelectorAll("[data-lang]").forEach(el=>{el.hidden=el.dataset.lang!==lang});
- if(button){button.textContent=lang==="en"?"ES":"EN";button.setAttribute("aria-label",lang==="en"?"Cambiar idioma a español":"Switch language to English")}
+ if(button){button.textContent=lang==="en"?"ES":"EN";button.setAttribute("aria-label",lang==="en"?"ES — Cambiar idioma a español":"EN — Switch language to English")}
  const brand=document.querySelector(".brand");if(brand)brand.setAttribute("aria-label",lang==="en"?"Hexguard home":"Inicio de Hexguard");if(nav)nav.setAttribute("aria-label",lang==="en"?"Main navigation":"Navegación principal");
  const title=document.body.dataset[lang==="en"?"titleEn":"titleEs"];if(title)document.title=title;syncTableLabels();
  if(menuButton){const open=menuButton.getAttribute("aria-expanded")==="true";menuButton.setAttribute("aria-label",open?(lang==="en"?"Close navigation":"Cerrar navegación"):(lang==="en"?"Open navigation":"Abrir navegación"))}
