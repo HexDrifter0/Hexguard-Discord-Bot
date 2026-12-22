@@ -66,20 +66,28 @@
 
   function decode(root) {
     if (reduce) return;
-    var glyphs = '▓▒░<>/\\#%&@$01⬡';
+    var glyphs = '0123456789/<>#%&$*+-=';
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     var nodes = [];
-    while (walker.nextNode())
-      if (walker.currentNode.nodeValue.trim()) nodes.push(walker.currentNode);
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      if (node.nodeValue.trim() && !(node.parentElement && node.parentElement.closest('[hidden]'))) {
+        nodes.push(node);
+      }
+    }
+    if (!nodes.length) return;
     var originals = nodes.map(function (n) {
       return n.nodeValue;
     });
     var total = originals.join('').length,
       start = null,
       dur = 900;
+    var lockedHeight = Math.ceil(root.getBoundingClientRect().height);
+    if (lockedHeight > 0) {
+      root.style.minHeight = lockedHeight + 'px';
+      root.style.height = lockedHeight + 'px';
+    }
     root.classList.add('hg-decode');
-    if (!root.getAttribute('aria-label'))
-      root.setAttribute('aria-label', root.textContent.replace(/\s+/g, ' ').trim());
     function frame(t) {
       if (start === null) start = t;
       var p = Math.min(1, (t - start) / dur),
@@ -97,6 +105,8 @@
         nodes.forEach(function (n, i) {
           n.nodeValue = originals[i];
         });
+        root.style.height = '';
+        root.style.minHeight = '';
         root.classList.remove('hg-decode');
       }
     }
