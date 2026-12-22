@@ -308,14 +308,26 @@ describe('managed roles are never recreated', () => {
     expect(plan.missingRoles).toEqual([]);
   });
 
-  it('defaults restore to snapshot 1, the latest entry in /snapshot list', () => {
+  it('skips incident snapshots when restore is given no number', () => {
     const snapshots = [
       { id: 'incident', origin: 'incident' },
       { id: 'daily', origin: 'daily' },
     ];
-    expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('incident');
+    expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('daily');
     expect(pickRestoreSnapshot(snapshots, 1)?.id).toBe('incident');
     expect(pickRestoreSnapshot(snapshots, 2)?.id).toBe('daily');
+    expect(pickRestoreSnapshot([{ id: 'only-incident', origin: 'incident' }], null)?.id).toBe(
+      'only-incident',
+    );
+    const setup = readFileSync(new URL('../src/commands/setup.ts', import.meta.url), 'utf8');
+    const restore = setup.slice(
+      setup.indexOf(".setName('restore')"),
+      setup.indexOf(".setName('export')"),
+    );
+    expect(restore).toContain(
+      'From /snapshot list. Omit the number to restore the latest non-incident snapshot',
+    );
+    expect(restore).not.toContain('Snapshot number from /snapshot list (1 = latest)');
   });
 
   it('runs guided restore under the same guild lock as incident rollback', () => {

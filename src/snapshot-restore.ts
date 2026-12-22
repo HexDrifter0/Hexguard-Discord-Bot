@@ -20,9 +20,18 @@ import { discordTime, type GuildStructureSnapshot } from './snapshots.js';
 import { buttonEmoji, emoji } from './emojis.js';
 import { canRestore } from './restore-delegates.js';
 
-/** `/snapshot list` numbers the newest snapshot as 1, including incident captures. */
-export function pickRestoreSnapshot<T>(snapshots: readonly T[], requested: number | null) {
-  return snapshots[(requested ?? 1) - 1];
+/**
+ * `/snapshot list` numbers the newest snapshot as 1, including incident captures.
+ * With no number, skip incident snapshots: they capture the damaged state.
+ */
+export function pickRestoreSnapshot<T extends { origin?: string | null }>(
+  snapshots: readonly T[],
+  requested: number | null,
+) {
+  if (requested === null) {
+    return snapshots.find((item) => item.origin !== 'incident') ?? snapshots[0];
+  }
+  return snapshots[requested - 1];
 }
 
 /**
