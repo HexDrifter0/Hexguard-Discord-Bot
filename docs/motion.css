@@ -337,16 +337,19 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hg-busy::after {
-    animation-duration: 2s;
+    animation: none;
+    border-color: #59f0c2;
+  }
+  .hg-odo-col,
+  .new-pill .hg-odo-col,
+  .hg-swap {
+    transition: none !important;
   }
   .hg-saved,
   .hg-dialog,
   .hg-dialog-backdrop,
   .hg-dialog-backdrop.out {
     animation: none;
-  }
-  .hg-swap {
-    transition: none;
   }
 }
 .hg-saved-check circle,
