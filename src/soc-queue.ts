@@ -218,6 +218,14 @@ export async function handleSocQueueCommand(i: ChatInputCommandInteraction): Pro
       return true;
     }
     if (sub === 'disable') {
+      const current = await getTicketSettings(i.guild.id);
+      if (!current.soc_queue_enabled) {
+        await replyOk(i, {
+          en: 'SOC queue is already disabled; nothing changed.',
+          es: 'La cola SOC ya está desactivada; no se ha cambiado nada.',
+        });
+        return true;
+      }
       await setSocQueueEnabled(i.guild.id, false);
       await replyOk(i, {
         en: 'SOC queue disabled. The private channel and panel are retained; existing cards remain private and are removed after 45 days.',

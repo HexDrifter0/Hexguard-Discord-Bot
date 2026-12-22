@@ -294,6 +294,14 @@ export async function handleHoneypotCommand(i: ChatInputCommandInteraction): Pro
       return true;
     }
     if (sub === 'honeypot-off') {
+      if (!current.enabled) {
+        await i.editReply(
+          es
+            ? 'El canal trampa ya está desactivado; no se ha cambiado nada.'
+            : 'The honeypot is already disabled; nothing changed.',
+        );
+        return true;
+      }
       await saveHoneypotSettings({ ...current, enabled: false }, i.user.id);
       await recordDashboardChange(
         guild.id,

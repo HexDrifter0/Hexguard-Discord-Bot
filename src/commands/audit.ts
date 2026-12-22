@@ -60,7 +60,6 @@ export const auditCommand = new SlashCommandBuilder()
     s
       .setName('webhooks')
       .setNameLocalizations(names('webhooks'))
-      .setNameLocalizations(names('webhooks'))
       .setDescription('Audit server webhooks')
       .setDescriptionLocalizations(
         descriptions('Audit server webhooks', 'Audita los webhooks del servidor'),

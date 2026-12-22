@@ -5,9 +5,14 @@ import {
   type Client,
   type Guild,
 } from 'discord.js';
-import { MAX_STORED_SNAPSHOT_BYTES, storedSnapshotByteSize } from './snapshot-codec.js';
+import {
+  MAX_STORED_SNAPSHOT_BYTES,
+  snapshotExportBody,
+  storedSnapshotByteSize,
+} from './snapshot-codec.js';
 import {
   createGuildSnapshot,
+  getGuildSnapshot,
   getGuildSnapshotSettings,
   listGuildSnapshots,
   setGuildSnapshotEnabled,
@@ -82,6 +87,10 @@ export type SnapshotForumTag = {
 export type GuildStructureSnapshot = {
   schema_version: 1;
   captured_at: string;
+  origin?: string;
+  incident_actor_id?: string;
+  incident_created_role_ids?: string[];
+  incident_created_channel_ids?: string[];
   roles: SnapshotRole[];
   channels: SnapshotChannel[];
   settings: {
@@ -123,12 +132,12 @@ export function formatSnapshotList(
       '. ' +
       discordTime(snapshot.created_at) +
       ' · ' +
-      Math.ceil(snapshot.byte_size / 1024) +
-      ' KiB' +
+      Math.ceil(snapshot.byte_size / 1000) +
+      ' KB' +
       (snapshot.origin === 'incident'
         ? spanish
-          ? ' · incidente (estado dañado)'
-          : ' · auto (incident, after damage)'
+          ? ' · CAPTURA DE INCIDENTE (estado dañado tras el ataque)'
+          : ' · INCIDENT CAPTURE (damaged post-attack state)'
         : ''),
   );
   return header + '\n' + lines.join('\n');
@@ -259,6 +268,15 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
   const guild = i.guild;
   const spanish = i.locale.toLowerCase().startsWith('es');
   if (subcommand === 'enable') {
+    const current = await getGuildSnapshotSettings(guild.id);
+    if (current?.enabled) {
+      await i.editReply(
+        spanish
+          ? 'Los snapshots diarios ya están activados; no se ha cambiado nada.'
+          : 'Daily snapshots are already enabled; nothing changed.',
+      );
+      return;
+    }
     await setGuildSnapshotEnabled(guild.id, true, i.user.id);
     try {
       const saved = await saveSnapshot(guild);
@@ -330,7 +348,20 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
       await i.editReply(spanish ? 'Todavía no hay snapshots.' : 'No snapshots yet.');
       return;
     }
-    await i.editReply(formatSnapshotList(snapshots, spanish));
+    const sizedSnapshots = await Promise.all(
+      snapshots.map(async (meta) => {
+        const record = await getGuildSnapshot(guild.id, meta.id);
+        if (!record) throw new Error('Snapshot not found while listing snapshots: ' + meta.id);
+        return {
+          ...meta,
+          byte_size: Buffer.byteLength(
+            snapshotExportBody(guild.id, meta.created_at, record.snapshot),
+            'utf8',
+          ),
+        };
+      }),
+    );
+    await i.editReply(formatSnapshotList(sizedSnapshots, spanish));
     return;
   }
   const [settings, snapshots] = await Promise.all([

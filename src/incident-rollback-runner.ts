@@ -260,30 +260,9 @@ async function runIncidentRollbackUnlocked(
         (error instanceof Error ? error.message : 'snapshot storage unavailable'),
     );
   }
-  let postIncidentSnapshot = null;
+  let postIncidentSnapshot: Awaited<ReturnType<typeof captureGuildStructure>> | null = null;
   try {
     postIncidentSnapshot = await captureGuildStructure(guild);
-    const bytes = snapshotByteSize(postIncidentSnapshot);
-    if (bytes <= MAX_SNAPSHOT_BYTES) {
-      try {
-        const saved = await createGuildSnapshot(
-          guild.id,
-          { ...postIncidentSnapshot, origin: 'incident' },
-          bytes,
-        );
-        automaticSnapshotId = saved.id;
-      } catch (error) {
-        automaticSnapshotId = 'case-inline';
-        failures.push(
-          'Snapshot table write failed; using bounded inline case snapshot: ' +
-            (error instanceof Error ? error.message : 'snapshot storage unavailable'),
-        );
-      }
-    } else {
-      failures.push(
-        'Automatic pre-rollback snapshot exceeded the 256 KiB compressed storage limit; rollback skipped.',
-      );
-    }
   } catch (error) {
     failures.push(
       'Automatic pre-rollback snapshot failed: ' +
@@ -329,6 +308,56 @@ async function runIncidentRollbackUnlocked(
       .touchesSince(guild.id, executorId, incidentStartAt)
       .filter((touch) => touch.executorId !== guild.client.user?.id),
   });
+  if (postIncidentSnapshot) {
+    const actorCreatedRoleIds = new Set(
+      [...uniqueEntries.values()]
+        .filter(
+          (entry) => entry.executorId === executorId && entry.action === AuditLogEvent.RoleCreate,
+        )
+        .map((entry) => entry.targetId)
+        .filter(
+          (id): id is string =>
+            Boolean(id) && postIncidentSnapshot!.roles.some((role) => role.id === id),
+        ),
+    );
+    const actorCreatedChannelIds = new Set(
+      [...uniqueEntries.values()]
+        .filter(
+          (entry) =>
+            entry.executorId === executorId && entry.action === AuditLogEvent.ChannelCreate,
+        )
+        .map((entry) => entry.targetId)
+        .filter(
+          (id): id is string =>
+            Boolean(id) && postIncidentSnapshot!.channels.some((channel) => channel.id === id),
+        ),
+    );
+    const incidentSnapshot = {
+      ...postIncidentSnapshot,
+      origin: 'incident',
+      incident_actor_id: executorId,
+      incident_created_role_ids: [...actorCreatedRoleIds],
+      incident_created_channel_ids: [...actorCreatedChannelIds],
+    };
+    postIncidentSnapshot = incidentSnapshot;
+    const bytes = snapshotByteSize(incidentSnapshot);
+    if (bytes <= MAX_SNAPSHOT_BYTES) {
+      try {
+        const saved = await createGuildSnapshot(guild.id, incidentSnapshot, bytes);
+        automaticSnapshotId = saved.id;
+      } catch (error) {
+        automaticSnapshotId = 'case-inline';
+        failures.push(
+          'Snapshot table write failed; using bounded inline case snapshot: ' +
+            (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+        );
+      }
+    } else {
+      failures.push(
+        'Automatic pre-rollback snapshot exceeded the 256 KiB compressed storage limit; rollback skipped.',
+      );
+    }
+  }
   const restorePoint = selectRestorePoint(availableSnapshots, rollbackPlan, incidentEndAt);
   if (restorePoint) {
     try {

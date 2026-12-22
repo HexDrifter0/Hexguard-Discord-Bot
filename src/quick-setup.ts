@@ -16,6 +16,7 @@ import {
 import {
   describeSecurityPresetChanges,
   getSecurityPresetRequirementErrors,
+  localizeSecurityPresetRequirementError,
   type SecurityPresetName,
   type SecurityPresetSnapshot,
 } from './security-presets.js';
@@ -199,13 +200,13 @@ export async function runQuickSetup(
       ok: false,
       error:
         (es ? 'Faltan permisos o requisitos:\n' : 'Missing permissions or requirements:\n') +
-        missing.map((item) => '• ' + item).join('\n') +
+        missing.map((item) => '• ' + localizeSecurityPresetRequirementError(item, es)).join('\n') +
         (es
           ? '\nNo se ha cambiado ningún ajuste. Corrígelo y vuelve a ejecutar /setup quick.'
           : '\nNo settings were changed. Fix this and run /setup quick again.'),
     };
   }
-  const changes = describeSecurityPresetChanges(before, target);
+  const changes = describeSecurityPresetChanges(before, target, es);
   const settingsChanged = JSON.stringify(before) !== JSON.stringify(target);
   if (settingsChanged) {
     try {

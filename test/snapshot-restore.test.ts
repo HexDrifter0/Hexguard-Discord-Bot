@@ -3,6 +3,7 @@ import { ChannelType, OverwriteType } from 'discord.js';
 import { readFileSync } from 'node:fs';
 import {
   channelLabel,
+  formatIncidentRestoreWarning,
   pickRestoreSnapshot,
   planIsEmpty,
   planRestore,
@@ -316,9 +317,9 @@ describe('managed roles are never recreated', () => {
     expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('daily');
     expect(pickRestoreSnapshot(snapshots, 1)?.id).toBe('incident');
     expect(pickRestoreSnapshot(snapshots, 2)?.id).toBe('daily');
-    expect(pickRestoreSnapshot([{ id: 'only-incident', origin: 'incident' }], null)?.id).toBe(
-      'only-incident',
-    );
+    expect(
+      pickRestoreSnapshot([{ id: 'only-incident', origin: 'incident' }], null),
+    ).toBeUndefined();
     const setup = readFileSync(new URL('../src/commands/setup.ts', import.meta.url), 'utf8');
     const restore = setup.slice(
       setup.indexOf(".setName('restore')"),
@@ -328,6 +329,38 @@ describe('managed roles are never recreated', () => {
       'From /snapshot list. Omit the number to restore the latest non-incident snapshot',
     );
     expect(restore).not.toContain('Snapshot number from /snapshot list (1 = latest)');
+  });
+
+  it('uses the same latest clean snapshot selection for exports and restores without a number', () => {
+    const snapshots = [
+      { id: 'incident', origin: 'incident' },
+      { id: 'clean-latest', origin: 'daily' },
+      { id: 'clean-older', origin: 'manual' },
+    ];
+    expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('clean-latest');
+  });
+
+  it('warns explicitly before restoring an incident capture', () => {
+    expect(formatIncidentRestoreWarning('flagged-actor', false)).toContain(
+      'incident capture shows the damaged post-attack state',
+    );
+    expect(formatIncidentRestoreWarning('flagged-actor', false)).toContain('<@flagged-actor>');
+    expect(formatIncidentRestoreWarning(undefined, true)).toContain(
+      'estado dañado posterior al ataque',
+    );
+  });
+
+  it('never proposes recreating resources created by the flagged actor', () => {
+    const incidentSnapshot = {
+      ...snap,
+      incident_actor_id: 'flagged-actor',
+      incident_created_role_ids: ['gone'],
+      incident_created_channel_ids: ['lost'],
+    };
+    const plan = planRestore(incidentSnapshot, G, [], []);
+
+    expect(plan.missingRoles.map((role) => role.id)).not.toContain('gone');
+    expect(plan.missingChannels.map((channel) => channel.id)).not.toContain('lost');
   });
 
   it('runs guided restore under the same guild lock as incident rollback', () => {

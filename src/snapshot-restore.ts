@@ -29,9 +29,24 @@ export function pickRestoreSnapshot<T extends { origin?: string | null }>(
   requested: number | null,
 ) {
   if (requested === null) {
-    return snapshots.find((item) => item.origin !== 'incident') ?? snapshots[0];
+    return snapshots.find((item) => item.origin !== 'incident');
   }
   return snapshots[requested - 1];
+}
+
+export function formatIncidentRestoreWarning(actorId: string | undefined, spanish: boolean) {
+  const actor = actorId
+    ? '<@' + actorId + '>'
+    : spanish
+      ? 'el actor señalado'
+      : 'the flagged actor';
+  return spanish
+    ? '⚠️ Esta captura de incidente muestra el estado dañado posterior al ataque. No la restaures salvo que quieras reproducir ese estado. No se recrearán los roles ni canales creados por ' +
+        actor +
+        '.'
+    : '⚠️ This incident capture shows the damaged post-attack state. Restore it only if you intend to reproduce that state. Roles and channels created by ' +
+        actor +
+        ' will not be recreated.';
 }
 
 /**
@@ -155,8 +170,15 @@ export function planRestore(
   // Never recreate bot/integration roles: they are created by Discord when the bot joins. Older
   // snapshots lack the flag, so also skip names that match a current managed role.
   const managedNames = new Set(roles.filter((r) => r.managed && r.name).map((r) => r.name!));
+  const incidentCreatedRoleIds = new Set(snapshot.incident_created_role_ids ?? []);
+  const incidentCreatedChannelIds = new Set(snapshot.incident_created_channel_ids ?? []);
   const missingRoles = snapshot.roles.filter(
-    (r) => r.id !== guildId && !roleMatch.has(r.id) && !r.managed && !managedNames.has(r.name),
+    (r) =>
+      r.id !== guildId &&
+      !roleMatch.has(r.id) &&
+      !incidentCreatedRoleIds.has(r.id) &&
+      !r.managed &&
+      !managedNames.has(r.name),
   );
   const rolePermissionChanges = snapshot.roles
     .filter((r) => roleMatch.has(r.id) && !roleById.get(roleMatch.get(r.id)!)!.managed)
@@ -167,7 +189,12 @@ export function planRestore(
       current: roleById.get(roleMatch.get(role.id)!)!.permissions,
     }));
   const missingChannels = snapshot.channels
-    .filter((c) => RESTORABLE_CHANNEL_TYPES.has(c.type) && !channelMatch.has(c.id))
+    .filter(
+      (c) =>
+        RESTORABLE_CHANNEL_TYPES.has(c.type) &&
+        !channelMatch.has(c.id) &&
+        !incidentCreatedChannelIds.has(c.id),
+    )
     // Categories first so children can be parented to the re-created category.
     .sort((a, b) =>
       a.type === ChannelType.GuildCategory && b.type !== ChannelType.GuildCategory
@@ -383,6 +410,12 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
   const skipped = skippedGrants(fullPlan, record.snapshot, i.guild.id, perms);
   const plan = actionablePlan(fullPlan, i.guild.id, perms);
   const when = discordTime(meta.created_at);
+  const incident = meta.origin === 'incident';
+  const incidentWarning = incident
+    ? es
+      ? '\n\n' + formatIncidentRestoreWarning(record.snapshot.incident_actor_id, true)
+      : '\n\n' + formatIncidentRestoreWarning(record.snapshot.incident_actor_id, false)
+    : '';
   if (planIsEmpty(plan)) {
     await i.editReply(
       (es
@@ -390,6 +423,7 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
         : 'The current structure already matches the snapshot from ' +
           when +
           '. Nothing to restore.') +
+        incidentWarning +
         (skipped.length
           ? (es
               ? '\n' +
@@ -413,10 +447,15 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
           '. Nada ha cambiado todavía.\nSolo se recrea lo que falta y se restauran permisos; no se borra nada creado después ni se toca a los miembros. Los permisos que Hexguard no tiene se omiten.'
         : 'Preview from the snapshot taken ' +
           when +
-          '. Nothing has changed yet.\nOnly missing items are re-created and permissions put back; nothing created later is deleted and members are not touched. Permissions Hexguard lacks are skipped.'
-      ).slice(0, 4000),
+          '. Nothing has changed yet.\nOnly missing items are re-created and permissions put back; nothing created later is deleted and members are not touched. Permissions Hexguard lacks are skipped.') +
+        incidentWarning.slice(0, 1500),
     )
     .addFields(summarize(plan, es));
+  if (incident)
+    embed.addFields({
+      name: es ? '⚠️ Captura de incidente' : '⚠️ Incident capture',
+      value: incidentWarning.trim().slice(0, 1024),
+    });
   if (skipped.length)
     embed.addFields({
       name: es

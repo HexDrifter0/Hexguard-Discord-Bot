@@ -165,17 +165,29 @@ export async function runSetupQuestionnaire(i: ChatInputCommandInteraction): Pro
   const previewLog =
     current.snapshot.antiNuke.logChannelId ?? current.snapshot.raid.logChannelId ?? 'pending';
   const { target, profile } = buildQuestionnaireTarget(current.snapshot, previewLog, answers);
-  const changes = describeSecurityPresetChanges(current.snapshot, target).filter(
-    (change) => change.setting !== 'Alert log channel',
+  const strictnessLabel = es
+    ? { relaxed: 'Relajado', balanced: 'Equilibrado', strict: 'Estricto' }[answers.strictness]
+    : answers.strictness[0]!.toUpperCase() + answers.strictness.slice(1);
+  const changes = describeSecurityPresetChanges(current.snapshot, target, es).filter(
+    (change) => change.setting !== (es ? 'Canal de registro de alertas' : 'Alert log channel'),
   );
   const extra: string[] = [];
   const b = current.snapshot.raid;
   if (target.raid.joinThreshold !== b.joinThreshold)
-    extra.push('• Join-burst threshold: ' + b.joinThreshold + ' → ' + target.raid.joinThreshold);
+    extra.push(
+      '• ' +
+        (es ? 'Umbral de pico de entradas: ' : 'Join-burst threshold: ') +
+        b.joinThreshold +
+        ' → ' +
+        target.raid.joinThreshold,
+    );
   const ba = current.snapshot.antiNuke;
   if (target.antiNuke.channelDeleteThreshold !== ba.channelDeleteThreshold)
     extra.push(
-      '• Anti-nuke thresholds (channel/role delete, ban-kick): ' +
+      '• ' +
+        (es
+          ? 'Umbrales anti-nuke (eliminar canales/roles, baneos/expulsiones): '
+          : 'Anti-nuke thresholds (channel/role delete, ban-kick): ') +
         [ba.channelDeleteThreshold, ba.roleDeleteThreshold, ba.banKickThreshold].join('/') +
         ' → ' +
         [
@@ -187,7 +199,12 @@ export async function runSetupQuestionnaire(i: ChatInputCommandInteraction): Pro
   const todos = buildQuestionnaireTodos(answers, es);
   const embed = new EmbedBuilder()
     .setColor(0x3b82f6)
-    .setTitle(emoji('shieldOk') + ' ' + (es ? 'Perfil: ' : 'Profile: ') + profile.name)
+    .setTitle(
+      emoji('shieldOk') +
+        ' ' +
+        (es ? 'Perfil: ' : 'Profile: ') +
+        (es ? TYPE_LABELS[answers.type].es + ' · ' + strictnessLabel : profile.name),
+    )
     .setDescription(
       (es
         ? 'Esto es lo que se aplicará. Nunca se rebaja un ajuste que ya sea más fuerte.\n\n'
