@@ -2,6 +2,18 @@
 
 All notable changes to Hexguard are documented here.
 
+## 2026-12-22 — v1.0.4
+
+- Spam and raid protection, with clearer raid settings
+- Automatic rollback and emergency tools for nukes
+- Fairer audits: approve the permanent invites you want to keep
+- Roomier dashboard redesign that works on phones
+- Security fixes: stricter Anti-nuke limits, rate-limited audits, full data deletion
+- 0 known dependency vulnerabilities (down from 28)
+- New eye-hex logo and a faster, lighter website
+- Thanks to Ram2 (AntiScammer) for the security audit, pull requests and devlog
+- Full notes: https://github.com/HexDrifter0/Hexguard-Discord-Bot/releases/tag/v1.0.4
+
 ## 2026-12-19 — Third audit (Grok) + data retention
 
 - Removed the threat network (`/threatnet`, `/appeal`, its code, docs and tables). Migration `supabase/retention-and-departures.sql` drops its tables and deletes all stored reports and appeals.
