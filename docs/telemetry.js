@@ -1,6 +1,11 @@
 (() => {
   'use strict';
 
+  // Dashboard routes enforce a strict same-origin CSP that intentionally blocks third-party telemetry.
+  if (typeof window !== 'undefined' && window.location && /^\/dashboard(?:\/|$)/.test(window.location.pathname)) {
+    return;
+  }
+
   const SENTRY_DSN =
     'https://3a0bb4341c0ed1b5a0ef382dee15e37e@o4512630790356992.ingest.de.sentry.io/4512630793240656';
   const POSTHOG_KEY = 'phc_Do4fnyqeFhRaQPGYVLGwL3xKuj6W9CPcmQTTnyVvLjsA';
