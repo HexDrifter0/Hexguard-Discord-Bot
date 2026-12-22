@@ -878,3 +878,6 @@ body.has-scroll-reveals [data-scroll-title]{opacity:1;transform:none;transition:
 /* HG-00004: one continuous landing background (hero box was narrower than the viewport) */
 body:has(main>.hero){background:radial-gradient(ellipse at 72% 30%,rgba(30,95,117,.22),transparent 42%) fixed,linear-gradient(130deg,#07101b 20%,#091827 65%,#10142b) fixed;background-color:#07101b}
 main>.hero{background:transparent}
+
+/* brand 2026-12-22: new eye-hex mark */
+.brand-mark,.dash-logo{font-size:0!important;line-height:0;border:0!important;background:url("logo-mark.svg?v=3") center/contain no-repeat!important}
