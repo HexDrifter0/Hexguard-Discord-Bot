@@ -151,6 +151,35 @@ describe('Anti-nuke audit findings (2026-12-19)', () => {
     ).toMatchObject({ kind: 'webhook-create' });
   });
 
+  it('detects guild, webhook, and resource deletion bursts', () => {
+    const settings = { ...DEFAULT_ANTINUKE_SETTINGS, enabled: true };
+    const kinds = [
+      'guild-update',
+      'webhook-update',
+      'emoji-delete',
+      'sticker-delete',
+      'invite-delete',
+      'thread-delete',
+      'scheduled-event-delete',
+    ] as const;
+    for (const kind of kinds) {
+      const tracker = new AntiNukeWindow();
+      expect(tracker.record('g', 'a', kind, settings, 1_000)).toBeNull();
+      expect(tracker.record('g', 'a', kind, settings, 2_000)).toBeNull();
+      expect(tracker.record('g', 'a', kind, settings, 3_000)).toMatchObject({ kind, count: 3 });
+    }
+  });
+
+  it('counts mass timeouts under the configured mass-moderation threshold', () => {
+    const settings = { ...DEFAULT_ANTINUKE_SETTINGS, enabled: true, banKickThreshold: 2 };
+    const tracker = new AntiNukeWindow();
+    expect(tracker.record('g', 'a', 'timeout', settings, 1_000)).toBeNull();
+    expect(tracker.record('g', 'a', 'timeout', settings, 2_000)).toMatchObject({
+      kind: 'timeout',
+      threshold: 2,
+    });
+  });
+
   it('catches split-vector nukes that stay under every per-kind threshold', () => {
     const settings = { ...DEFAULT_ANTINUKE_SETTINGS, enabled: true };
     const tracker = new AntiNukeWindow();

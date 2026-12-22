@@ -14,7 +14,7 @@ export const CONTENT_FEATURES = [
   'scam / phishing text and link detection',
   'invite-link spam detection',
   'cross-channel spree fingerprint',
-  'ticket transcript text (authors and times are kept; text only for messages that mention Hexguard)',
+  'ticket transcript text and attachment/embed references (up to 1,000 messages per ticket)',
 ] as const;
 
 let contentIntent = process.env.MESSAGE_CONTENT_INTENT !== 'false';

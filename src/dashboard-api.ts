@@ -60,8 +60,14 @@ import { getHealthStatus } from './health.js';
 import { getFoundingStatus } from './founding.js';
 import { messageContentEnabled } from './intents.js';
 import { createSlidingWindowLimiter } from './preview-rate-limit.js';
+import { createExpiringMap } from './expiring-map.js';
 import { DEFAULT_RAID_SETTINGS, type RaidSettings } from './raid.js';
-import { getRaidSettings, invalidateRaidSettingsCache, saveRaidSettings } from './raid-store.js';
+import {
+  forgetRaidSettings,
+  getRaidSettings,
+  invalidateRaidSettingsCache,
+  saveRaidSettings,
+} from './raid-store.js';
 import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
@@ -107,8 +113,8 @@ type PendingDashboardUndo = {
   applied: AppliedFix;
   createdAt: number;
 };
-const pendingDashboardFixes = new Map<string, PendingDashboardFix>();
-const pendingDashboardUndos = new Map<string, PendingDashboardUndo>();
+const pendingDashboardFixes = createExpiringMap<PendingDashboardFix>(DASHBOARD_FIX_TTL);
+const pendingDashboardUndos = createExpiringMap<PendingDashboardUndo>(DASHBOARD_FIX_TTL);
 
 const previewRateLimiter = createSlidingWindowLimiter({ limit: 6, windowMs: 10_000 });
 const auditRateLimiter = createSlidingWindowLimiter({ limit: 6, windowMs: 10_000 });
@@ -777,7 +783,7 @@ export async function deleteGuildData(guildId: string) {
     }
   }
   antiNukeSettingsLoader.forget(guildId);
-  invalidateRaidSettingsCache(guildId);
+  forgetRaidSettings(guildId);
   return { deletedTables, skippedTables };
 }
 

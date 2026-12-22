@@ -748,10 +748,22 @@ const KIND_LABELS: Record<string, { en: string; es: string }> = {
   'role-delete': { en: 'roles deleted', es: 'roles borrados' },
   'role-create': { en: 'roles created', es: 'roles creados' },
   'ban-kick': { en: 'bans/kicks', es: 'baneos/expulsiones' },
+  timeout: { en: 'member timeouts', es: 'timeouts de miembros' },
   'bot-add': { en: 'bot added', es: 'bot añadido' },
+  'guild-update': { en: 'server settings changed', es: 'ajustes del servidor cambiados' },
+  'vanity-url-change': { en: 'vanity URL changed', es: 'URL personalizada cambiada' },
+  'emoji-delete': { en: 'emojis deleted', es: 'emojis borrados' },
+  'sticker-delete': { en: 'stickers deleted', es: 'stickers borrados' },
+  'invite-delete': { en: 'invites deleted', es: 'invitaciones borradas' },
+  'thread-delete': { en: 'threads deleted', es: 'hilos borrados' },
+  'scheduled-event-delete': {
+    en: 'scheduled events deleted',
+    es: 'eventos programados borrados',
+  },
   'guild-setting': { en: 'server settings changed', es: 'ajustes del servidor cambiados' },
   'role-permissions': { en: 'role permissions changed', es: 'permisos de rol cambiados' },
   'webhook-create': { en: 'webhooks created', es: 'webhooks creados' },
+  'webhook-update': { en: 'webhooks updated', es: 'webhooks actualizados' },
 };
 const STATUS_LABELS: Record<string, { en: string; es: string }> = {
   'dry-run': { en: 'test mode, no action taken', es: 'modo prueba, sin acción' },
