@@ -5,6 +5,7 @@ export type IncidentAuditRecord = {
   id: string;
   action: number;
   executorId: string | null;
+  executorIsBot?: boolean;
   targetId: string | null;
   createdTimestamp: number;
   changes: IncidentAuditChange[];
@@ -26,6 +27,54 @@ export type IncidentRollbackPlan = {
   /** Targets the actor touched that someone else modified afterwards; never rolled back. */
   skipped: Array<{ targetId: string; reason: 'modified by someone else' }>;
 };
+
+export function incidentCreatedResourceIds(
+  entries: readonly Pick<
+    IncidentAuditRecord,
+    'action' | 'executorId' | 'executorIsBot' | 'targetId' | 'createdTimestamp'
+  >[],
+  actorId: string,
+  startAt: number,
+  endAt: number,
+  snapshot: { roles: readonly { id: string }[]; channels: readonly { id: string }[] },
+) {
+  const roleIds = new Set(snapshot.roles.map((role) => role.id));
+  const channelIds = new Set(snapshot.channels.map((channel) => channel.id));
+  const createdByIncidentActor = (entry: (typeof entries)[number]) =>
+    entry.executorId === actorId || entry.executorId === null || entry.executorIsBot === true;
+  const inWindow = (entry: (typeof entries)[number]) =>
+    entry.createdTimestamp >= startAt && entry.createdTimestamp <= endAt;
+  return {
+    roles: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.RoleCreate &&
+              createdByIncidentActor(entry) &&
+              inWindow(entry) &&
+              entry.targetId !== null &&
+              roleIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+    channels: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.ChannelCreate &&
+              createdByIncidentActor(entry) &&
+              inWindow(entry) &&
+              entry.targetId !== null &&
+              channelIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+  };
+}
 
 export type IncidentForeignTouch = {
   targetId: string;

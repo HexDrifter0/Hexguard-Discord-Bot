@@ -1,6 +1,10 @@
 import { AuditLogEvent } from 'discord.js';
 import { describe, expect, it } from 'vitest';
-import { planIncidentRollback, IncidentAuditJournal } from '../src/incident-rollback.js';
+import {
+  IncidentAuditJournal,
+  incidentCreatedResourceIds,
+  planIncidentRollback,
+} from '../src/incident-rollback.js';
 
 const entry = (overrides: Record<string, unknown> = {}) => ({
   id: 'entry',
@@ -87,6 +91,60 @@ describe('planIncidentRollback', () => {
         remove: ['given-role'],
       },
     ]);
+  });
+});
+
+describe('incident-created resource marking', () => {
+  it('includes in-window bot/integration and null-executor creates present in the capture', () => {
+    const created = incidentCreatedResourceIds(
+      [
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: 'incident-actor',
+          targetId: 'actor-role',
+          createdTimestamp: 1_500,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'added-bot',
+          executorIsBot: true,
+          targetId: 'bot-channel',
+          createdTimestamp: 1_600,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: null,
+          targetId: 'unknown-role',
+          createdTimestamp: 1_700,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'added-bot',
+          executorIsBot: true,
+          targetId: 'outside-window',
+          createdTimestamp: 999,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: 'added-bot',
+          executorIsBot: true,
+          targetId: 'not-in-capture',
+          createdTimestamp: 1_800,
+        },
+      ],
+      'incident-actor',
+      1_000,
+      2_000,
+      {
+        roles: [{ id: 'actor-role' }, { id: 'unknown-role' }],
+        channels: [{ id: 'bot-channel' }, { id: 'outside-window' }],
+      },
+    );
+
+    expect(created).toEqual({
+      roles: ['actor-role', 'unknown-role'],
+      channels: ['bot-channel'],
+    });
   });
 });
 

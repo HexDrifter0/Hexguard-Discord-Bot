@@ -94,6 +94,25 @@ describe('dashboard security presets', () => {
     expect(
       localizeSecurityPresetRequirementError('Missing server permission: Manage Channels.', true),
     ).toBe('Falta el permiso del servidor: Gestionar canales.');
+    expect(localizeSecurityPresetRequirementError('constructor', true)).toBe('constructor');
+  });
+
+  it('does not treat inherited object properties as localized configuration values', () => {
+    const next = {
+      ...current,
+      antiNuke: {
+        ...current.antiNuke,
+        actionsEnabled: true,
+        dryRun: false,
+        responseAction: 'toString' as never,
+      },
+    };
+
+    expect(
+      describeSecurityPresetChanges(current, next, true).find(
+        (change) => change.setting === 'Respuesta anti-nuke',
+      )?.after,
+    ).toBe('toString');
   });
 });
 

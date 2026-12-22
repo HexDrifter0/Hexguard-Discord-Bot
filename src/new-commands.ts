@@ -658,6 +658,13 @@ export async function handleSnapshotExport(i: ChatInputCommandInteraction): Prom
   const index = requested ?? 1;
   const meta = pickRestoreSnapshot(snapshots, requested);
   if (!meta) {
+    if (requested === null && snapshots.length > 0) {
+      await replyError(i, {
+        en: 'No clean snapshot yet. Use /snapshot list to review incident captures.',
+        es: 'Aún no hay un snapshot limpio. Usa /snapshot list para revisar las capturas de incidentes.',
+      });
+      return;
+    }
     await replyError(i, {
       en: 'There is no snapshot number ' + index + '. Use /snapshot list.',
       es: 'No hay snapshot número ' + index + '. Usa /snapshot list.',

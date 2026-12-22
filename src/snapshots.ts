@@ -351,13 +351,14 @@ export async function handleSnapshotCommand(i: ChatInputCommandInteraction) {
     const sizedSnapshots = await Promise.all(
       snapshots.map(async (meta) => {
         const record = await getGuildSnapshot(guild.id, meta.id);
-        if (!record) throw new Error('Snapshot not found while listing snapshots: ' + meta.id);
         return {
           ...meta,
-          byte_size: Buffer.byteLength(
-            snapshotExportBody(guild.id, meta.created_at, record.snapshot),
-            'utf8',
-          ),
+          byte_size: record
+            ? Buffer.byteLength(
+                snapshotExportBody(guild.id, meta.created_at, record.snapshot),
+                'utf8',
+              )
+            : meta.byte_size,
         };
       }),
     );

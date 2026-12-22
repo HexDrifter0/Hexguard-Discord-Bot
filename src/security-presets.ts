@@ -101,7 +101,7 @@ function localizeChangeValue(value: string, spanish: boolean): string {
     kick: 'Expulsar',
     ban: 'Banear',
   };
-  if (values[value]) return values[value];
+  if (Object.hasOwn(values, value)) return values[value]!;
   if (value.startsWith('Dry-run · '))
     return 'Prueba en seco · ' + localizeChangeValue(value.slice('Dry-run · '.length), true);
   const days = value.match(/^(\d+) days$/);
@@ -152,7 +152,9 @@ export function describeSecurityPresetChanges(
 }
 
 export function localizeSecurityPresetRequirementError(error: string, spanish: boolean): string {
-  return spanish ? (SPANISH_REQUIREMENT_ERRORS[error] ?? error) : error;
+  return spanish && Object.hasOwn(SPANISH_REQUIREMENT_ERRORS, error)
+    ? SPANISH_REQUIREMENT_ERRORS[error]!
+    : error;
 }
 
 export function getSecurityPresetRequirementErrors(

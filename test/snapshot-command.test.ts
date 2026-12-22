@@ -137,6 +137,50 @@ describe('snapshot command oversized error handling', () => {
     expect(interaction.editReply).not.toHaveBeenCalledWith(expect.stringContaining('8 KB'));
   });
 
+  it('falls back to stored size for missing records without aborting the list', async () => {
+    const missing = {
+      id: 'missing',
+      created_at: '2026-12-18T04:00:00Z',
+      byte_size: 8_000,
+      origin: 'daily',
+    };
+    const present = {
+      id: 'present',
+      created_at: '2026-12-18T03:00:00Z',
+      byte_size: 8_000,
+      origin: 'daily',
+    };
+    const snapshot = { description: 'x'.repeat(1_500), roles: [], channels: [] };
+    listGuildSnapshots.mockResolvedValue([missing, present]);
+    getGuildSnapshot.mockImplementation(async (_guildId, id) =>
+      id === 'present' ? { ...present, snapshot } : null,
+    );
+    const interaction = createInteraction('list', 'en-US');
+    const exportSize = Math.ceil(
+      Buffer.byteLength(snapshotExportBody('guild-1', present.created_at, snapshot), 'utf8') / 1000,
+    );
+
+    await expect(handleSnapshotCommand(interaction)).resolves.toBeUndefined();
+
+    const reply = interaction.editReply.mock.calls[0]?.[0] as string;
+    expect(interaction.editReply).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '1. <t:' + Math.floor(Date.parse(missing.created_at) / 1000) + ':f> · 8 KB',
+      ),
+    );
+    expect(interaction.editReply).toHaveBeenCalledWith(
+      expect.stringContaining(
+        '2. <t:' +
+          Math.floor(Date.parse(present.created_at) / 1000) +
+          ':f> · ' +
+          exportSize +
+          ' KB',
+      ),
+    );
+    expect(reply).toContain('1. ');
+    expect(reply).toContain('2. ');
+  });
+
   it('does not save or change settings when snapshots are already enabled', async () => {
     getGuildSnapshotSettings.mockResolvedValue({ enabled: true });
     const interaction = createInteraction('enable', 'en-US');

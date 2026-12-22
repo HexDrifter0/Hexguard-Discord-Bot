@@ -112,16 +112,18 @@ export function planRestore(
   const channelById = new Map(channels.map((c) => [c.id, c]));
   const snapRoleIds = new Set(snapshot.roles.map((r) => r.id));
   const snapChannelIds = new Set(snapshot.channels.map((c) => c.id));
+  const incidentCreatedRoleIds = new Set(snapshot.incident_created_role_ids ?? []);
+  const incidentCreatedChannelIds = new Set(snapshot.incident_created_channel_ids ?? []);
 
   const roleMatch = new Map<string, string>();
   const claimedRoles = new Set<string>();
   for (const r of snapshot.roles)
-    if (roleById.has(r.id)) {
+    if (roleById.has(r.id) && !incidentCreatedRoleIds.has(r.id)) {
       roleMatch.set(r.id, r.id);
       claimedRoles.add(r.id);
     }
   for (const r of snapshot.roles) {
-    if (roleMatch.has(r.id) || r.id === guildId) continue;
+    if (roleMatch.has(r.id) || r.id === guildId || incidentCreatedRoleIds.has(r.id)) continue;
     const found = roles.find(
       (c) =>
         !c.managed &&
@@ -139,7 +141,7 @@ export function planRestore(
   const channelMatch = new Map<string, string>();
   const claimedChannels = new Set<string>();
   for (const c of snapshot.channels)
-    if (channelById.has(c.id)) {
+    if (channelById.has(c.id) && !incidentCreatedChannelIds.has(c.id)) {
       channelMatch.set(c.id, c.id);
       claimedChannels.add(c.id);
     }
@@ -149,7 +151,7 @@ export function planRestore(
       Number(b.type === ChannelType.GuildCategory) - Number(a.type === ChannelType.GuildCategory),
   );
   for (const c of byCategoryFirst) {
-    if (channelMatch.has(c.id)) continue;
+    if (channelMatch.has(c.id) || incidentCreatedChannelIds.has(c.id)) continue;
     const parent = c.parent_id ? (channelMatch.get(c.parent_id) ?? null) : null;
     if (c.parent_id && !parent) continue; // parent itself is missing, so the child is too
     const found = channels.find(
@@ -170,8 +172,6 @@ export function planRestore(
   // Never recreate bot/integration roles: they are created by Discord when the bot joins. Older
   // snapshots lack the flag, so also skip names that match a current managed role.
   const managedNames = new Set(roles.filter((r) => r.managed && r.name).map((r) => r.name!));
-  const incidentCreatedRoleIds = new Set(snapshot.incident_created_role_ids ?? []);
-  const incidentCreatedChannelIds = new Set(snapshot.incident_created_channel_ids ?? []);
   const missingRoles = snapshot.roles.filter(
     (r) =>
       r.id !== guildId &&
@@ -181,7 +181,12 @@ export function planRestore(
       !managedNames.has(r.name),
   );
   const rolePermissionChanges = snapshot.roles
-    .filter((r) => roleMatch.has(r.id) && !roleById.get(roleMatch.get(r.id)!)!.managed)
+    .filter(
+      (r) =>
+        !incidentCreatedRoleIds.has(r.id) &&
+        roleMatch.has(r.id) &&
+        !roleById.get(roleMatch.get(r.id)!)!.managed,
+    )
     .filter((r) => roleById.get(roleMatch.get(r.id)!)!.permissions !== r.permissions)
     .map((role) => ({
       role,
@@ -206,7 +211,7 @@ export function planRestore(
   const mapRole = (id: string) => (id === guildId ? id : (roleMatch.get(id) ?? id));
   const knownRoleIds = new Set([guildId, ...roleMatch.values()]);
   const overwriteChanges = snapshot.channels
-    .filter((c) => channelMatch.has(c.id))
+    .filter((c) => !incidentCreatedChannelIds.has(c.id) && channelMatch.has(c.id))
     .flatMap((channel) => {
       const currentId = channelMatch.get(channel.id)!;
       const current = channelById

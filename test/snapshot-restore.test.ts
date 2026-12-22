@@ -363,6 +363,74 @@ describe('managed roles are never recreated', () => {
     expect(plan.missingChannels.map((channel) => channel.id)).not.toContain('lost');
   });
 
+  it('does not match incident-created resources by ID or by fallback name', () => {
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'attacker-role',
+          name: 'Staff',
+          permissions: '8192',
+        },
+      ],
+      channels: [
+        {
+          ...snap.channels[1]!,
+          id: 'attacker-channel',
+          name: 'general',
+          parent_id: null,
+          overwrites: [{ id: 'attacker-role', type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+        {
+          ...snap.channels[1]!,
+          id: 'clean-channel',
+          name: 'staff-room',
+          parent_id: null,
+          overwrites: [{ id: 'attacker-role', type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+      ],
+      incident_created_role_ids: ['attacker-role'],
+      incident_created_channel_ids: ['attacker-channel'],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [
+        { id: 'attacker-role', name: 'Staff', permissions: '0' },
+        { id: 'legit-role', name: 'Staff', permissions: '0' },
+      ],
+      [
+        {
+          id: 'attacker-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+        {
+          id: 'legit-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+        {
+          id: 'clean-channel',
+          name: 'staff-room',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+      ],
+    );
+
+    expect(plan.roleMatch.has('attacker-role')).toBe(false);
+    expect(plan.channelMatch.has('attacker-channel')).toBe(false);
+    expect(plan.rolePermissionChanges).toEqual([]);
+    expect(plan.overwriteChanges).toEqual([]);
+  });
+
   it('runs guided restore under the same guild lock as incident rollback', () => {
     const source = readFileSync(new URL('../src/snapshot-restore.ts', import.meta.url), 'utf8');
     expect(source).toContain('withGuildRollbackLock(guild.id');

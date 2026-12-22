@@ -20,6 +20,7 @@ import {
   cleanupIncidentMessages,
   cleanupIncidentResources,
   compactChanges,
+  incidentCreatedResourceIds,
   planIncidentRollback,
   restoreIncidentStructure,
 } from './incident-rollback.js';
@@ -277,11 +278,12 @@ async function runIncidentRollbackUnlocked(
   );
   let fetchedEntries: typeof journalEntries = [];
   try {
-    const audit = await guild.fetchAuditLogs({ limit: 100, user: executorId });
+    const audit = await guild.fetchAuditLogs({ limit: 100 });
     fetchedEntries = [...audit.entries.values()].map((item) => ({
       id: item.id,
       action: item.action,
       executorId: item.executorId,
+      executorIsBot: item.executor?.bot ?? false,
       targetId: item.targetId,
       createdTimestamp: item.createdTimestamp,
       changes: item.changes.map((change) => ({
@@ -309,35 +311,19 @@ async function runIncidentRollbackUnlocked(
       .filter((touch) => touch.executorId !== guild.client.user?.id),
   });
   if (postIncidentSnapshot) {
-    const actorCreatedRoleIds = new Set(
-      [...uniqueEntries.values()]
-        .filter(
-          (entry) => entry.executorId === executorId && entry.action === AuditLogEvent.RoleCreate,
-        )
-        .map((entry) => entry.targetId)
-        .filter(
-          (id): id is string =>
-            Boolean(id) && postIncidentSnapshot!.roles.some((role) => role.id === id),
-        ),
-    );
-    const actorCreatedChannelIds = new Set(
-      [...uniqueEntries.values()]
-        .filter(
-          (entry) =>
-            entry.executorId === executorId && entry.action === AuditLogEvent.ChannelCreate,
-        )
-        .map((entry) => entry.targetId)
-        .filter(
-          (id): id is string =>
-            Boolean(id) && postIncidentSnapshot!.channels.some((channel) => channel.id === id),
-        ),
+    const createdResources = incidentCreatedResourceIds(
+      [...uniqueEntries.values()],
+      executorId,
+      incidentStartAt,
+      incidentEndAt,
+      postIncidentSnapshot,
     );
     const incidentSnapshot = {
       ...postIncidentSnapshot,
       origin: 'incident',
       incident_actor_id: executorId,
-      incident_created_role_ids: [...actorCreatedRoleIds],
-      incident_created_channel_ids: [...actorCreatedChannelIds],
+      incident_created_role_ids: createdResources.roles,
+      incident_created_channel_ids: createdResources.channels,
     };
     postIncidentSnapshot = incidentSnapshot;
     const bytes = snapshotByteSize(incidentSnapshot);
