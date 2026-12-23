@@ -1300,7 +1300,14 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
       }
       if (sub === 'config') {
         if (!hasRaidMessageProtectionOptions((name) => i.options.get(name))) {
-          await i.editReply(formatRaidMessageProtection(current, es));
+          await i.editReply({
+            embeds: [
+              new EmbedBuilder()
+                .setTitle(es ? 'Raid · Protección de mensajes' : 'Raid · Message protection')
+                .setColor(0x7289da)
+                .setDescription(formatRaidMessageProtection(current, es)),
+            ],
+          });
           return true;
         }
         const settings: RaidSettings = {
