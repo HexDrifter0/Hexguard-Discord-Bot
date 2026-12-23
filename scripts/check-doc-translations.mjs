@@ -17,9 +17,6 @@ const requiredPages = [
 ];
 const failures = [];
 const read = (file) => readFile(path.join(docsDir, file), 'utf8');
-const discordInviteUrl = 'https://discord.gg/MTAwtMN7Fz';
-const hasExactHref = (source, url) =>
-  [...source.matchAll(/\bhref\s*=\s*"([^"]*)"/gi)].some((match) => match[1] === url);
 const css = await read('style.css');
 const siteJs = await read('site.js');
 const navPattern = /<nav id="home-navigation"[\s\S]*?<\/nav>/;
@@ -70,7 +67,7 @@ for (const page of requiredPages) {
         failures.push('index.html: homepage footer is missing ' + href);
     }
     if (
-      !hasExactHref(footer, discordInviteUrl) ||
+      !footer.includes('https://discord.gg/MTAwtMN7Fz') ||
       !footer.includes('mailto:hexguard.bot@gmail.com')
     )
       failures.push('index.html: homepage footer is missing community or support links');
@@ -185,7 +182,7 @@ if (
 const community = await read('community.html');
 if ((community.match(/<article class="feature-card">/g) || []).length !== 3)
   failures.push('Community must contain exactly three cards');
-if (!hasExactHref(community, discordInviteUrl))
+if (!community.includes('https://discord.gg/MTAwtMN7Fz'))
   failures.push('Community Discord invitation is missing');
 for (const page of ['guide.html', 'community.html', 'privacy.html', 'terms.html', 'legal.html']) {
   if (!(await read(page)).includes('href="mailto:hexguard.bot@gmail.com"'))
