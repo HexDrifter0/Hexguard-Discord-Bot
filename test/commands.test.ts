@@ -134,6 +134,23 @@ describe('slash command registry', () => {
     expect(normal).not.toContain(INVITE_LINKS.full);
   });
 
+  it('shows the clickable support link in overview and category embeds', () => {
+    for (const [spanish, supportLabel, footer] of [
+      [false, 'Support', 'Hexguard'],
+      [true, 'Soporte', 'Hexguard'],
+    ] as const) {
+      for (const category of ['overview', 'audit'] as const) {
+        const embed = buildHelpEmbed(commands, spanish, category).data;
+        const support = embed.fields?.find((field) => field.name === supportLabel);
+        expect(support).toMatchObject({
+          value: '[discord.gg/MTAwtMN7Fz](https://discord.gg/MTAwtMN7Fz)',
+          inline: true,
+        });
+        expect(embed.footer?.text).toBe(footer);
+      }
+    }
+  });
+
   it('splits /help into category pages that all fit Discord limits', () => {
     for (const spanish of [false, true])
       for (const category of [

@@ -3810,10 +3810,6 @@ client.on(Events.InteractionCreate, async (i) => {
               new EmbedBuilder()
                 .setTitle(expiredCopy.title)
                 .setDescription(expiredCopy.description)
-                .addFields({
-                  name: locale === 'es' ? 'Duración' : 'Duration',
-                  value: locale === 'es' ? '15 minutos' : '15 minutes',
-                })
                 .setColor(0x7289da)
                 .setTimestamp(new Date(expired.expiresAt)),
             ],
