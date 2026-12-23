@@ -1,10 +1,11 @@
-import { AuditLogEvent, PermissionFlagsBits, type Guild } from 'discord.js';
+import { AuditLogEvent, PermissionFlagsBits, SnowflakeUtil, type Guild } from 'discord.js';
 
 export type IncidentAuditChange = { key: string; old?: unknown; new?: unknown };
 export type IncidentAuditRecord = {
   id: string;
   action: number;
   executorId: string | null;
+  executorIsBot?: boolean;
   targetId: string | null;
   createdTimestamp: number;
   changes: IncidentAuditChange[];
@@ -26,6 +27,150 @@ export type IncidentRollbackPlan = {
   /** Targets the actor touched that someone else modified afterwards; never rolled back. */
   skipped: Array<{ targetId: string; reason: 'modified by someone else' }>;
 };
+
+export function incidentCreatedResourceIds(
+  entries: readonly Pick<
+    IncidentAuditRecord,
+    'action' | 'executorId' | 'executorIsBot' | 'targetId' | 'createdTimestamp'
+  >[],
+  actorId: string,
+  startAt: number,
+  endAt: number,
+  snapshot: { roles: readonly { id: string }[]; channels: readonly { id: string }[] },
+  options: { hexguardBotId?: string } = {},
+) {
+  const roleIds = new Set(snapshot.roles.map((role) => role.id));
+  const channelIds = new Set(snapshot.channels.map((channel) => channel.id));
+  const inWindow = (entry: (typeof entries)[number]) =>
+    entry.createdTimestamp >= startAt && entry.createdTimestamp <= endAt;
+  const incidentBotIds = new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== options.hexguardBotId &&
+          inWindow(entry),
+      )
+      .map((entry) => entry.targetId!),
+  );
+  const botAddTimes = new Map(
+    entries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== options.hexguardBotId &&
+          inWindow(entry),
+      )
+      .map((entry) => [entry.targetId!, entry.createdTimestamp]),
+  );
+  const isIncidentBotCreate = (entry: (typeof entries)[number]) => {
+    if (!inWindow(entry)) return false;
+    if (entry.executorId === actorId) return true;
+    if (entry.executorId === null)
+      return [...botAddTimes.values()].some((addedAt) => entry.createdTimestamp >= addedAt);
+    if (entry.executorId === options.hexguardBotId) return false;
+    const addedAt = botAddTimes.get(entry.executorId);
+    return (
+      incidentBotIds.has(entry.executorId) &&
+      entry.executorIsBot === true &&
+      addedAt !== undefined &&
+      entry.createdTimestamp >= addedAt
+    );
+  };
+  return {
+    roles: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.RoleCreate &&
+              isIncidentBotCreate(entry) &&
+              entry.targetId !== null &&
+              roleIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+    channels: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.ChannelCreate &&
+              isIncidentBotCreate(entry) &&
+              entry.targetId !== null &&
+              channelIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+  };
+}
+
+export async function fetchFilteredIncidentAuditEntries(
+  guild: Guild,
+  actorId: string,
+  startAt: number,
+  endAt: number,
+  hexguardBotId?: string,
+) {
+  const fetched = new Map<string, IncidentAuditRecord>();
+  const fetchWindow = async (userId: string) => {
+    const userEntries = new Map<string, IncidentAuditRecord>();
+    let before = SnowflakeUtil.generate({ timestamp: endAt }).toString();
+    for (let page = 0; page < 100; page++) {
+      const audit = await guild.fetchAuditLogs({ limit: 100, user: userId, before });
+      const entries = [...audit.entries.values()];
+      if (!entries.length) break;
+      for (const item of entries) {
+        if (item.executorId !== userId) continue;
+        if (item.createdTimestamp < startAt || item.createdTimestamp > endAt) continue;
+        userEntries.set(item.id, {
+          id: item.id,
+          action: item.action,
+          executorId: item.executorId,
+          executorIsBot: item.executor?.bot ?? false,
+          targetId: item.targetId,
+          createdTimestamp: item.createdTimestamp,
+          changes: item.changes.map((change) => ({
+            key: change.key,
+            old: change.old,
+            new: change.new,
+          })),
+        });
+      }
+      if (entries.length < 100) break;
+      const oldest = entries[entries.length - 1];
+      if (!oldest || oldest.createdTimestamp < startAt || !oldest.id || oldest.id === before) break;
+      before = oldest.id;
+    }
+    return [...userEntries.values()];
+  };
+
+  const actorEntries = await fetchWindow(actorId);
+  for (const item of actorEntries) fetched.set(item.id, item);
+  const actorIncidentBotIds = new Set(
+    actorEntries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== hexguardBotId &&
+          entry.createdTimestamp >= startAt &&
+          entry.createdTimestamp <= endAt,
+      )
+      .map((entry) => entry.targetId!),
+  );
+  for (const botId of actorIncidentBotIds) {
+    for (const item of await fetchWindow(botId)) fetched.set(item.id, item);
+  }
+  return [...fetched.values()].sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+}
 
 export type IncidentForeignTouch = {
   targetId: string;

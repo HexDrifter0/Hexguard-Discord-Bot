@@ -1,6 +1,11 @@
 import { AuditLogEvent } from 'discord.js';
-import { describe, expect, it } from 'vitest';
-import { planIncidentRollback, IncidentAuditJournal } from '../src/incident-rollback.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  IncidentAuditJournal,
+  fetchFilteredIncidentAuditEntries,
+  incidentCreatedResourceIds,
+  planIncidentRollback,
+} from '../src/incident-rollback.js';
 
 const entry = (overrides: Record<string, unknown> = {}) => ({
   id: 'entry',
@@ -87,6 +92,212 @@ describe('planIncidentRollback', () => {
         remove: ['given-role'],
       },
     ]);
+  });
+});
+
+describe('incident-created resource marking', () => {
+  it('includes in-window bot/integration and null-executor creates present in the capture', () => {
+    const created = incidentCreatedResourceIds(
+      [
+        {
+          action: AuditLogEvent.BotAdd,
+          executorId: 'incident-actor',
+          targetId: 'added-bot',
+          createdTimestamp: 1_400,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: 'incident-actor',
+          targetId: 'actor-role',
+          createdTimestamp: 1_500,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'added-bot',
+          executorIsBot: true,
+          targetId: 'bot-channel',
+          createdTimestamp: 1_600,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: null,
+          targetId: 'unrelated-null-role',
+          createdTimestamp: 1_100,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: null,
+          targetId: 'unknown-role',
+          createdTimestamp: 1_700,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'trusted-bot',
+          executorIsBot: true,
+          targetId: 'outside-window',
+          createdTimestamp: 999,
+        },
+        {
+          action: AuditLogEvent.RoleCreate,
+          executorId: 'added-bot',
+          executorIsBot: true,
+          targetId: 'not-in-capture',
+          createdTimestamp: 1_800,
+        },
+      ],
+      'incident-actor',
+      1_000,
+      2_000,
+      {
+        roles: [{ id: 'actor-role' }, { id: 'unknown-role' }, { id: 'unrelated-null-role' }],
+        channels: [{ id: 'bot-channel' }, { id: 'outside-window' }],
+      },
+      { hexguardBotId: 'hexguard-bot' },
+    );
+
+    expect(created).toEqual({
+      roles: ['actor-role', 'unknown-role'],
+      channels: ['bot-channel'],
+    });
+  });
+
+  it('excludes Hexguard and pre-existing trusted bots, and includes a bot added by the actor', () => {
+    const created = incidentCreatedResourceIds(
+      [
+        {
+          action: AuditLogEvent.BotAdd,
+          executorId: 'incident-actor',
+          targetId: 'actor-added-bot',
+          createdTimestamp: 1_400,
+        },
+        {
+          action: AuditLogEvent.BotAdd,
+          executorId: 'incident-actor',
+          targetId: 'outside-added-bot',
+          createdTimestamp: 900,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'actor-added-bot',
+          executorIsBot: true,
+          targetId: 'actor-bot-channel',
+          createdTimestamp: 1_500,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'hexguard-bot',
+          executorIsBot: true,
+          targetId: 'hexguard-channel',
+          createdTimestamp: 1_600,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'trusted-bot',
+          executorIsBot: true,
+          targetId: 'trusted-channel',
+          createdTimestamp: 1_700,
+        },
+        {
+          action: AuditLogEvent.ChannelCreate,
+          executorId: 'outside-added-bot',
+          executorIsBot: true,
+          targetId: 'outside-bot-channel',
+          createdTimestamp: 1_700,
+        },
+      ],
+      'incident-actor',
+      1_000,
+      2_000,
+      {
+        roles: [],
+        channels: [
+          { id: 'actor-bot-channel' },
+          { id: 'hexguard-channel' },
+          { id: 'trusted-channel' },
+          { id: 'outside-bot-channel' },
+        ],
+      },
+      { hexguardBotId: 'hexguard-bot' },
+    );
+
+    expect(created.channels).toEqual(['actor-bot-channel']);
+  });
+});
+
+describe('filtered incident audit pagination', () => {
+  it('starts before endAt and continues through pages of entries newer than endAt', async () => {
+    const calls: Record<string, unknown>[] = [];
+    let actorPage = 0;
+    const guild = {
+      fetchAuditLogs: vi.fn(async (options: Record<string, unknown>) => {
+        calls.push(options);
+        if (options.user !== 'actor') return { entries: new Map() };
+        const pageNumber = ++actorPage;
+        const entries = Array.from({ length: 100 }, (_, index) => ({
+          id: 'actor-' + pageNumber + '-' + index,
+          action: AuditLogEvent.RoleUpdate,
+          executorId: 'actor',
+          executor: { bot: false },
+          targetId: 'role-' + index,
+          createdTimestamp: pageNumber === 1 ? 3_000 - index : 1_049 - index,
+          changes: [],
+        }));
+        return { entries: new Map(entries.map((item) => [item.id, item])) };
+      }),
+    };
+
+    const found = await fetchFilteredIncidentAuditEntries(guild as never, 'actor', 1_000, 2_000);
+
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatchObject({ limit: 100, user: 'actor', before: expect.any(String) });
+    expect(calls[1]).toMatchObject({ limit: 100, user: 'actor', before: expect.any(String) });
+    expect(found.every((item) => item.executorId === 'actor')).toBe(true);
+    expect(found.length).toBe(50);
+  });
+
+  it('fetches an added bot by ID and merges its role create into incident entries', async () => {
+    const calls: Array<{ user: string; before: string }> = [];
+    const guild = {
+      fetchAuditLogs: vi.fn(async (options: { user: string; before: string }) => {
+        calls.push(options);
+        if (options.user === 'actor') {
+          const item = {
+            id: 'bot-add',
+            action: AuditLogEvent.BotAdd,
+            executorId: 'actor',
+            executor: { bot: false },
+            targetId: 'added-bot',
+            createdTimestamp: 1_400,
+            changes: [],
+          };
+          return { entries: new Map([[item.id, item]]) };
+        }
+        const item = {
+          id: 'bot-role-create',
+          action: AuditLogEvent.RoleCreate,
+          executorId: 'added-bot',
+          executor: { bot: true },
+          targetId: 'bot-role',
+          createdTimestamp: 1_600,
+          changes: [],
+        };
+        return { entries: new Map([[item.id, item]]) };
+      }),
+    };
+
+    const found = await fetchFilteredIncidentAuditEntries(
+      guild as never,
+      'actor',
+      1_000,
+      2_000,
+      'hexguard-bot',
+    );
+
+    expect(calls.map((call) => call.user)).toEqual(['actor', 'added-bot']);
+    expect(found.map((entry) => entry.targetId)).toEqual(
+      expect.arrayContaining(['added-bot', 'bot-role']),
+    );
+    expect(found.find((entry) => entry.targetId === 'bot-role')?.executorId).toBe('added-bot');
   });
 });
 

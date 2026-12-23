@@ -14,6 +14,7 @@ import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
   getSecurityPresetRequirementErrors,
+  localizeSecurityPresetRequirementError,
   type SecurityPresetName,
 } from './security-presets.js';
 import { buttonEmoji } from './emojis.js';
@@ -246,7 +247,9 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
         (spanish
           ? '**Faltan permisos o requisitos:**\n'
           : '**Missing permissions or requirements:**\n') +
-        missing.map((item) => '• ' + item).join('\n') +
+        missing
+          .map((item) => '• ' + localizeSecurityPresetRequirementError(item, spanish))
+          .join('\n') +
         (spanish
           ? '\n\nNo se ha aplicado ningún cambio. Corrige los requisitos y vuelve a ejecutar /setup.'
           : '\n\nNo changes were applied. Fix these requirements and run /setup again.'),
@@ -255,7 +258,7 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
     return;
   }
 
-  const changes = describeSecurityPresetChanges(before, target);
+  const changes = describeSecurityPresetChanges(before, target, spanish);
   const baselineSuggestions = await getCounterBaselineSuggestions(
     guild.id,
     before.antiNuke.windowSeconds,

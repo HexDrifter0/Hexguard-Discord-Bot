@@ -110,6 +110,21 @@ describe('slash command registry', () => {
       expect(description).toContain(command.toJSON().name_localizations?.['es-ES'] ?? command.name);
   });
 
+  it('keeps the audit and setup command text localized for /help', () => {
+    const localizedCommands = commands.filter((command) =>
+      ['audit', 'setup'].includes(command.name),
+    );
+    for (const command of localizedCommands) {
+      const visit = (item: any) => {
+        if (item.description) expect(item.description_localizations?.['es-ES']).toBeTruthy();
+        for (const option of item.options ?? []) visit(option);
+      };
+      visit(command.toJSON());
+    }
+    const help = buildHelpEmbed(commands, true, 'audit').data.description ?? '';
+    expect(help).toContain('Audita');
+  });
+
   it('shows the Full invite in /help only when Manage Server is missing', () => {
     const english = buildHelpEmbed(commands, false, 'overview', true).data.description ?? '';
     const spanish = buildHelpEmbed(commands, true, 'overview', true).data.description ?? '';

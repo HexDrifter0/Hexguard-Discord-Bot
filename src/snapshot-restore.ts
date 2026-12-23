@@ -29,9 +29,24 @@ export function pickRestoreSnapshot<T extends { origin?: string | null }>(
   requested: number | null,
 ) {
   if (requested === null) {
-    return snapshots.find((item) => item.origin !== 'incident') ?? snapshots[0];
+    return snapshots.find((item) => item.origin !== 'incident');
   }
   return snapshots[requested - 1];
+}
+
+export function formatIncidentRestoreWarning(actorId: string | undefined, spanish: boolean) {
+  const actor = actorId
+    ? '<@' + actorId + '>'
+    : spanish
+      ? 'el actor señalado'
+      : 'the flagged actor';
+  return spanish
+    ? '⚠️ Esta captura de incidente muestra el estado dañado posterior al ataque. No la restaures salvo que quieras reproducir ese estado. No se recrearán los roles ni canales creados por ' +
+        actor +
+        '.'
+    : '⚠️ This incident capture shows the damaged post-attack state. Restore it only if you intend to reproduce that state. Roles and channels created by ' +
+        actor +
+        ' will not be recreated.';
 }
 
 /**
@@ -97,22 +112,25 @@ export function planRestore(
   const channelById = new Map(channels.map((c) => [c.id, c]));
   const snapRoleIds = new Set(snapshot.roles.map((r) => r.id));
   const snapChannelIds = new Set(snapshot.channels.map((c) => c.id));
+  const incidentCreatedRoleIds = new Set(snapshot.incident_created_role_ids ?? []);
+  const incidentCreatedChannelIds = new Set(snapshot.incident_created_channel_ids ?? []);
 
   const roleMatch = new Map<string, string>();
   const claimedRoles = new Set<string>();
   for (const r of snapshot.roles)
-    if (roleById.has(r.id)) {
+    if (roleById.has(r.id) && !incidentCreatedRoleIds.has(r.id)) {
       roleMatch.set(r.id, r.id);
       claimedRoles.add(r.id);
     }
   for (const r of snapshot.roles) {
-    if (roleMatch.has(r.id) || r.id === guildId) continue;
+    if (roleMatch.has(r.id) || r.id === guildId || incidentCreatedRoleIds.has(r.id)) continue;
     const found = roles.find(
       (c) =>
         !c.managed &&
         c.name !== undefined &&
         c.name === r.name &&
         !snapRoleIds.has(c.id) &&
+        !incidentCreatedRoleIds.has(c.id) &&
         !claimedRoles.has(c.id),
     );
     if (found) {
@@ -124,7 +142,7 @@ export function planRestore(
   const channelMatch = new Map<string, string>();
   const claimedChannels = new Set<string>();
   for (const c of snapshot.channels)
-    if (channelById.has(c.id)) {
+    if (channelById.has(c.id) && !incidentCreatedChannelIds.has(c.id)) {
       channelMatch.set(c.id, c.id);
       claimedChannels.add(c.id);
     }
@@ -134,7 +152,7 @@ export function planRestore(
       Number(b.type === ChannelType.GuildCategory) - Number(a.type === ChannelType.GuildCategory),
   );
   for (const c of byCategoryFirst) {
-    if (channelMatch.has(c.id)) continue;
+    if (channelMatch.has(c.id) || incidentCreatedChannelIds.has(c.id)) continue;
     const parent = c.parent_id ? (channelMatch.get(c.parent_id) ?? null) : null;
     if (c.parent_id && !parent) continue; // parent itself is missing, so the child is too
     const found = channels.find(
@@ -144,6 +162,7 @@ export function planRestore(
         x.type === c.type &&
         (x.parent_id ?? null) === parent &&
         !snapChannelIds.has(x.id) &&
+        !incidentCreatedChannelIds.has(x.id) &&
         !claimedChannels.has(x.id),
     );
     if (found) {
@@ -156,10 +175,20 @@ export function planRestore(
   // snapshots lack the flag, so also skip names that match a current managed role.
   const managedNames = new Set(roles.filter((r) => r.managed && r.name).map((r) => r.name!));
   const missingRoles = snapshot.roles.filter(
-    (r) => r.id !== guildId && !roleMatch.has(r.id) && !r.managed && !managedNames.has(r.name),
+    (r) =>
+      r.id !== guildId &&
+      !roleMatch.has(r.id) &&
+      !incidentCreatedRoleIds.has(r.id) &&
+      !r.managed &&
+      !managedNames.has(r.name),
   );
   const rolePermissionChanges = snapshot.roles
-    .filter((r) => roleMatch.has(r.id) && !roleById.get(roleMatch.get(r.id)!)!.managed)
+    .filter(
+      (r) =>
+        !incidentCreatedRoleIds.has(r.id) &&
+        roleMatch.has(r.id) &&
+        !roleById.get(roleMatch.get(r.id)!)!.managed,
+    )
     .filter((r) => roleById.get(roleMatch.get(r.id)!)!.permissions !== r.permissions)
     .map((role) => ({
       role,
@@ -167,7 +196,12 @@ export function planRestore(
       current: roleById.get(roleMatch.get(role.id)!)!.permissions,
     }));
   const missingChannels = snapshot.channels
-    .filter((c) => RESTORABLE_CHANNEL_TYPES.has(c.type) && !channelMatch.has(c.id))
+    .filter(
+      (c) =>
+        RESTORABLE_CHANNEL_TYPES.has(c.type) &&
+        !channelMatch.has(c.id) &&
+        !incidentCreatedChannelIds.has(c.id),
+    )
     // Categories first so children can be parented to the re-created category.
     .sort((a, b) =>
       a.type === ChannelType.GuildCategory && b.type !== ChannelType.GuildCategory
@@ -179,21 +213,26 @@ export function planRestore(
   const mapRole = (id: string) => (id === guildId ? id : (roleMatch.get(id) ?? id));
   const knownRoleIds = new Set([guildId, ...roleMatch.values()]);
   const overwriteChanges = snapshot.channels
-    .filter((c) => channelMatch.has(c.id))
+    .filter((c) => !incidentCreatedChannelIds.has(c.id) && channelMatch.has(c.id))
     .flatMap((channel) => {
       const currentId = channelMatch.get(channel.id)!;
       const current = channelById
         .get(currentId)!
         .overwrites.filter((o) => o.type === OverwriteType.Role);
       const wanted = channel.overwrites
-        .filter((o) => o.id === guildId || roleMatch.has(o.id))
+        .filter(
+          (o) => !incidentCreatedRoleIds.has(o.id) && (o.id === guildId || roleMatch.has(o.id)),
+        )
         .map((o) => ({ ...o, id: mapRole(o.id) }));
       const want = new Set(wanted.map(overwriteKey));
       const have = new Set(current.map(overwriteKey));
       // Extra overwrites for @everyone or roles that existed at capture time are changes too
       // (e.g. a deny added later on a channel that was category-synced with no overwrites).
       const extra = current.filter(
-        (o) => knownRoleIds.has(o.id) && !wanted.some((w) => w.id === o.id),
+        (o) =>
+          !incidentCreatedRoleIds.has(o.id) &&
+          knownRoleIds.has(o.id) &&
+          !wanted.some((w) => w.id === o.id),
       );
       const differs = [...want].some((k) => !have.has(k)) || extra.length > 0;
       return differs
@@ -383,6 +422,12 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
   const skipped = skippedGrants(fullPlan, record.snapshot, i.guild.id, perms);
   const plan = actionablePlan(fullPlan, i.guild.id, perms);
   const when = discordTime(meta.created_at);
+  const incident = meta.origin === 'incident';
+  const incidentWarning = incident
+    ? es
+      ? '\n\n' + formatIncidentRestoreWarning(record.snapshot.incident_actor_id, true)
+      : '\n\n' + formatIncidentRestoreWarning(record.snapshot.incident_actor_id, false)
+    : '';
   if (planIsEmpty(plan)) {
     await i.editReply(
       (es
@@ -390,6 +435,7 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
         : 'The current structure already matches the snapshot from ' +
           when +
           '. Nothing to restore.') +
+        incidentWarning +
         (skipped.length
           ? (es
               ? '\n' +
@@ -413,10 +459,15 @@ export async function handleSnapshotRestoreCommand(i: ChatInputCommandInteractio
           '. Nada ha cambiado todavía.\nSolo se recrea lo que falta y se restauran permisos; no se borra nada creado después ni se toca a los miembros. Los permisos que Hexguard no tiene se omiten.'
         : 'Preview from the snapshot taken ' +
           when +
-          '. Nothing has changed yet.\nOnly missing items are re-created and permissions put back; nothing created later is deleted and members are not touched. Permissions Hexguard lacks are skipped.'
-      ).slice(0, 4000),
+          '. Nothing has changed yet.\nOnly missing items are re-created and permissions put back; nothing created later is deleted and members are not touched. Permissions Hexguard lacks are skipped.') +
+        incidentWarning.slice(0, 1500),
     )
     .addFields(summarize(plan, es));
+  if (incident)
+    embed.addFields({
+      name: es ? '⚠️ Captura de incidente' : '⚠️ Incident capture',
+      value: incidentWarning.trim().slice(0, 1024),
+    });
   if (skipped.length)
     embed.addFields({
       name: es

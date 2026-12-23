@@ -5,6 +5,7 @@ import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
   getSecurityPresetRequirementErrors,
+  localizeSecurityPresetRequirementError,
   type SecurityPresetSnapshot,
 } from '../src/security-presets.js';
 
@@ -72,6 +73,47 @@ describe('dashboard security presets', () => {
     expect(changes.some((change) => change.setting === 'Anti-nuke response')).toBe(true);
     expect(changes.some((change) => change.setting === 'Minimum account age')).toBe(true);
   });
+
+  it('localizes setup changes for Spanish previews', () => {
+    const next = buildSecurityPresetSnapshot(current, 'protect', { logChannelId: 'logs' });
+    const changes = describeSecurityPresetChanges(current, next, true);
+
+    expect(changes.find((change) => change.setting === 'Supervisión anti-nuke')).toMatchObject({
+      before: 'Desactivado',
+      after: 'Activado',
+    });
+    expect(
+      changes.find((change) => change.setting === 'Antigüedad mínima de la cuenta')?.after,
+    ).toBe('7 días');
+    expect(changes.find((change) => change.setting === 'Canal de registro de alertas')?.after).toBe(
+      '<#logs>',
+    );
+  });
+
+  it('localizes the setup permission summary in Spanish', () => {
+    expect(
+      localizeSecurityPresetRequirementError('Missing server permission: Manage Channels.', true),
+    ).toBe('Falta el permiso del servidor: Gestionar canales.');
+    expect(localizeSecurityPresetRequirementError('constructor', true)).toBe('constructor');
+  });
+
+  it('does not treat inherited object properties as localized configuration values', () => {
+    const next = {
+      ...current,
+      antiNuke: {
+        ...current.antiNuke,
+        actionsEnabled: true,
+        dryRun: false,
+        responseAction: 'toString' as never,
+      },
+    };
+
+    expect(
+      describeSecurityPresetChanges(current, next, true).find(
+        (change) => change.setting === 'Respuesta anti-nuke',
+      )?.after,
+    ).toBe('toString');
+  });
 });
 
 describe('security preset setup requirements', () => {
@@ -89,9 +131,7 @@ describe('security preset setup requirements', () => {
         },
       },
       channels: {
-        cache: new Map([
-          ['logs', { type: 0, permissionsFor: () => ({ has: () => false }) }],
-        ]),
+        cache: new Map([['logs', { type: 0, permissionsFor: () => ({ has: () => false }) }]]),
       },
       roles: { cache: new Map([['quarantine', { id: 'quarantine', managed: false }]]) },
     } as never;

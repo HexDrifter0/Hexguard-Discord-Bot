@@ -1226,6 +1226,7 @@ async function processAntiNukeAuditEntry(
       id: entry.id,
       action: entry.action,
       executorId: entry.executorId,
+      executorIsBot: entry.executor?.bot ?? false,
       targetId: entry.targetId,
       createdTimestamp: entry.createdTimestamp,
       changes: entry.changes.map((change) => ({

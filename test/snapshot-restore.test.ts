@@ -3,6 +3,7 @@ import { ChannelType, OverwriteType } from 'discord.js';
 import { readFileSync } from 'node:fs';
 import {
   channelLabel,
+  formatIncidentRestoreWarning,
   pickRestoreSnapshot,
   planIsEmpty,
   planRestore,
@@ -316,9 +317,9 @@ describe('managed roles are never recreated', () => {
     expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('daily');
     expect(pickRestoreSnapshot(snapshots, 1)?.id).toBe('incident');
     expect(pickRestoreSnapshot(snapshots, 2)?.id).toBe('daily');
-    expect(pickRestoreSnapshot([{ id: 'only-incident', origin: 'incident' }], null)?.id).toBe(
-      'only-incident',
-    );
+    expect(
+      pickRestoreSnapshot([{ id: 'only-incident', origin: 'incident' }], null),
+    ).toBeUndefined();
     const setup = readFileSync(new URL('../src/commands/setup.ts', import.meta.url), 'utf8');
     const restore = setup.slice(
       setup.indexOf(".setName('restore')"),
@@ -328,6 +329,177 @@ describe('managed roles are never recreated', () => {
       'From /snapshot list. Omit the number to restore the latest non-incident snapshot',
     );
     expect(restore).not.toContain('Snapshot number from /snapshot list (1 = latest)');
+  });
+
+  it('uses the same latest clean snapshot selection for exports and restores without a number', () => {
+    const snapshots = [
+      { id: 'incident', origin: 'incident' },
+      { id: 'clean-latest', origin: 'daily' },
+      { id: 'clean-older', origin: 'manual' },
+    ];
+    expect(pickRestoreSnapshot(snapshots, null)?.id).toBe('clean-latest');
+  });
+
+  it('warns explicitly before restoring an incident capture', () => {
+    expect(formatIncidentRestoreWarning('flagged-actor', false)).toContain(
+      'incident capture shows the damaged post-attack state',
+    );
+    expect(formatIncidentRestoreWarning('flagged-actor', false)).toContain('<@flagged-actor>');
+    expect(formatIncidentRestoreWarning(undefined, true)).toContain(
+      'estado dañado posterior al ataque',
+    );
+  });
+
+  it('never proposes recreating resources created by the flagged actor', () => {
+    const incidentSnapshot = {
+      ...snap,
+      incident_actor_id: 'flagged-actor',
+      incident_created_role_ids: ['gone'],
+      incident_created_channel_ids: ['lost'],
+    };
+    const plan = planRestore(incidentSnapshot, G, [], []);
+
+    expect(plan.missingRoles.map((role) => role.id)).not.toContain('gone');
+    expect(plan.missingChannels.map((channel) => channel.id)).not.toContain('lost');
+  });
+
+  it('does not match incident-created resources by ID or by fallback name', () => {
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'attacker-role',
+          name: 'Staff',
+          permissions: '8192',
+        },
+      ],
+      channels: [
+        {
+          ...snap.channels[1]!,
+          id: 'attacker-channel',
+          name: 'general',
+          parent_id: null,
+          overwrites: [{ id: 'attacker-role', type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+        {
+          ...snap.channels[1]!,
+          id: 'clean-channel',
+          name: 'staff-room',
+          parent_id: null,
+          overwrites: [{ id: 'attacker-role', type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+      ],
+      incident_created_role_ids: ['attacker-role'],
+      incident_created_channel_ids: ['attacker-channel'],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [
+        { id: 'attacker-role', name: 'Staff', permissions: '0' },
+        { id: 'legit-role', name: 'Staff', permissions: '0' },
+      ],
+      [
+        {
+          id: 'attacker-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+        {
+          id: 'legit-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+        {
+          id: 'clean-channel',
+          name: 'staff-room',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+      ],
+    );
+
+    expect(plan.roleMatch.has('attacker-role')).toBe(false);
+    expect(plan.channelMatch.has('attacker-channel')).toBe(false);
+    expect(plan.rolePermissionChanges).toEqual([]);
+    expect(plan.overwriteChanges).toEqual([]);
+  });
+
+  it('does not name-match a missing clean role or channel to an attacker-created ID', () => {
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'clean-role',
+          name: 'Staff',
+          permissions: '8192',
+        },
+      ],
+      channels: [
+        {
+          ...snap.channels[1]!,
+          id: 'clean-channel',
+          name: 'general',
+          parent_id: null,
+          overwrites: [{ id: G, type: OverwriteType.Role, allow: '0', deny: '8' }],
+        },
+      ],
+      incident_created_role_ids: ['attacker-role'],
+      incident_created_channel_ids: ['attacker-channel'],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [{ id: 'attacker-role', name: 'Staff', permissions: '0' }],
+      [
+        {
+          id: 'attacker-channel',
+          name: 'general',
+          type: ChannelType.GuildText,
+          parent_id: null,
+          overwrites: [],
+        },
+      ],
+    );
+
+    expect(plan.roleMatch.has('clean-role')).toBe(false);
+    expect(plan.channelMatch.has('clean-channel')).toBe(false);
+  });
+
+  it('does not name-match a deleted clean role to a role created by a bot the attacker added', () => {
+    const botCreatedRoleId = 'added-bot-role';
+    const snapshot = {
+      ...snap,
+      roles: [
+        {
+          ...snap.roles[1]!,
+          id: 'clean-role-missing',
+          name: 'Moderator',
+          permissions: '8192',
+        },
+      ],
+      channels: [],
+      incident_created_role_ids: [botCreatedRoleId],
+    } as GuildStructureSnapshot;
+    const plan = planRestore(
+      snapshot,
+      G,
+      [
+        { id: botCreatedRoleId, name: 'Moderator', permissions: '0' },
+        { id: 'legit-role', name: 'Staff', permissions: '8192' },
+      ],
+      [],
+    );
+
+    expect(plan.roleMatch.has('clean-role-missing')).toBe(false);
+    expect(plan.rolePermissionChanges).toEqual([]);
   });
 
   it('runs guided restore under the same guild lock as incident rollback', () => {
