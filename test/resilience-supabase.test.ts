@@ -155,7 +155,11 @@ describe('Supabase outages must not crash protection', () => {
 
   it('contains before writing the case, and skips rollback if the case cannot be stored', () => {
     const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
-    const handler = source.slice(source.indexOf('Events.GuildAuditLogEntryCreate'));
+    const handler = source.slice(
+      source.indexOf('async function processAntiNukeAuditEntry'),
+      source.indexOf('client.on(Events.GuildAuditLogEntryCreate'),
+    );
+    expect(handler.indexOf('executeAntiNukeAction')).toBeGreaterThan(-1);
     expect(handler.indexOf('executeAntiNukeAction')).toBeLessThan(handler.indexOf('createAntiNukeCase'));
     expect(handler).toContain('Case storage was unavailable, so automatic rollback was skipped.');
     expect(handler).toContain("console.error('Anti-nuke audit alert handler failed:'");

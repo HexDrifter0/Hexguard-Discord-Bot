@@ -138,9 +138,10 @@ describe('missing permissions and role hierarchy fail closed', () => {
   it('still depends on Discord delivering audit-log events; the live handler does not re-check View Audit Log', () => {
     const source = readFileSync(new URL('../src/index.ts', import.meta.url), 'utf8');
     const handler = source.slice(
-      source.indexOf('Events.GuildAuditLogEntryCreate'),
-      source.indexOf('Anti-nuke audit alert handler failed'),
+      source.indexOf('async function processAntiNukeAuditEntry'),
+      source.indexOf('client.on(Events.GuildAuditLogEntryCreate'),
     );
+    expect(handler.length).toBeGreaterThan(0);
     expect(handler).not.toContain('ViewAuditLog');
     expect(DEFAULT_ANTINUKE_SETTINGS.enabled).toBe(false);
   });
