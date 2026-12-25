@@ -63,7 +63,14 @@ export function buildAuditPages(
     const fix = finding.fixHint
       ? ' — ' + truncateAuditText(finding.fixHint.replace(/\s+/g, ' '), 105)
       : '';
-    return severityEmoji(finding.severity) + ' ' + truncateAuditText(finding.title, 105) + fix;
+    return (
+      severityEmoji(finding.severity) +
+      ' [' +
+      severityName(finding.severity, spanish) +
+      '] ' +
+      truncateAuditText(finding.title, 90) +
+      fix
+    );
   });
   const summaryDescription =
     scoreEmoji(result.score) +
@@ -88,10 +95,10 @@ export function buildAuditPages(
   summary.addFields({
     name: spanish ? 'Resumen' : 'Summary',
     value: [
-      emoji('critical') + ' ' + counts.critical,
-      emoji('warning') + ' ' + counts.warning,
-      emoji('info') + ' ' + counts.info,
-      emoji('ok') + ' ' + counts.ok,
+      emoji('critical') + ' ' + severityName('critical', spanish) + ' ' + counts.critical,
+      emoji('warning') + ' ' + severityName('warning', spanish) + ' ' + counts.warning,
+      emoji('info') + ' ' + severityName('info', spanish) + ' ' + counts.info,
+      emoji('ok') + ' ' + severityName('ok', spanish) + ' ' + counts.ok,
     ].join(' · '),
   });
   const pages: EmbedBuilder[] = [summary];

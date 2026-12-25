@@ -35,8 +35,30 @@ type SettingsRow = {
   webhook_spam_action?: string;
 };
 const cache = new Map<string, { value: RaidSettings; expiresAt: number }>();
+const lastGood = new Map<string, RaidSettings>();
+const MAX_LAST_GOOD_SETTINGS = 2_000;
 export function invalidateRaidSettingsCache(guildId: string) {
   cache.delete(guildId);
+}
+export function forgetRaidSettings(guildId: string) {
+  cache.delete(guildId);
+  lastGood.delete(guildId);
+}
+function rememberRaidSettings(guildId: string, value: RaidSettings) {
+  lastGood.delete(guildId);
+  lastGood.set(guildId, value);
+  while (lastGood.size > MAX_LAST_GOOD_SETTINGS) lastGood.delete(lastGood.keys().next().value!);
+}
+function useRaidSettingsFallback(guildId: string, error: unknown): RaidSettings {
+  const value = lastGood.get(guildId) ?? DEFAULT_RAID_SETTINGS;
+  console.warn(
+    '[Raid] Settings refresh failed for guild ' +
+      guildId +
+      (lastGood.has(guildId) ? '; preserving last known-good settings.' : '; using defaults.'),
+    error,
+  );
+  cache.set(guildId, { value, expiresAt: Date.now() + 10_000 });
+  return { ...value };
 }
 async function db(path: string, init: RequestInit = {}) {
   const base = process.env.SUPABASE_URL,
@@ -66,8 +88,14 @@ async function db(path: string, init: RequestInit = {}) {
 export async function getRaidSettings(guildId: string): Promise<RaidSettings> {
   const saved = cache.get(guildId);
   if (saved && saved.expiresAt > Date.now()) return { ...saved.value };
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (lastGood.has(guildId))
+      return useRaidSettingsFallback(
+        guildId,
+        new Error('Supabase service-role configuration is unavailable for Raid Mode.'),
+      );
     return { ...DEFAULT_RAID_SETTINGS };
+  }
   let rows: SettingsRow[];
   try {
     rows = (await db(
@@ -77,12 +105,17 @@ export async function getRaidSettings(guildId: string): Promise<RaidSettings> {
     )) as SettingsRow[];
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    if (!/42703|PGRST204|column .* does not exist|schema cache/i.test(message)) throw error;
-    rows = (await db(
-      'raid_settings?guild_id=eq.' +
-        encodeURIComponent(guildId) +
-        '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id',
-    )) as SettingsRow[];
+    if (!/42703|PGRST204|column .* does not exist|schema cache/i.test(message))
+      return useRaidSettingsFallback(guildId, error);
+    try {
+      rows = (await db(
+        'raid_settings?guild_id=eq.' +
+          encodeURIComponent(guildId) +
+          '&select=enabled,join_threshold,window_seconds,min_account_age_days,auto_lockdown,new_account_action,log_channel_id',
+      )) as SettingsRow[];
+    } catch (legacyError) {
+      return useRaidSettingsFallback(guildId, legacyError);
+    }
   }
   const row = rows[0] ?? {};
   const value: RaidSettings = {
@@ -120,6 +153,7 @@ export async function getRaidSettings(guildId: string): Promise<RaidSettings> {
     ),
     webhookSpamAction: row.webhook_spam_action === 'alert_only' ? 'alert_only' : 'delete-webhook',
   };
+  rememberRaidSettings(guildId, value);
   cache.set(guildId, { value, expiresAt: Date.now() + 10_000 });
   return { ...value };
 }
@@ -176,6 +210,7 @@ export async function saveRaidSettings(guildId: string, settings: RaidSettings, 
       body: JSON.stringify(legacy),
     });
   }
+  rememberRaidSettings(guildId, settings);
   cache.delete(guildId);
 }
 

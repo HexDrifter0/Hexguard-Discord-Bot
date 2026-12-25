@@ -14,6 +14,7 @@ import {
   buildSecurityPresetSnapshot,
   describeSecurityPresetChanges,
   getSecurityPresetRequirementErrors,
+  localizeSecurityPresetRequirementError,
   type SecurityPresetName,
 } from './security-presets.js';
 import { buttonEmoji } from './emojis.js';
@@ -88,8 +89,8 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
   );
   let message = await i.editReply({
     content: spanish
-      ? '**Configuración de seguridad · Paso 1/3**\nElige el canal donde Hexguard enviará las alertas de Anti-nuke y Raid.\nO pulsa **Configuración rápida**: crea un #hex-logs privado y activa la protección recomendada en un clic.\nO pulsa **Cuestionario**: responde 4 preguntas rápidas y recibe protección a medida.'
-      : '**Security setup · Step 1/3**\nChoose the channel where Hexguard will send Anti-nuke and Raid alerts.\nOr press **Quick setup**: it creates a private #hex-logs and turns on the recommended protection in one click.\nOr press **Questionnaire**: answer 4 quick questions and get protection tailored to your server.',
+      ? '**Configuración de seguridad · Paso 1/3**\nElige el canal donde Hexguard enviará las alertas de Anti-nuke y Raid.\nO pulsa **Configuración rápida**: crea o reutiliza un #hex-logs privado y activa la protección recomendada en un clic.\nO pulsa **Cuestionario**: responde 4 preguntas rápidas y recibe protección a medida.'
+      : '**Security setup · Step 1/3**\nChoose the channel where Hexguard will send Anti-nuke and Raid alerts.\nOr press **Quick setup**: it creates or reuses a private #hex-logs and turns on the recommended protection in one click.\nOr press **Questionnaire**: answer 4 quick questions and get protection tailored to your server.',
     components: [
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(channelMenu),
       quickRow,
@@ -246,7 +247,9 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
         (spanish
           ? '**Faltan permisos o requisitos:**\n'
           : '**Missing permissions or requirements:**\n') +
-        missing.map((item) => '• ' + item).join('\n') +
+        missing
+          .map((item) => '• ' + localizeSecurityPresetRequirementError(item, spanish))
+          .join('\n') +
         (spanish
           ? '\n\nNo se ha aplicado ningún cambio. Corrige los requisitos y vuelve a ejecutar /setup.'
           : '\n\nNo changes were applied. Fix these requirements and run /setup again.'),
@@ -255,7 +258,7 @@ export async function handleSetupWizard(i: ChatInputCommandInteraction): Promise
     return;
   }
 
-  const changes = describeSecurityPresetChanges(before, target);
+  const changes = describeSecurityPresetChanges(before, target, spanish);
   const baselineSuggestions = await getCounterBaselineSuggestions(
     guild.id,
     before.antiNuke.windowSeconds,

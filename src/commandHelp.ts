@@ -134,9 +134,14 @@ export function buildHelpEmbed(
   category: HelpCategory = 'overview',
   showFullInvite = false,
 ): EmbedBuilder {
-  const embed = new EmbedBuilder().setColor(0x172b3a).setFooter({
-    text: spanish ? 'Soporte: ' + SUPPORT_URL : 'Support: ' + SUPPORT_URL,
-  });
+  const embed = new EmbedBuilder()
+    .setColor(0x172b3a)
+    .setFooter({ text: 'Hexguard' })
+    .addFields({
+      name: spanish ? 'Soporte' : 'Support',
+      value: '[discord.gg/MTAwtMN7Fz](' + SUPPORT_URL + ')',
+      inline: true,
+    });
   if (category === 'overview') {
     const lines = CATEGORY_ORDER.map((c) => {
       const info = CATEGORY_INFO[c];

@@ -110,6 +110,21 @@ describe('slash command registry', () => {
       expect(description).toContain(command.toJSON().name_localizations?.['es-ES'] ?? command.name);
   });
 
+  it('keeps the audit and setup command text localized for /help', () => {
+    const localizedCommands = commands.filter((command) =>
+      ['audit', 'setup'].includes(command.name),
+    );
+    for (const command of localizedCommands) {
+      const visit = (item: any) => {
+        if (item.description) expect(item.description_localizations?.['es-ES']).toBeTruthy();
+        for (const option of item.options ?? []) visit(option);
+      };
+      visit(command.toJSON());
+    }
+    const help = buildHelpEmbed(commands, true, 'audit').data.description ?? '';
+    expect(help).toContain('Audita');
+  });
+
   it('shows the Full invite in /help only when Manage Server is missing', () => {
     const english = buildHelpEmbed(commands, false, 'overview', true).data.description ?? '';
     const spanish = buildHelpEmbed(commands, true, 'overview', true).data.description ?? '';
@@ -117,6 +132,23 @@ describe('slash command registry', () => {
     expect(english).toContain('[Full invite](' + INVITE_LINKS.full + ')');
     expect(spanish).toContain('[Invitación Full](' + INVITE_LINKS.full + ')');
     expect(normal).not.toContain(INVITE_LINKS.full);
+  });
+
+  it('shows the clickable support link in overview and category embeds', () => {
+    for (const [spanish, supportLabel, footer] of [
+      [false, 'Support', 'Hexguard'],
+      [true, 'Soporte', 'Hexguard'],
+    ] as const) {
+      for (const category of ['overview', 'audit'] as const) {
+        const embed = buildHelpEmbed(commands, spanish, category).data;
+        const support = embed.fields?.find((field) => field.name === supportLabel);
+        expect(support).toMatchObject({
+          value: '[discord.gg/MTAwtMN7Fz](https://discord.gg/MTAwtMN7Fz)',
+          inline: true,
+        });
+        expect(embed.footer?.text).toBe(footer);
+      }
+    }
   });
 
   it('splits /help into category pages that all fit Discord limits', () => {

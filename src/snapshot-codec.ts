@@ -5,6 +5,30 @@ const GZIP_ENCODING = 'gzip-base64' as const;
 
 type CompressedSnapshot = { encoding: typeof GZIP_ENCODING; data: string; origin?: string };
 
+export function structureOnlySnapshot(snapshot: unknown): any {
+  const copy = JSON.parse(JSON.stringify(snapshot ?? {}));
+  delete copy.incident_actor_id;
+  delete copy.incident_created_role_ids;
+  delete copy.incident_created_channel_ids;
+  for (const channel of copy.channels ?? [])
+    if (Array.isArray(channel.overwrites))
+      channel.overwrites = channel.overwrites.filter((o: { type: number }) => o.type === 0);
+  return copy;
+}
+
+export function snapshotExportBody(guildId: string, createdAt: string, snapshot: unknown): string {
+  return JSON.stringify(
+    {
+      exportedBy: 'Hexguard',
+      guildId,
+      createdAt,
+      snapshot: structureOnlySnapshot(snapshot),
+    },
+    null,
+    2,
+  );
+}
+
 export function encodeSnapshot(snapshot: object): CompressedSnapshot {
   return {
     encoding: GZIP_ENCODING,

@@ -24,12 +24,173 @@ describe('Anti-nuke alert classification', () => {
       [AuditLogEvent.MemberKick, 'ban-kick'],
       [AuditLogEvent.BotAdd, 'bot-add'],
       [AuditLogEvent.WebhookCreate, 'webhook-create'],
+      [AuditLogEvent.WebhookUpdate, 'webhook-update'],
+      [AuditLogEvent.EmojiDelete, 'emoji-delete'],
+      [AuditLogEvent.StickerDelete, 'sticker-delete'],
+      [AuditLogEvent.InviteDelete, 'invite-delete'],
+      [AuditLogEvent.ThreadDelete, 'thread-delete'],
+      [AuditLogEvent.GuildScheduledEventDelete, 'scheduled-event-delete'],
     ] as const;
     for (const [action, kind] of actions) {
       expect(classifyAntiNukeEntry({ action, changes: [] } as never, guild)).toMatchObject({
         kind,
       });
     }
+  });
+
+  it('detects guild setting changes and treats vanity URL changes as immediate', () => {
+    const guild = { roles: { cache: new Map() } } as never;
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.GuildUpdate,
+          changes: [{ key: 'name', old: 'Old name', new: 'New name' }],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'guild-update', immediate: false });
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.GuildUpdate,
+          changes: [{ key: 'vanity_url_code', old: 'old-code', new: 'new-code' }],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'vanity-url-change', immediate: true });
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.GuildUpdate,
+          changes: [{ key: 'verification_level', old: 4, new: 0 }],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'guild-update', immediate: true });
+  });
+
+  it('detects dangerous permissions granted through roles and channel overwrites', () => {
+    const guild = { roles: { cache: new Map() } } as never;
+    const dangerousGrants = [
+      PermissionFlagsBits.Administrator,
+      PermissionFlagsBits.ManageGuild,
+      PermissionFlagsBits.ManageRoles,
+      PermissionFlagsBits.BanMembers,
+    ];
+    for (const permission of dangerousGrants) {
+      expect(
+        classifyAntiNukeEntry(
+          {
+            action: AuditLogEvent.RoleUpdate,
+            changes: [{ key: 'permissions', old: '0', new: String(permission) }],
+          } as never,
+          guild,
+        ),
+      ).toMatchObject({ immediate: true });
+      expect(
+        classifyAntiNukeEntry(
+          {
+            action: AuditLogEvent.RoleCreate,
+            changes: [{ key: 'permissions', new: String(permission) }],
+          } as never,
+          guild,
+        ),
+      ).toMatchObject({ immediate: true });
+      expect(
+        classifyAntiNukeEntry(
+          {
+            action: AuditLogEvent.ChannelOverwriteUpdate,
+            changes: [{ key: 'allow', old: '0', new: String(permission) }],
+          } as never,
+          guild,
+        ),
+      ).toMatchObject({ immediate: true });
+    }
+  });
+
+  it('detects administrator roles assigned to members and bots added to the server', () => {
+    const permissions = [
+      PermissionFlagsBits.Administrator,
+      PermissionFlagsBits.ManageGuild,
+      PermissionFlagsBits.ManageRoles,
+      PermissionFlagsBits.BanMembers,
+    ];
+    const roleIds = permissions.map((_, index) => String(222222222222222222n + BigInt(index)));
+    const guild = {
+      roles: {
+        cache: new Map(
+          roleIds.map((id, index) => [id, { permissions: { bitfield: permissions[index]! } }]),
+        ),
+      },
+    } as never;
+    for (let index = 0; index < roleIds.length; index += 1) {
+      expect(
+        classifyAntiNukeEntry(
+          {
+            action: AuditLogEvent.MemberRoleUpdate,
+            changes: [{ key: '$add', new: [{ id: roleIds[index] }] }],
+          } as never,
+          guild,
+        ),
+      ).toMatchObject({ immediate: true });
+    }
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.BotAdd,
+          target: { bot: true },
+          changes: [],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'bot-add', immediate: true });
+  });
+
+  it('counts mass bans and kicks by bot executors and detects newly applied timeouts', () => {
+    const guild = { roles: { cache: new Map() } } as never;
+    for (const action of [AuditLogEvent.MemberBanAdd, AuditLogEvent.MemberKick]) {
+      expect(
+        classifyAntiNukeEntry(
+          {
+            action,
+            executor: { bot: true },
+            target: { bot: false },
+            changes: [],
+          } as never,
+          guild,
+        ),
+      ).toEqual({ kind: 'ban-kick', immediate: false });
+    }
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.MemberUpdate,
+          changes: [
+            {
+              key: 'communication_disabled_until',
+              old: null,
+              new: '2026-12-22T18:00:00.000Z',
+            },
+          ],
+        } as never,
+        guild,
+      ),
+    ).toEqual({ kind: 'timeout', immediate: false });
+    expect(
+      classifyAntiNukeEntry(
+        {
+          action: AuditLogEvent.MemberUpdate,
+          changes: [
+            {
+              key: 'communication_disabled_until',
+              old: '2026-12-22T18:00:00.000Z',
+              new: null,
+            },
+          ],
+        } as never,
+        guild,
+      ),
+    ).toBeNull();
   });
 
   it('detects newly granted Administrator and dangerous permissions', () => {

@@ -7,6 +7,7 @@ import {
   parseDurationMinutes,
   setAnnounceMode,
   announceModeUntil,
+  restoreAnnounceMode,
   announcementModeOffMessage,
 } from './join-clusters.js';
 import { isPanicLevel, panicPolicy, type PanicPolicy } from './panic-tiers.js';
@@ -65,6 +66,48 @@ const joinWindow = new RaidJoinWindow(),
     string,
     { batch: NewAccountAlertBatch; timer: ReturnType<typeof setTimeout> }
   >();
+let detectionStateChanged: (guildId: string) => void = () => undefined;
+let ensureDetectionStateHydrated: (guildId: string) => Promise<void> = async () => undefined;
+
+export function setRaidDetectionStateChangeHandler(handler: (guildId: string) => void) {
+  detectionStateChanged = handler;
+}
+
+export function setRaidDetectionStateHydrationHandler(handler: (guildId: string) => Promise<void>) {
+  ensureDetectionStateHydrated = handler;
+}
+
+export function snapshotRaidDetectionState(guildId: string) {
+  return {
+    joinTimestamps: joinWindow.snapshot(guildId),
+    alertCooldownUntil: alertCooldowns.get(guildId) ?? 0,
+    announceModeUntil: announceModeUntil(guildId) ?? 0,
+  };
+}
+
+export function restoreRaidDetectionState(
+  guildId: string,
+  state: { joinTimestamps: number[]; alertCooldownUntil: number; announceModeUntil: number },
+  now = Date.now(),
+) {
+  joinWindow.restore(guildId, state.joinTimestamps, now);
+  if (Number.isFinite(state.alertCooldownUntil) && state.alertCooldownUntil > now)
+    alertCooldowns.set(guildId, state.alertCooldownUntil);
+  else alertCooldowns.delete(guildId);
+  restoreAnnounceMode(guildId, state.announceModeUntil, now);
+}
+
+export function clearRaidDetectionState(guildId: string) {
+  clusterTracker.clear(guildId);
+  joinWindow.clear(guildId);
+  alertCooldowns.delete(guildId);
+  restoreAnnounceMode(guildId, 0);
+  for (const key of clusterAlerted.keys())
+    if (key.startsWith(guildId + ':')) clusterAlerted.delete(key);
+  const alertBatch = newAccountAlertBatches.get(guildId);
+  if (alertBatch) clearTimeout(alertBatch.timer);
+  newAccountAlertBatches.delete(guildId);
+}
 const LOCKDOWN_CHANNEL_PERMISSIONS = [
   PermissionFlagsBits.ViewChannel,
   PermissionFlagsBits.ManageChannels,
@@ -504,6 +547,19 @@ export function formatLockdownPreview(plan: LockdownPlan, spanish: boolean): str
 }
 
 export function formatRaidMessageProtection(settings: RaidSettings, spanish: boolean): string {
+  const mentions = spanish
+    ? 'Protección nativa de menciones ' +
+      (settings.mentionRaidProtectionEnabled ? 'activada' : 'desactivada') +
+      ' (límite total ' +
+      settings.mentionTotalLimit +
+      '); '
+    : 'Native mention protection ' +
+      (settings.mentionRaidProtectionEnabled ? 'enabled' : 'disabled') +
+      ' (total limit ' +
+      settings.mentionTotalLimit +
+      '); ';
+  const heading = spanish ? 'Protección de mensajes: ' : 'Message protection: ';
+  const floodLabel = spanish ? 'inundación ' : 'flood ';
   const webhook =
     settings.webhookSpamAction === 'alert_only'
       ? spanish
@@ -513,7 +569,9 @@ export function formatRaidMessageProtection(settings: RaidSettings, spanish: boo
         ? 'borrar webhook'
         : 'delete webhook';
   return spanish
-    ? 'flood ' +
+    ? mentions +
+        heading +
+        floodLabel +
         (settings.messageFloodEnabled ? 'activado' : 'desactivado') +
         '; ' +
         settings.messageFloodThreshold +
@@ -528,7 +586,9 @@ export function formatRaidMessageProtection(settings: RaidSettings, spanish: boo
         'm; acción de webhook ' +
         webhook +
         '.'
-    : 'flood ' +
+    : mentions +
+        heading +
+        floodLabel +
         (settings.messageFloodEnabled ? 'enabled' : 'disabled') +
         '; ' +
         settings.messageFloodThreshold +
@@ -543,6 +603,25 @@ export function formatRaidMessageProtection(settings: RaidSettings, spanish: boo
         'm; webhook action ' +
         webhook +
         '.';
+}
+
+export function hasRaidMessageProtectionOptions(getOption: (name: string) => unknown): boolean {
+  return [
+    'mention_protection_enabled',
+    'mention_limit',
+    'message_flood_enabled',
+    'message_threshold',
+    'message_window',
+    'repeat_threshold',
+    'repeat_window',
+    'timeout_minutes',
+    'webhook_threshold',
+    'webhook_window',
+    'webhook_action',
+  ].some((name) => {
+    const value = getOption(name);
+    return value !== null && value !== undefined;
+  });
 }
 
 export function formatLockdownExpired(spanish: boolean): string {
@@ -1220,21 +1299,15 @@ export async function handleRaidCommand(i: ChatInputCommandInteraction): Promise
         return true;
       }
       if (sub === 'config') {
-        const configOptions = [
-          'mention_protection_enabled',
-          'mention_limit',
-          'message_flood_enabled',
-          'message_threshold',
-          'message_window',
-          'repeat_threshold',
-          'repeat_window',
-          'timeout_minutes',
-          'webhook_threshold',
-          'webhook_window',
-          'webhook_action',
-        ];
-        if (configOptions.every((name) => i.options.get(name) === null)) {
-          await i.editReply(formatRaidMessageProtection(current, es));
+        if (!hasRaidMessageProtectionOptions((name) => i.options.get(name))) {
+          await i.editReply({
+            embeds: [
+              new EmbedBuilder()
+                .setTitle(es ? 'Raid · Protección de mensajes' : 'Raid · Message protection')
+                .setColor(0x7289da)
+                .setDescription(formatRaidMessageProtection(current, es)),
+            ],
+          });
           return true;
         }
         const settings: RaidSettings = {
@@ -1524,6 +1597,7 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
   if (sub === 'off') {
     const wasActive = announceModeUntil(guild.id) !== null;
     setAnnounceMode(guild.id, 0);
+    detectionStateChanged(guild.id);
     const messages = {
       en: announcementModeOffMessage(wasActive, false),
       es: announcementModeOffMessage(wasActive, true),
@@ -1541,6 +1615,7 @@ export async function handleRaidModeCommand(i: ChatInputCommandInteraction): Pro
     return true;
   }
   const until = setAnnounceMode(guild.id, minutes)!;
+  detectionStateChanged(guild.id);
   await i.editReply(
     'Announcement mode on until <t:' +
       Math.floor(until / 1000) +
@@ -1608,15 +1683,18 @@ export function registerRaidProtection(client: Client) {
   client.on(Events.GuildMemberAdd, async (member: GuildMember) => {
     if (member.id === member.client.user?.id) return;
     try {
+      await ensureDetectionStateHydrated(member.guild.id);
       const settings = await getRaidSettings(member.guild.id);
       if (!settings.enabled) return;
       const now = Date.now(),
         count = joinWindow.record(member.guild.id, now, settings.windowSeconds);
+      detectionStateChanged(member.guild.id);
       const threshold = effectiveJoinThreshold(settings.joinThreshold, member.guild.id, now);
       if (!member.user.bot) await handleJoinClusters(member, settings, now);
       const nextAlert = alertCooldowns.get(member.guild.id) ?? 0;
       if (isRaidThresholdReached(count, threshold) && now >= nextAlert) {
         alertCooldowns.set(member.guild.id, now + 60_000);
+        detectionStateChanged(member.guild.id);
         await sendLog(
           member.guild,
           settings,

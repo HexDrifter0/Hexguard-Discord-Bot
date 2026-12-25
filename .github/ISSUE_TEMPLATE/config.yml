@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Support server
+    url: https://discord.gg/MTAwtMN7Fz
+    about: Questions and help with setup. Open a ticket in our Discord.
+  - name: Security vulnerability
+    url: https://github.com/HexDrifter0/Hexguard-Discord-Bot/security/policy
+    about: Report vulnerabilities privately, not in public issues.

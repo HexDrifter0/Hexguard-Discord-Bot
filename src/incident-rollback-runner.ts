@@ -20,6 +20,8 @@ import {
   cleanupIncidentMessages,
   cleanupIncidentResources,
   compactChanges,
+  fetchFilteredIncidentAuditEntries,
+  incidentCreatedResourceIds,
   planIncidentRollback,
   restoreIncidentStructure,
 } from './incident-rollback.js';
@@ -260,30 +262,9 @@ async function runIncidentRollbackUnlocked(
         (error instanceof Error ? error.message : 'snapshot storage unavailable'),
     );
   }
-  let postIncidentSnapshot = null;
+  let postIncidentSnapshot: Awaited<ReturnType<typeof captureGuildStructure>> | null = null;
   try {
     postIncidentSnapshot = await captureGuildStructure(guild);
-    const bytes = snapshotByteSize(postIncidentSnapshot);
-    if (bytes <= MAX_SNAPSHOT_BYTES) {
-      try {
-        const saved = await createGuildSnapshot(
-          guild.id,
-          { ...postIncidentSnapshot, origin: 'incident' },
-          bytes,
-        );
-        automaticSnapshotId = saved.id;
-      } catch (error) {
-        automaticSnapshotId = 'case-inline';
-        failures.push(
-          'Snapshot table write failed; using bounded inline case snapshot: ' +
-            (error instanceof Error ? error.message : 'snapshot storage unavailable'),
-        );
-      }
-    } else {
-      failures.push(
-        'Automatic pre-rollback snapshot exceeded the 256 KiB compressed storage limit; rollback skipped.',
-      );
-    }
   } catch (error) {
     failures.push(
       'Automatic pre-rollback snapshot failed: ' +
@@ -298,19 +279,13 @@ async function runIncidentRollbackUnlocked(
   );
   let fetchedEntries: typeof journalEntries = [];
   try {
-    const audit = await guild.fetchAuditLogs({ limit: 100, user: executorId });
-    fetchedEntries = [...audit.entries.values()].map((item) => ({
-      id: item.id,
-      action: item.action,
-      executorId: item.executorId,
-      targetId: item.targetId,
-      createdTimestamp: item.createdTimestamp,
-      changes: item.changes.map((change) => ({
-        key: change.key,
-        old: change.old,
-        new: change.new,
-      })),
-    }));
+    fetchedEntries = await fetchFilteredIncidentAuditEntries(
+      guild,
+      executorId,
+      incidentStartAt,
+      incidentEndAt,
+      guild.client.user?.id,
+    );
   } catch (error) {
     failures.push(
       'Could not refresh executor audit entries: ' +
@@ -329,6 +304,41 @@ async function runIncidentRollbackUnlocked(
       .touchesSince(guild.id, executorId, incidentStartAt)
       .filter((touch) => touch.executorId !== guild.client.user?.id),
   });
+  if (postIncidentSnapshot) {
+    const createdResources = incidentCreatedResourceIds(
+      [...uniqueEntries.values()],
+      executorId,
+      incidentStartAt,
+      incidentEndAt,
+      postIncidentSnapshot,
+      { hexguardBotId: guild.client.user?.id },
+    );
+    const incidentSnapshot = {
+      ...postIncidentSnapshot,
+      origin: 'incident',
+      incident_actor_id: executorId,
+      incident_created_role_ids: createdResources.roles,
+      incident_created_channel_ids: createdResources.channels,
+    };
+    postIncidentSnapshot = incidentSnapshot;
+    const bytes = snapshotByteSize(incidentSnapshot);
+    if (bytes <= MAX_SNAPSHOT_BYTES) {
+      try {
+        const saved = await createGuildSnapshot(guild.id, incidentSnapshot, bytes);
+        automaticSnapshotId = saved.id;
+      } catch (error) {
+        automaticSnapshotId = 'case-inline';
+        failures.push(
+          'Snapshot table write failed; using bounded inline case snapshot: ' +
+            (error instanceof Error ? error.message : 'snapshot storage unavailable'),
+        );
+      }
+    } else {
+      failures.push(
+        'Automatic pre-rollback snapshot exceeded the 256 KiB compressed storage limit; rollback skipped.',
+      );
+    }
+  }
   const restorePoint = selectRestorePoint(availableSnapshots, rollbackPlan, incidentEndAt);
   if (restorePoint) {
     try {

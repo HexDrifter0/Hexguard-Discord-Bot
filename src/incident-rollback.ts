@@ -1,10 +1,11 @@
-import { AuditLogEvent, PermissionFlagsBits, type Guild } from 'discord.js';
+import { AuditLogEvent, PermissionFlagsBits, SnowflakeUtil, type Guild } from 'discord.js';
 
 export type IncidentAuditChange = { key: string; old?: unknown; new?: unknown };
 export type IncidentAuditRecord = {
   id: string;
   action: number;
   executorId: string | null;
+  executorIsBot?: boolean;
   targetId: string | null;
   createdTimestamp: number;
   changes: IncidentAuditChange[];
@@ -26,6 +27,150 @@ export type IncidentRollbackPlan = {
   /** Targets the actor touched that someone else modified afterwards; never rolled back. */
   skipped: Array<{ targetId: string; reason: 'modified by someone else' }>;
 };
+
+export function incidentCreatedResourceIds(
+  entries: readonly Pick<
+    IncidentAuditRecord,
+    'action' | 'executorId' | 'executorIsBot' | 'targetId' | 'createdTimestamp'
+  >[],
+  actorId: string,
+  startAt: number,
+  endAt: number,
+  snapshot: { roles: readonly { id: string }[]; channels: readonly { id: string }[] },
+  options: { hexguardBotId?: string } = {},
+) {
+  const roleIds = new Set(snapshot.roles.map((role) => role.id));
+  const channelIds = new Set(snapshot.channels.map((channel) => channel.id));
+  const inWindow = (entry: (typeof entries)[number]) =>
+    entry.createdTimestamp >= startAt && entry.createdTimestamp <= endAt;
+  const incidentBotIds = new Set(
+    entries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== options.hexguardBotId &&
+          inWindow(entry),
+      )
+      .map((entry) => entry.targetId!),
+  );
+  const botAddTimes = new Map(
+    entries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== options.hexguardBotId &&
+          inWindow(entry),
+      )
+      .map((entry) => [entry.targetId!, entry.createdTimestamp]),
+  );
+  const isIncidentBotCreate = (entry: (typeof entries)[number]) => {
+    if (!inWindow(entry)) return false;
+    if (entry.executorId === actorId) return true;
+    if (entry.executorId === null)
+      return [...botAddTimes.values()].some((addedAt) => entry.createdTimestamp >= addedAt);
+    if (entry.executorId === options.hexguardBotId) return false;
+    const addedAt = botAddTimes.get(entry.executorId);
+    return (
+      incidentBotIds.has(entry.executorId) &&
+      entry.executorIsBot === true &&
+      addedAt !== undefined &&
+      entry.createdTimestamp >= addedAt
+    );
+  };
+  return {
+    roles: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.RoleCreate &&
+              isIncidentBotCreate(entry) &&
+              entry.targetId !== null &&
+              roleIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+    channels: [
+      ...new Set(
+        entries
+          .filter(
+            (entry) =>
+              entry.action === AuditLogEvent.ChannelCreate &&
+              isIncidentBotCreate(entry) &&
+              entry.targetId !== null &&
+              channelIds.has(entry.targetId),
+          )
+          .map((entry) => entry.targetId!),
+      ),
+    ],
+  };
+}
+
+export async function fetchFilteredIncidentAuditEntries(
+  guild: Guild,
+  actorId: string,
+  startAt: number,
+  endAt: number,
+  hexguardBotId?: string,
+) {
+  const fetched = new Map<string, IncidentAuditRecord>();
+  const fetchWindow = async (userId: string) => {
+    const userEntries = new Map<string, IncidentAuditRecord>();
+    let before = SnowflakeUtil.generate({ timestamp: endAt }).toString();
+    for (let page = 0; page < 100; page++) {
+      const audit = await guild.fetchAuditLogs({ limit: 100, user: userId, before });
+      const entries = [...audit.entries.values()];
+      if (!entries.length) break;
+      for (const item of entries) {
+        if (item.executorId !== userId) continue;
+        if (item.createdTimestamp < startAt || item.createdTimestamp > endAt) continue;
+        userEntries.set(item.id, {
+          id: item.id,
+          action: item.action,
+          executorId: item.executorId,
+          executorIsBot: item.executor?.bot ?? false,
+          targetId: item.targetId,
+          createdTimestamp: item.createdTimestamp,
+          changes: item.changes.map((change) => ({
+            key: change.key,
+            old: change.old,
+            new: change.new,
+          })),
+        });
+      }
+      if (entries.length < 100) break;
+      const oldest = entries[entries.length - 1];
+      if (!oldest || oldest.createdTimestamp < startAt || !oldest.id || oldest.id === before) break;
+      before = oldest.id;
+    }
+    return [...userEntries.values()];
+  };
+
+  const actorEntries = await fetchWindow(actorId);
+  for (const item of actorEntries) fetched.set(item.id, item);
+  const actorIncidentBotIds = new Set(
+    actorEntries
+      .filter(
+        (entry) =>
+          entry.action === AuditLogEvent.BotAdd &&
+          entry.executorId === actorId &&
+          entry.targetId &&
+          entry.targetId !== hexguardBotId &&
+          entry.createdTimestamp >= startAt &&
+          entry.createdTimestamp <= endAt,
+      )
+      .map((entry) => entry.targetId!),
+  );
+  for (const botId of actorIncidentBotIds) {
+    for (const item of await fetchWindow(botId)) fetched.set(item.id, item);
+  }
+  return [...fetched.values()].sort((a, b) => b.createdTimestamp - a.createdTimestamp);
+}
 
 export type IncidentForeignTouch = {
   targetId: string;
@@ -172,6 +317,37 @@ const MAX_GUILDS = 100;
 const MAX_ACTORS = 1_000;
 const MAX_ENTRIES_PER_ACTOR = 100;
 const ENTRY_TTL_MS = 15 * 60_000;
+const PERSISTED_ROLLBACK_CHANGE_KEYS = new Set([
+  '$add',
+  '$remove',
+  'name',
+  'type',
+  'position',
+  'parent_id',
+  'topic',
+  'rate_limit_per_user',
+  'nsfw',
+  'permission_overwrites',
+  'bitrate',
+  'user_limit',
+  'permissions',
+  'color',
+  'hoist',
+  'mentionable',
+  'verification_level',
+  'default_message_notifications',
+  'explicit_content_filter',
+  'afk_timeout',
+  'afk_channel_id',
+  'system_channel_id',
+  'rules_channel_id',
+  'public_updates_channel_id',
+  'preferred_locale',
+  'features',
+  'description',
+  'premium_progress_bar_enabled',
+  'safety_alerts_channel_id',
+]);
 
 /** Values a restore depends on: cutting them would bring a private channel back as public. */
 const STRUCTURED_KEYS = new Set(['permission_overwrites', '$add', '$remove', 'available_tags']);
@@ -236,6 +412,71 @@ function compactAuditValue(value: unknown): unknown {
 export class IncidentAuditJournal {
   private readonly records = new Map<string, IncidentAuditRecord[]>();
   private readonly touches = new Map<string, IncidentForeignTouch[]>();
+
+  snapshotGuild(guildId: string) {
+    const prefix = guildId + ':';
+    return {
+      records: [...this.records]
+        .filter(([key]) => key.startsWith(prefix))
+        .map(
+          ([key, entries]) =>
+            [
+              key,
+              entries
+                .filter(
+                  (entry) => CREATE_ACTIONS.has(entry.action) || RESTORE_ACTIONS.has(entry.action),
+                )
+                .map((entry) => ({
+                  ...entry,
+                  changes: CREATE_ACTIONS.has(entry.action)
+                    ? []
+                    : compactChanges(
+                        entry.changes.filter((change) =>
+                          PERSISTED_ROLLBACK_CHANGE_KEYS.has(change.key),
+                        ),
+                      ),
+                })),
+            ] as const,
+        ),
+      touches: structuredClone(this.touches.get(guildId) ?? []),
+    };
+  }
+
+  restoreGuild(
+    guildId: string,
+    snapshot: ReturnType<IncidentAuditJournal['snapshotGuild']>,
+    now = Date.now(),
+  ) {
+    this.clearGuild(guildId);
+    for (const [key, entries] of snapshot.records ?? []) {
+      if (!key.startsWith(guildId + ':') || !Array.isArray(entries)) continue;
+      const recent = entries
+        .filter(
+          (entry) =>
+            Number.isFinite(entry.createdTimestamp) &&
+            entry.createdTimestamp <= now &&
+            now - entry.createdTimestamp <= ENTRY_TTL_MS,
+        )
+        .slice(-MAX_ENTRIES_PER_ACTOR)
+        .map((entry) => ({ ...entry, changes: compactChanges(entry.changes) }));
+      if (recent.length) this.records.set(key, recent);
+    }
+    const touches = (snapshot.touches ?? []).filter(
+      (touch) =>
+        Number.isFinite(touch.createdTimestamp) &&
+        touch.createdTimestamp <= now &&
+        now - touch.createdTimestamp <= ENTRY_TTL_MS &&
+        typeof touch.targetId === 'string' &&
+        typeof touch.executorId === 'string',
+    );
+    if (touches.length) this.touches.set(guildId, touches.slice(-2_000));
+  }
+
+  clearGuild(guildId: string) {
+    for (const key of this.records.keys())
+      if (key.startsWith(guildId + ':')) this.records.delete(key);
+    this.touches.delete(guildId);
+  }
 
   /** Every executor's touches per guild, so rollback can skip targets others changed later. */
   touchesSince(guildId: string, actorId: string, startAt: number): IncidentForeignTouch[] {

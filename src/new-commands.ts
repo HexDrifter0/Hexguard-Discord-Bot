@@ -18,6 +18,8 @@ import {
 import { listApprovedInvitesIfInstalled } from './approved-invites.js';
 import { emoji } from './emojis.js';
 import { getAntiNukeSettings, getGuildSnapshot, listGuildSnapshots } from './dashboard-api.js';
+import { snapshotExportBody, structureOnlySnapshot } from './snapshot-codec.js';
+import { pickRestoreSnapshot } from './snapshot-restore.js';
 import { formatReply, isSpanishLocale, replyError, replyInfo } from './reply.js';
 import { getPartnerBot } from './partner-bots.js';
 import { optionalPermissionMessage } from './commands/helpers.js';
@@ -638,11 +640,7 @@ export async function handleInviteAuditComponent(
 
 /** Removes per-member overwrites so the export holds structure only, never member data. */
 export function structureOnly(snapshot: any): any {
-  const copy = JSON.parse(JSON.stringify(snapshot ?? {}));
-  for (const channel of copy.channels ?? [])
-    if (Array.isArray(channel.overwrites))
-      channel.overwrites = channel.overwrites.filter((o: { type: number }) => o.type === 0);
-  return copy;
+  return structureOnlySnapshot(snapshot);
 }
 
 export async function handleSnapshotExport(i: ChatInputCommandInteraction): Promise<void> {
@@ -655,9 +653,18 @@ export async function handleSnapshotExport(i: ChatInputCommandInteraction): Prom
     });
     return;
   }
-  const index = i.options.getInteger('number') ?? 1;
-  const meta = (await listGuildSnapshots(guild.id))[index - 1];
+  const requested = i.options.getInteger('number');
+  const snapshots = await listGuildSnapshots(guild.id);
+  const index = requested ?? 1;
+  const meta = pickRestoreSnapshot(snapshots, requested);
   if (!meta) {
+    if (requested === null && snapshots.length > 0) {
+      await replyError(i, {
+        en: 'No clean snapshot yet. Use /snapshot list to review incident captures.',
+        es: 'Aún no hay un snapshot limpio. Usa /snapshot list para revisar las capturas de incidentes.',
+      });
+      return;
+    }
     await replyError(i, {
       en: 'There is no snapshot number ' + index + '. Use /snapshot list.',
       es: 'No hay snapshot número ' + index + '. Usa /snapshot list.',
@@ -669,16 +676,7 @@ export async function handleSnapshotExport(i: ChatInputCommandInteraction): Prom
     await replyError(i, { en: 'Snapshot not found.', es: 'No se encontró el snapshot.' });
     return;
   }
-  const body = JSON.stringify(
-    {
-      exportedBy: 'Hexguard',
-      guildId: guild.id,
-      createdAt: meta.created_at,
-      snapshot: structureOnly(record.snapshot),
-    },
-    null,
-    2,
-  );
+  const body = snapshotExportBody(guild.id, meta.created_at, record.snapshot);
   if (Buffer.byteLength(body) > 8 * 1024 * 1024) {
     await replyError(i, {
       en: 'This snapshot is too large to send.',
@@ -748,10 +746,22 @@ const KIND_LABELS: Record<string, { en: string; es: string }> = {
   'role-delete': { en: 'roles deleted', es: 'roles borrados' },
   'role-create': { en: 'roles created', es: 'roles creados' },
   'ban-kick': { en: 'bans/kicks', es: 'baneos/expulsiones' },
+  timeout: { en: 'member timeouts', es: 'timeouts de miembros' },
   'bot-add': { en: 'bot added', es: 'bot añadido' },
+  'guild-update': { en: 'server settings changed', es: 'ajustes del servidor cambiados' },
+  'vanity-url-change': { en: 'vanity URL changed', es: 'URL personalizada cambiada' },
+  'emoji-delete': { en: 'emojis deleted', es: 'emojis borrados' },
+  'sticker-delete': { en: 'stickers deleted', es: 'stickers borrados' },
+  'invite-delete': { en: 'invites deleted', es: 'invitaciones borradas' },
+  'thread-delete': { en: 'threads deleted', es: 'hilos borrados' },
+  'scheduled-event-delete': {
+    en: 'scheduled events deleted',
+    es: 'eventos programados borrados',
+  },
   'guild-setting': { en: 'server settings changed', es: 'ajustes del servidor cambiados' },
   'role-permissions': { en: 'role permissions changed', es: 'permisos de rol cambiados' },
   'webhook-create': { en: 'webhooks created', es: 'webhooks creados' },
+  'webhook-update': { en: 'webhooks updated', es: 'webhooks actualizados' },
 };
 const STATUS_LABELS: Record<string, { en: string; es: string }> = {
   'dry-run': { en: 'test mode, no action taken', es: 'modo prueba, sin acción' },

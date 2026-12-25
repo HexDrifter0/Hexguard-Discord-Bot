@@ -66,6 +66,36 @@ describe('audit pagination', () => {
     expect(pages[1].data.fields?.[0]?.value).toContain('Arreglo:');
   });
 
+  it('labels each summary count and top issue with localized severity names', () => {
+    const findings = [
+      {
+        rule: 'critical',
+        severity: 'critical' as const,
+        title: 'CriticalFinding'.repeat(12),
+        detail: 'Evidence',
+        category: 'roles' as const,
+      },
+    ];
+    const english = buildAuditPages('Test server', { score: 50, findings })[0];
+    const spanish = buildAuditPages('Servidor de prueba', { score: 50, findings }, true)[0];
+
+    expect(english.data.fields?.[0]?.value).toContain('CRITICAL 1');
+    expect(english.data.fields?.[0]?.value).toContain('WARNING 0');
+    expect(english.data.fields?.[0]?.value).toContain('INFO 0');
+    expect(english.data.fields?.[0]?.value).toContain('OK 0');
+    expect(english.data.description).toContain(
+      ' [CRITICAL] ' + ('CriticalFinding'.repeat(12)).slice(0, 89) + '…',
+    );
+    expect(spanish.data.fields?.[0]?.value).toContain('CRÍTICO 1');
+    expect(spanish.data.fields?.[0]?.value).toContain('AVISO 0');
+    expect(spanish.data.fields?.[0]?.value).toContain('INFORMACIÓN 0');
+    expect(spanish.data.fields?.[0]?.value).toContain('CORRECTO 0');
+    expect(spanish.data.description).toContain(' [CRÍTICO] ');
+    expect(spanish.data.description).toContain(
+      ('CriticalFinding'.repeat(12)).slice(0, 89) + '…',
+    );
+  });
+
   it('orders category findings by severity and counts only hidden non-ok findings', () => {
     const findings = [
       'critical',

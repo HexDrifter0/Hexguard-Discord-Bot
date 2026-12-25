@@ -14,8 +14,10 @@ import {
   persistSnapshotsBeforeMutation,
   RaidJoinWindow,
 } from '../src/raid.js';
-import { formatRaidMessageProtection } from '../src/raid-runtime.js';
-import { readFileSync } from 'node:fs';
+import {
+  formatRaidMessageProtection,
+  hasRaidMessageProtectionOptions,
+} from '../src/raid-runtime.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 afterEach(() => vi.useRealTimers());
 describe('/raid status wording', () => {
@@ -73,8 +75,6 @@ describe('Raid Mode detection and safe defaults', () => {
     });
   });
   it('shows /raid config without saving when no options are given, and labels the webhook action', () => {
-    const source = readFileSync(new URL('../src/raid-runtime.ts', import.meta.url), 'utf8');
-    expect(source).toContain('configOptions.every((name) => i.options.get(name) === null)');
     expect(formatRaidMessageProtection(DEFAULT_RAID_SETTINGS, false)).toContain(
       'webhook action delete webhook',
     );
@@ -82,6 +82,19 @@ describe('Raid Mode detection and safe defaults', () => {
       'delete-webhook',
     );
     expect(formatRaidMessageProtection(DEFAULT_RAID_SETTINGS, true)).toContain('borrar webhook');
+    expect(formatRaidMessageProtection(DEFAULT_RAID_SETTINGS, true)).toContain(
+      'Protección nativa de menciones activada (límite total 5)',
+    );
+    expect(formatRaidMessageProtection(DEFAULT_RAID_SETTINGS, true)).toContain(
+      'Protección de mensajes: inundación activado',
+    );
+  });
+  it('treats null and undefined raid config options as an empty config', () => {
+    expect(hasRaidMessageProtectionOptions(() => null)).toBe(false);
+    expect(hasRaidMessageProtectionOptions(() => undefined)).toBe(false);
+    expect(hasRaidMessageProtectionOptions((name) => (name === 'mention_limit' ? 8 : null))).toBe(
+      true,
+    );
   });
   it('counts joins inside a rolling window', () => {
     const window = new RaidJoinWindow();
@@ -94,6 +107,13 @@ describe('Raid Mode detection and safe defaults', () => {
     window.record('two', 1000, 10);
     expect(window.record('one', 12001, 10)).toBe(1);
     expect(window.record('two', 2000, 10)).toBe(2);
+  });
+  it('bounds persisted join timestamps during an unusually large raid burst', () => {
+    const window = new RaidJoinWindow();
+    let count = 0;
+    for (let i = 0; i < 1_100; i++) count = window.record('guild', 1_000 + i, 60);
+    expect(count).toBe(1_000);
+    expect(window.snapshot('guild')).toHaveLength(1_000);
   });
   it('flags only accounts younger than the configured age', () => {
     const now = 30 * 86_400_000;
