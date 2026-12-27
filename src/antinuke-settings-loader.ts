@@ -56,6 +56,7 @@ export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderO
                   legacyError,
                 );
                 const previous = lastGood.get(guildId);
+                if (previous === undefined) options.onUnprotected?.(guildId);
                 const value = previous ?? options.fallback;
                 cache.set(guildId, { value, expiresAt: now() + cacheMs });
                 return value;
