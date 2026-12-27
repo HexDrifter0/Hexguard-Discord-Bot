@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { ChannelType, Collection, PermissionsBitField } from 'discord.js';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { createAntiNukeSettingsLoader } from '../src/antinuke-settings-loader.js';
 import {
   DEFAULT_ANTINUKE_SETTINGS,
   weakenedAntiNukeProtections,
@@ -33,6 +34,8 @@ let calls: Call[] = [];
 let tables: Record<string, unknown[]> = {};
 let server: Server;
 let cookieFor: (userId: string) => string;
+let getAntiNukeSettings: typeof import('../src/dashboard-api.js')['getAntiNukeSettings'];
+let onAntiNukeUnprotected: typeof import('../src/dashboard-api.js')['onAntiNukeUnprotected'];
 
 const activeRow = {
   guild_id: GUILD,
@@ -103,7 +106,10 @@ beforeAll(async () => {
     });
     return Response.json(method === 'GET' ? (tables[table] ?? []) : []);
   });
-  const { startDashboardServer } = await import('../src/dashboard-api.js');
+  const dashboardApi = await import('../src/dashboard-api.js');
+  const { startDashboardServer } = dashboardApi;
+  getAntiNukeSettings = dashboardApi.getAntiNukeSettings;
+  onAntiNukeUnprotected = dashboardApi.onAntiNukeUnprotected;
   const { encryptDashboardSession } = await import('../src/dashboard-session.js');
   cookieFor = (id) =>
     encryptDashboardSession(
@@ -261,5 +267,44 @@ describe('who may change each Anti-nuke setting', () => {
   it('lets only the owner turn rollback off, even for a trusted delegate', async () => {
     expect((await send(DELEGATE, { ...active, rollbackMode: 'off' })).status).toBe(403);
     expect((await send(MANAGER, { ...active, rollbackMode: 'off' })).status).toBe(403);
+  });
+});
+
+describe('Anti-nuke settings availability', () => {
+  it('notifies that protection is unverified when Supabase is not configured', async () => {
+    const onUnprotected = vi.fn();
+    onAntiNukeUnprotected(onUnprotected);
+    vi.stubEnv('SUPABASE_URL', '');
+    vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
+
+    try {
+      await expect(getAntiNukeSettings(GUILD)).resolves.toMatchObject({ enabled: false });
+      expect(onUnprotected).toHaveBeenCalledWith(GUILD);
+    } finally {
+      vi.stubEnv('SUPABASE_URL', 'https://db.test');
+      vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x');
+    }
+  });
+
+  it('notifies when the legacy settings fallback also fails without a last-known-good value', async () => {
+    const onUnprotected = vi.fn();
+    const loader = createAntiNukeSettingsLoader({
+      fallback: { enabled: false },
+      isMissingSchemaError: (error: unknown) =>
+        error instanceof Error && /PGRST204/.test(error.message),
+      warn: vi.fn(),
+      onUnprotected,
+      load: async () => {
+        throw new Error('Supabase request failed (PGRST204): column missing');
+      },
+      loadLegacy: async () => {
+        throw new Error('Supabase request failed (503): unavailable');
+      },
+      retryDelaysMs: [],
+      sleep: async () => undefined,
+    });
+
+    await expect(loader.get(GUILD)).resolves.toEqual({ enabled: false });
+    expect(onUnprotected).toHaveBeenCalledWith(GUILD);
   });
 });
