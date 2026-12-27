@@ -434,6 +434,8 @@ const antiNukeFallback: AntiNukeSettings = {
   trustedUserIds: [],
 };
 
+const unconfiguredAntiNukeNotices = new Set<string>();
+
 function isMissingAntiNukeSchemaError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /(?:42703|PGRST204|42P01)/i.test(message);
@@ -544,8 +546,14 @@ export async function setAntiNukeRollbackMode(
 
 export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSettings> {
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    if (!unconfiguredAntiNukeNotices.has(guildId)) {
+      unconfiguredAntiNukeNotices.add(guildId);
+      console.warn('[Anti-nuke] Supabase is not configured; settings cannot be loaded for guild ' + guildId + '.');
+      antiNukeUnprotectedHandler?.(guildId);
+    }
     return antiNukeFallback;
   }
+  unconfiguredAntiNukeNotices.delete(guildId);
   return antiNukeSettingsLoader.get(guildId);
 }
 
