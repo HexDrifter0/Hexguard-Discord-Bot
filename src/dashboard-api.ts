@@ -548,7 +548,9 @@ export async function getAntiNukeSettings(guildId: string): Promise<AntiNukeSett
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     if (!unconfiguredAntiNukeNotices.has(guildId)) {
       unconfiguredAntiNukeNotices.add(guildId);
-      console.warn('[Anti-nuke] Supabase is not configured; settings cannot be loaded for guild ' + guildId + '.');
+      console.warn(
+        '[Anti-nuke] Supabase is not configured; settings cannot be loaded for guild ' + guildId + '.',
+      );
       antiNukeUnprotectedHandler?.(guildId);
     }
     return antiNukeFallback;
