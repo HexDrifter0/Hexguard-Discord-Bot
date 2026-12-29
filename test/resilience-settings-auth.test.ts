@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChannelType, Collection, PermissionsBitField } from 'discord.js';
 import http, { type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
