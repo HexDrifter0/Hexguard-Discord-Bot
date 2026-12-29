@@ -271,25 +271,28 @@ describe('who may change each Anti-nuke setting', () => {
 });
 
 describe('Anti-nuke settings availability', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    onAntiNukeUnprotected(() => undefined);
+  });
+
   it('notifies that protection is unverified when Supabase is not configured', async () => {
     const onUnprotected = vi.fn();
     onAntiNukeUnprotected(onUnprotected);
     vi.stubEnv('SUPABASE_URL', '');
     vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', '');
 
-    try {
-      await expect(getAntiNukeSettings(GUILD)).resolves.toMatchObject({ enabled: false });
-      expect(onUnprotected).toHaveBeenCalledWith(GUILD);
-    } finally {
-      vi.stubEnv('SUPABASE_URL', 'https://db.test');
-      vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'x');
-    }
+    await expect(getAntiNukeSettings(GUILD)).resolves.toMatchObject({ enabled: false });
+    expect(onUnprotected).toHaveBeenCalledWith(GUILD);
   });
 
   it('notifies when the legacy settings fallback also fails without a last-known-good value', async () => {
     const onUnprotected = vi.fn();
+    let currentTime = 0;
     const loader = createAntiNukeSettingsLoader({
       fallback: { enabled: false },
+      cacheMs: 1,
+      now: () => currentTime,
       isMissingSchemaError: (error: unknown) =>
         error instanceof Error && /PGRST204/.test(error.message),
       warn: vi.fn(),
@@ -305,6 +308,9 @@ describe('Anti-nuke settings availability', () => {
     });
 
     await expect(loader.get(GUILD)).resolves.toEqual({ enabled: false });
+    currentTime = 2;
+    await expect(loader.get(GUILD)).resolves.toEqual({ enabled: false });
+    expect(onUnprotected).toHaveBeenCalledTimes(1);
     expect(onUnprotected).toHaveBeenCalledWith(GUILD);
   });
 });
