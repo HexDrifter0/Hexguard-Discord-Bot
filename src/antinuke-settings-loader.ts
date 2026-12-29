@@ -15,6 +15,7 @@ export type AntiNukeSettingsLoaderOptions<T> = {
 export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderOptions<T>) {
   const cache = new Map<string, { value: T; expiresAt: number }>();
   const lastGood = new Map<string, T>();
+  const unprotectedNotified = new Set<string>();
   const inFlight = new Map<string, Promise<T>>();
   const cacheMs = options.cacheMs ?? 15_000;
   const retryDelaysMs = options.retryDelaysMs ?? [100, 250];
@@ -33,6 +34,7 @@ export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderO
           try {
             const value = await options.load(guildId);
             lastGood.set(guildId, value);
+            unprotectedNotified.delete(guildId);
             cache.set(guildId, { value, expiresAt: now() + cacheMs });
             return value;
           } catch (error) {
@@ -46,6 +48,7 @@ export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderO
               try {
                 const legacy = await options.loadLegacy(guildId, error);
                 lastGood.set(guildId, legacy);
+                unprotectedNotified.delete(guildId);
                 cache.set(guildId, { value: legacy, expiresAt: now() + cacheMs });
                 return legacy;
               } catch (legacyError) {
@@ -56,6 +59,10 @@ export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderO
                   legacyError,
                 );
                 const previous = lastGood.get(guildId);
+                if (previous === undefined && !unprotectedNotified.has(guildId)) {
+                  unprotectedNotified.add(guildId);
+                  options.onUnprotected?.(guildId);
+                }
                 const value = previous ?? options.fallback;
                 cache.set(guildId, { value, expiresAt: now() + cacheMs });
                 return value;
@@ -74,7 +81,10 @@ export function createAntiNukeSettingsLoader<T>(options: AntiNukeSettingsLoaderO
           lastError,
         );
         const previous = lastGood.get(guildId);
-        if (previous === undefined) options.onUnprotected?.(guildId);
+        if (previous === undefined && !unprotectedNotified.has(guildId)) {
+          unprotectedNotified.add(guildId);
+          options.onUnprotected?.(guildId);
+        }
         const value = previous ?? options.fallback;
         cache.set(guildId, { value, expiresAt: now() + cacheMs });
         return value;
