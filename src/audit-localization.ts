@@ -542,10 +542,7 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
             : 'Recommendation: review ' + count + ' integration(s)';
         result.detail =
           locale === 'es'
-            ? result.detail.replace(
-                '. La presencia de integraciones no es un riesgo por sí sola.',
-                '. La presencia de integraciones no es un riesgo por sí sola.',
-              )
+            ? result.detail
             : result.detail.replace(
                 '. La presencia de integraciones no es un riesgo por sí sola.',
                 '. The presence of integrations is not a risk by itself.',
@@ -684,7 +681,6 @@ function localizeFinding(finding: Finding, locale: AuditLocale): Finding {
       result.detail =
         locale === 'es'
           ? result.detail
-              .replace('No hay bots adicionales.', 'No hay bots adicionales.')
               .replace(
                 /Administrator|Manage Server|Manage Roles|Manage Channels|Ban Members|Kick Members|Moderate Members|Manage Messages|Manage Webhooks|Manage Threads|Manage Nicknames|Mute Members|Deafen Members|Move Members|ManageGuild|ManageRoles|ManageChannels|BanMembers|KickMembers|ModerateMembers|ManageMessages|ManageWebhooks|ManageThreads|ManageNicknames|MuteMembers|DeafenMembers|MoveMembers/g,
                 (permission) => permissionLabels[permission] ?? permission,
