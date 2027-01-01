@@ -87,5 +87,6 @@
   "aria.dashboard_navigation": "Dashboard navigation",
   "aria.close_modules_menu": "Close modules menu",
   "aria.setup_progress": "Setup progress",
-  "aria.unsaved_changes": "Unsaved changes"
+  "aria.unsaved_changes": "Unsaved changes",
+  "aria.filter_servers": "Filter servers"
 }
