@@ -528,3 +528,26 @@ describe("personal data controls", () => {
     dom.window.close();
   });
 });
+
+describe("dashboard accessible language labels", () => {
+  it("updates landmark and progress labels when switching between English and Spanish", async () => {
+    const { dom } = dashboard(baseResponses, "en");
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const { document } = dom.window;
+    expect(document.getElementById("dashboard-sidebar").getAttribute("aria-label")).toBe("Dashboard modules");
+    expect(document.getElementById("guilds").getAttribute("aria-label")).toBe("Available servers");
+    expect(document.querySelector(".module-nav").getAttribute("aria-label")).toBe("Dashboard navigation");
+    expect(document.getElementById("setup-progress").getAttribute("aria-label")).toBe("Setup progress");
+    expect(document.getElementById("unsaved-bar").getAttribute("aria-label")).toBe("Unsaved changes");
+    document.getElementById("language").click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(document.documentElement.lang).toBe("es");
+    expect(document.getElementById("dashboard-sidebar").getAttribute("aria-label")).toBe("Módulos del panel");
+    expect(document.getElementById("guilds").getAttribute("aria-label")).toBe("Servidores disponibles");
+    expect(document.querySelector(".module-nav").getAttribute("aria-label")).toBe("Navegación del panel");
+    expect(document.getElementById("setup-progress").getAttribute("aria-label")).toBe("Progreso de configuración");
+    expect(document.getElementById("unsaved-bar").getAttribute("aria-label")).toBe("Cambios sin guardar");
+    dom.window.close();
+  });
+});
