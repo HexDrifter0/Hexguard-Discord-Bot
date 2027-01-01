@@ -531,7 +531,7 @@ describe("personal data controls", () => {
 
 describe("dashboard accessible language labels", () => {
   it("updates landmark and progress labels when switching between English and Spanish", async () => {
-    const { dom } = dashboard(baseResponses, "en");
+    const { dom } = dashboard({ ...baseResponses, "/api/guilds": { guilds: [] } }, "en");
     await new Promise(resolve => setTimeout(resolve, 0));
     const { document } = dom.window;
     dom.window.confirm = () => true;
