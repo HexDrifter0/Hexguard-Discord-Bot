@@ -25,6 +25,10 @@ All notable changes to Hexguard are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- Dashboard: localize accessible landmark and progress labels when switching EN/ES, and improve audit finding readability.
+
 ### Added
 
 - Tiered panic lockdown (S1–S4): `/lockdown on level:` sets the auto-revert; exact restore of previous @everyone overwrites; opt-in automatic lockdown for critical Anti-nuke cases.
