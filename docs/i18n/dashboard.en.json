@@ -81,5 +81,11 @@
   "text.who_changed_what_and_when": "Who changed what, and when.",
   "text.workspace": "Workspace",
   "text.you_have_unsaved_changes": "You have unsaved changes",
-  "text.your_servers": "Your servers."
+  "text.your_servers": "Your servers.",
+  "aria.dashboard_modules": "Dashboard modules",
+  "aria.available_servers": "Available servers",
+  "aria.dashboard_navigation": "Dashboard navigation",
+  "aria.close_modules_menu": "Close modules menu",
+  "aria.setup_progress": "Setup progress",
+  "aria.unsaved_changes": "Unsaved changes"
 }
