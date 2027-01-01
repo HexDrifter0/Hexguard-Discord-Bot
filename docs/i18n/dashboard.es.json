@@ -81,5 +81,11 @@
   "text.who_changed_what_and_when": "Quién cambió qué y cuándo.",
   "text.workspace": "Espacio de trabajo",
   "text.you_have_unsaved_changes": "Hay cambios sin guardar",
-  "text.your_servers": "Tus servidores."
+  "text.your_servers": "Tus servidores.",
+  "aria.dashboard_modules": "Módulos del panel",
+  "aria.available_servers": "Servidores disponibles",
+  "aria.dashboard_navigation": "Navegación del panel",
+  "aria.close_modules_menu": "Cerrar menú de módulos",
+  "aria.setup_progress": "Progreso de configuración",
+  "aria.unsaved_changes": "Cambios sin guardar"
 }
