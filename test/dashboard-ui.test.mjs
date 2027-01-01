@@ -534,6 +534,7 @@ describe("dashboard accessible language labels", () => {
     const { dom } = dashboard(baseResponses, "en");
     await new Promise(resolve => setTimeout(resolve, 0));
     const { document } = dom.window;
+    dom.window.confirm = () => true;
     expect(document.getElementById("dashboard-sidebar").getAttribute("aria-label")).toBe("Dashboard modules");
     expect(document.getElementById("guilds").getAttribute("aria-label")).toBe("Available servers");
     expect(document.querySelector(".module-nav").getAttribute("aria-label")).toBe("Dashboard navigation");
