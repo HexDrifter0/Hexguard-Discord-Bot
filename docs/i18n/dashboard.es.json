@@ -87,5 +87,6 @@
   "aria.dashboard_navigation": "Navegación del panel",
   "aria.close_modules_menu": "Cerrar menú de módulos",
   "aria.setup_progress": "Progreso de configuración",
-  "aria.unsaved_changes": "Cambios sin guardar"
+  "aria.unsaved_changes": "Cambios sin guardar",
+  "aria.filter_servers": "Filtrar servidores"
 }
