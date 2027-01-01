@@ -26,6 +26,22 @@ describe('dashboard i18n', () => {
     expect(missing).toEqual([]);
   });
 
+  it('localizes every static dashboard landmark label in both languages', () => {
+    const start = html.indexOf('<section id="login"');
+    const end = html.indexOf('<footer class="home-footer">');
+    const app = html.slice(start, end);
+    const labels = [...app.matchAll(/aria-label="([^"]+)"/g)];
+    expect(labels.length).toBeGreaterThan(5);
+    for (const match of labels) {
+      const tagStart = app.lastIndexOf('<', match.index);
+      const tag = app.slice(tagStart, app.indexOf('>', match.index) + 1);
+      expect(tag, match[1]).toMatch(/data-i18n-aria-label="/);
+    }
+    const keys = [...app.matchAll(/data-i18n-aria-label="([^"]+)"/g)].map((match) => match[1]);
+    expect(keys.length).toBeGreaterThan(5);
+    expect(keys.filter((key) => !(key in en) || !(key in es))).toEqual([]);
+  });
+
   it('has no inline data-en/data-es strings inside the dashboard app', () => {
     const start = html.indexOf('<section id="login"');
     const end = html.indexOf('<footer class="home-footer">');
