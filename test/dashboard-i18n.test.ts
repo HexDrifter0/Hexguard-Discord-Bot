@@ -30,7 +30,7 @@ describe('dashboard i18n', () => {
     const start = html.indexOf('<section id="login"');
     const end = html.indexOf('<footer class="home-footer">');
     const app = html.slice(start, end);
-    const labels = [...app.matchAll(/aria-label="([^"]+)"/g)];
+    const labels = [...app.matchAll(/(?<!data-i18n-)aria-label="([^"]+)"/g)];
     expect(labels.length).toBeGreaterThan(5);
     for (const match of labels) {
       const tagStart = app.lastIndexOf('<', match.index);
